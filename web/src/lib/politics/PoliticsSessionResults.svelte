@@ -10,7 +10,7 @@
   let { record, client }: { record: StoredResult; client: ResultServiceClient } = $props();
   let inspection = $state.raw<ResultInspection>();
   function inspect(simulation: number, chamber?: string) {
-    inspection = { simulation, chamber, revision: (inspection?.revision ?? 0) + 1 };
+    inspection = { simulation, chamber };
   }
 </script>
 

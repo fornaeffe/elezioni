@@ -13,7 +13,7 @@ meantime, the linked file has been edited and the link has not been updated.
   - [ ] Review `$effect()` usage: check if the same (or better) behavior
     could be achieved with `$state()` and `$derived()` or other Svelte 5
     idiomatic patterns. If yes, change the code accordingly.
-    - [ ] Navigation from a diagnostic to a simulation in the result tables
+    - [x] Navigation from a diagnostic to a simulation in the result tables
       and the reform seat chart.
     - [ ] Shared application status for regional operations and errors,
       politics execution and errors, and editor loading.

@@ -93,8 +93,11 @@ stable instructions.
   orchestration. Keep algorithms modular and selectable through stable
   registries, even while only one implementation exists.
 - Use Svelte 5 runes-mode practices: `$state` for local mutable state,
-  `$derived` for computed state, and `$effect` only when lifecycle or
-  event-driven code is not clearer.
+  `$derived` for computed state, and `$effect` only for presentational effects
+  that does not mutate state. Remember that a derived can be overridden and it 
+  will still update if the reactive values it depends on update; and that experimental async derived is enabled: take advantage of these facts to write simpler code.
+  If you find the only way to achieve a result is mutating state inside an `$effect()`
+  stop and describe the problem. Do it only if explicitly authorized.
 - Keep election result aggregation in tested TypeScript presentation helpers,
   not in route components or worker orchestration. Derive chart structures from
   those result-table contracts.

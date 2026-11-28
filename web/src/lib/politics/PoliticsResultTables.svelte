@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { onMount, untrack } from 'svelte';
   import type { StoredResult } from '../core/result-store';
   import type { ResultServiceClient } from '../core/result-service-client';
   import type { ResultTable } from '../core/types';
@@ -16,63 +15,54 @@
     client: ResultServiceClient;
     inspection?: ResultInspection;
   } = $props();
-  let table = $state.raw<ResultTable | null>(null);
-  let error = $state(''),
-    index = $state(0),
-    offset = $state(0);
-  let simulation = $state<number | undefined>();
+  type Controls = { offset: number; simulation: number | undefined };
+  type Page = { table?: ResultTable; error?: string };
+  let index = $state(0);
+  let controls = $derived<Controls>({ offset: 0, simulation: inspection?.simulation });
   const descriptor = $derived(record.result.storage?.tables[index]);
+  const pageRequest = $derived({
+    index,
+    offset: controls.offset,
+    simulation: controls.simulation,
+    hasTable: descriptor !== undefined,
+  });
 
-  let sequence = 0,
-    alive = true;
-  async function load() {
-    const revision = ++sequence;
-    error = '';
-    if (!descriptor) {
-      table = null;
-      return;
-    }
-    try {
-      const next = await client.call<ResultTable>('page', {
-        resultId: record.id,
-        owner: record.owner,
-        table: index,
-        offset,
-        simulation,
-      });
-      if (alive && revision === sequence) table = next;
-    } catch (e) {
-      if (alive && revision === sequence) error = String(e);
-    }
+  function updateControls(patch: Partial<Controls>) {
+    controls = { ...controls, ...patch };
   }
 
-  // Apply navigation once per request; subsequent control edits remain local.
-  $effect(() => {
-    const request = inspection;
-    if (!request) return;
-    untrack(() => {
-      simulation = request.simulation;
-      offset = 0;
-      void load();
-    });
-  });
-  onMount(() => {
-    void load();
-    return () => {
-      alive = false;
-      ++sequence;
-    };
-  });
+  async function readPage(
+    service: ResultServiceClient,
+    resultId: string,
+    owner: string,
+    request: typeof pageRequest,
+  ): Promise<Page> {
+    if (!request.hasTable) return {};
+    try {
+      const table = await service.call<ResultTable>('page', {
+        resultId,
+        owner,
+        table: request.index,
+        offset: request.offset,
+        simulation: request.simulation,
+      });
+      return { table };
+    } catch (e) {
+      return { error: String(e) };
+    }
+  }
 </script>
+
+{#snippet loadingPage()}<p role="status">Caricamento pagina…</p>{/snippet}
 
 <ResultSection title="Tabelle">
   <label>
     Tabella dei risultati
     <select
-      bind:value={index}
-      onchange={() => {
-        offset = 0;
-        void load();
+      value={index}
+      onchange={(event) => {
+        index = Number(event.currentTarget.value);
+        updateControls({ offset: 0 });
       }}
     >
       {#each record.result.storage?.tables ?? [] as t, i (i)}<option value={i}>
@@ -86,36 +76,40 @@
       type="number"
       min="1"
       max={record.result.benchmark.simulations}
-      bind:value={simulation}
-      onchange={() => {
-        offset = 0;
-        void load();
-      }}
+      value={controls.simulation ?? ''}
+      onchange={(event) =>
+        updateControls({
+          simulation: Number.isNaN(event.currentTarget.valueAsNumber)
+            ? undefined
+            : event.currentTarget.valueAsNumber,
+          offset: 0,
+        })}
     />
   </label>
-  <div class="controls">
-    <button
-      disabled={offset === 0}
-      onclick={() => {
-        offset = Math.max(0, offset - 50);
-        void load();
-      }}
-    >
-      Pagina precedente
-    </button>
-    <span>Righe {offset + 1}–{offset + (table?.rows.length ?? 0)} di {descriptor?.rows ?? 0}</span>
-    <button
-      disabled={(table?.rows.length ?? 0) < 50}
-      onclick={() => {
-        offset += 50;
-        void load();
-      }}
-    >
-      Pagina successiva
-    </button>
-  </div>
-  {#if error}<p role="alert">{error}</p>{/if}
-  {#if table}<ResultTableView {table} />{/if}
+  <svelte:boundary pending={loadingPage}>
+    {@const page = await readPage(client, record.id, record.owner, pageRequest)}
+    {@const loading = $effect.pending() > 0}
+    <div class="controls">
+      <button
+        disabled={loading || controls.offset === 0}
+        onclick={() => updateControls({ offset: Math.max(0, controls.offset - 50) })}
+      >
+        Pagina precedente
+      </button>
+      <span>
+        Righe {controls.offset + 1}–{controls.offset + (loading ? 0 : (page.table?.rows.length ?? 0))} di {descriptor?.rows ?? 0}
+      </span>
+      <button
+        disabled={loading || (page.table?.rows.length ?? 0) < 50}
+        onclick={() => updateControls({ offset: controls.offset + 50 })}
+      >
+        Pagina successiva
+      </button>
+    </div>
+    {#if loading}<p role="status">Caricamento pagina…</p>
+    {:else if page.error !== undefined}<p role="alert">{page.error}</p>
+    {:else if page.table}<ResultTableView table={page.table} />{/if}
+  </svelte:boundary>
 </ResultSection>
 
 <style>

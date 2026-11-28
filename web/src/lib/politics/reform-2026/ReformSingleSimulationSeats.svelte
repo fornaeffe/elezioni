@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { onMount, untrack } from 'svelte';
   import type { StoredResult } from '../../core/result-store';
   import type { ResultServiceClient } from '../../core/result-service-client';
   import type { ResultTable } from '../../core/types';
@@ -16,72 +15,60 @@
     client: ResultServiceClient;
     inspection?: ResultInspection;
   } = $props();
-  let singleOpen = $state(false),
-    selectedRun = $state<number | undefined>(1),
-    selectedChamber = $state('camera');
-  let chartTable = $state.raw<ResultTable>(),
-    error = $state('');
-  const chart = $derived(
-    buildReformSeatChart(
-      chartTable,
-      selectedChamber,
-      selectedRun ?? 0,
-      record.politics!.run.executedScenario,
-    ),
+  type View = {
+    open: boolean;
+    run: number | undefined;
+    chamber: string;
+  };
+  type ChartPage = { table?: ResultTable; error?: string };
+  let view = $derived<View>({
+    open: inspection !== undefined,
+    run: inspection?.simulation ?? 1,
+    chamber: inspection?.chamber ?? 'camera',
+  });
+  const chartTableIndex = $derived(
+    record.result.storage?.tables.findIndex((t) => t.name === 'Seat entitlement and election locations') ?? -1,
   );
 
-  let sequence = 0,
-    alive = true;
-  async function loadChart() {
-    const revision = ++sequence;
-    const index =
-      record.result.storage?.tables.findIndex((t) => t.name === 'Seat entitlement and election locations') ??
-      -1;
-    const requested = record.result.benchmark.simulations,
-      run = selectedRun;
-    chartTable = undefined;
-    error = '';
-    if (index < 0 || run === undefined || !Number.isSafeInteger(run) || run < 1 || run > requested) return;
+  function updateView(patch: Partial<View>) {
+    view = { ...view, ...patch };
+  }
+
+  async function readChart(
+    service: ResultServiceClient,
+    resultId: string,
+    owner: string,
+    tableIndex: number,
+    run: number | undefined,
+    simulations: number,
+  ): Promise<ChartPage> {
+    if (tableIndex < 0 || run === undefined || !Number.isSafeInteger(run) || run < 1 || run > simulations) {
+      return {};
+    }
     try {
-      const next = await client.call<ResultTable>('page', {
-        resultId: record.id,
-        owner: record.owner,
-        table: index,
+      const table = await service.call<ResultTable>('page', {
+        resultId,
+        owner,
+        table: tableIndex,
         offset: 0,
         limit: 1000,
         simulation: run,
       });
-      if (alive && revision === sequence) chartTable = next;
+      return { table };
     } catch (e) {
-      if (alive && revision === sequence) error = String(e);
+      return { error: String(e) };
     }
   }
-
-  // Navigation can open this view without binding its independently editable controls to its sibling.
-  $effect(() => {
-    const request = inspection;
-    if (!request) return;
-    untrack(() => {
-      selectedRun = request.simulation;
-      if (request.chamber) selectedChamber = request.chamber;
-      if (singleOpen) void loadChart();
-      else singleOpen = true;
-    });
-  });
-  onMount(() => () => {
-    alive = false;
-    ++sequence;
-  });
 </script>
+
+{#snippet loadingChart()}<p role="status">Caricamento grafico…</p>{/snippet}
 
 <ResultSection
   title="Seggi della singola simulazione"
-  bind:open={singleOpen}
-  onToggle={(open) => {
-    if (open) void loadChart();
-  }}
+  open={view.open}
+  onToggle={(open) => updateView({ open })}
 >
-  {#if singleOpen}
+  {#if view.open}
     <div class="controls">
       <label>
         Simulazione grafico
@@ -90,40 +77,68 @@
           min="1"
           max={record.result.benchmark.simulations}
           step="1"
-          bind:value={selectedRun}
-          onchange={loadChart}
+          value={view.run ?? ''}
+          onchange={(event) =>
+            updateView({
+              run: Number.isNaN(event.currentTarget.valueAsNumber)
+                ? undefined
+                : event.currentTarget.valueAsNumber,
+            })}
         />
       </label>
       <label>
         Ramo grafico
-        <select bind:value={selectedChamber}>
+        <select
+          value={view.chamber}
+          onchange={(event) => updateView({ chamber: event.currentTarget.value })}
+        >
           <option value="camera">Camera</option>
           <option value="senato">Senato</option>
         </select>
       </label>
     </div>
-    <figure aria-label="Seggi per categoria e titolare">
-      <figcaption>Simulazione {selectedRun}, {selectedChamber}</figcaption>
-      {#each chart as bar (bar.id)}<div>
-          {bar.label}
-          <span
-            class="seat-track"
-            role="meter"
-            aria-label={bar.label}
-            aria-valuemin="0"
-            aria-valuemax={selectedChamber === 'camera' ? 392 : 196}
-            aria-valuenow={bar.seats}
-          >
-            <span
-              style:width={`${(100 * bar.seats) / (selectedChamber === 'camera' ? 392 : 196)}%`}
-              style:background={bar.color}
-            ></span>
-          </span>
-          {bar.seats}
-        </div>
-      {:else}<p>Seggi non disponibili: consultare gli stadi e i blocchi della simulazione.</p>{/each}
-    </figure>
-    {#if error}<p role="alert">{error}</p>{/if}
+    <svelte:boundary pending={loadingChart}>
+      {@const page = await readChart(
+        client,
+        record.id,
+        record.owner,
+        chartTableIndex,
+        view.run,
+        record.result.benchmark.simulations,
+      )}
+      {@const loading = $effect.pending() > 0}
+      {@const chart = buildReformSeatChart(
+        page.table,
+        view.chamber,
+        view.run ?? 0,
+        record.politics!.run.executedScenario,
+      )}
+      {#if loading}<p role="status">Caricamento grafico…</p>
+      {:else}
+        {#if page.error !== undefined}<p role="alert">{page.error}</p>{/if}
+        <figure aria-label="Seggi per categoria e titolare">
+          <figcaption>Simulazione {view.run}, {view.chamber}</figcaption>
+          {#each chart as bar (bar.id)}<div>
+              {bar.label}
+              <span
+                class="seat-track"
+                role="meter"
+                aria-label={bar.label}
+                aria-valuemin="0"
+                aria-valuemax={view.chamber === 'camera' ? 392 : 196}
+                aria-valuenow={bar.seats}
+              >
+                <span
+                  style:width={`${(100 * bar.seats) / (view.chamber === 'camera' ? 392 : 196)}%`}
+                  style:background={bar.color}
+                ></span>
+              </span>
+              {bar.seats}
+            </div>
+          {:else}<p>Seggi non disponibili: consultare gli stadi e i blocchi della simulazione.</p>{/each}
+        </figure>
+      {/if}
+    </svelte:boundary>
   {/if}
 </ResultSection>
 

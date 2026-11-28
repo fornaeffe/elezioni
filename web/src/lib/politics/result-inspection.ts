@@ -2,5 +2,4 @@
 export interface ResultInspection {
   simulation: number;
   chamber?: string;
-  revision: number;
 }

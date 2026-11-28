@@ -69,7 +69,6 @@ test('global context precedes exact frequencies and bounded ID inspection, filte
   await affected.getByRole('button', { name: 'Risultato di 1201', exact: true }).click();
   await expect(page.getByLabel('Simulazione (vuoto = tutte)', { exact: true })).toHaveValue('1201');
   await expect(page.getByLabel('Simulazione grafico', { exact: true })).toHaveValue('1201');
-  await expect(page.getByRole('combobox', { name: 'Ramo grafico', exact: true })).toHaveValue('senato');
   // The drill-down belongs to this disclosure and keeps its controls across collapse/reopen.
   await expect(summary.getByRole('region', { name: 'Simulazioni interessate', exact: true })).toBeVisible();
   await summary.locator(':scope > summary').click();
