@@ -755,12 +755,27 @@ test('advanced controls edit source membership, pooling provenance and model-spe
   await expect(page.getByText(/M01 usa il profilo regionale/)).toBeVisible();
   expect((await draft(page)).newComponents.find((c: { id: string }) => c.id === 'new:fdi').fallback.M02.profileSd).toBe(0.7);
   await open(page, /^Componenti delle fonti storiche$/);
-  await page.getByRole('combobox', { name: 'Fonte', exact: true }).selectOption('camera-2008');
+  const historical = JSON.parse(await readFile(`static/${authored.data.historical.uri}`, 'utf8')) as {
+    payload: { choices: { id: string; eventId: string; label: string }[] };
+  };
   const choice = authored.history.sourceMemberships.find(r => r.sourceId === 'camera-2008')!;
-  await page.getByRole('combobox', { name: 'Opzione', exact: true }).selectOption(choice.choiceId);
+  const sourceChoices = historical.payload.choices.filter(row => row.eventId === choice.sourceId);
+  const choiceIndex = sourceChoices.findIndex(row => row.id === choice.choiceId);
+  expect(choiceIndex).toBeGreaterThanOrEqual(0);
+  const optionLabel = sourceChoices[choiceIndex].label;
+  const source = page.locator('.source-election').filter({
+    has: page.locator(':scope > details > summary').filter({ hasText: /camera-2008/ })
+  });
+  const sourceSummary = source.locator(':scope > details > summary');
+  await expect(sourceSummary).toContainText('ELEZIONE');
+  await sourceSummary.click();
+  const optionSummary = source.locator('details > summary').filter({
+    hasText: new RegExp(`^${optionLabel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`)
+  });
+  await optionSummary.click();
   const memberId = choice.members[0];
   const memberName = authored.subjects.components.find(c => c.id === memberId)?.name ?? memberId;
-  await page.getByRole('button', { name: `Rimuovi membro ${memberName}`, exact: true }).click();
+  await source.getByRole('button', { name: `Rimuovi membro ${memberName}`, exact: true }).click();
   expect((await draft(page)).history.sourceMemberships.find((r: { choiceId: string }) => r.choiceId === choice.choiceId).members).toEqual([]);
   await open(page, /^Elettorato/);
   await expect(page.getByText(/età minima 18 anni/)).toBeVisible();
