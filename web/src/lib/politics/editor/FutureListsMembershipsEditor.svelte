@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Trash2 } from '@lucide/svelte';
+  import { Plus, Trash2 } from '@lucide/svelte';
   import type { PoliticsScenario, Chamber } from '../scenario/schema';
   import { chambers } from '../scenario/schema';
   import { setMembers, setMembershipLock } from '../scenario/edits';
@@ -44,14 +44,16 @@
             <div class="component-row"><span>{componentName}</span><button class="remove-component" type="button" data-variant="danger" aria-label={`Rimuovi componente ${componentName}`} title={`Rimuovi componente ${componentName}`} onclick={() => edit(s => setMembers(s, membership.listId, chamber, membership[chamber].filter(c => c !== id), assets.context))}><Trash2 size={16} aria-hidden="true" /></button></div>
           {/each}
           {#if !membership[chamber].length}<p>Nessun membro storico: attivo il componente proprio con ipotesi salvate.</p>{/if}
-          <label data-field>Aggiungi componente {chamber}<select value={additions[`${membership.listId}:${chamber}`] ?? ''} onchange={e => additions[`${membership.listId}:${chamber}`] = e.currentTarget.value}>
-            <option value="">Scegli componente</option>
-            {#each options.filter(c => !membership[chamber].includes(c.id)) as component (component.id)}
-              {@const used = conflict(membership.listId, chamber, component.id)}
-              <option value={component.id} disabled={used}>{component.name}{used ? ' — appartiene a un’altra lista nella camera' : ''}</option>
-            {/each}
-          </select></label>
-          <button disabled={!additions[`${membership.listId}:${chamber}`]} onclick={() => { const id = additions[`${membership.listId}:${chamber}`]; edit(s => setMembers(s, membership.listId, chamber, [...membership[chamber], id], assets.context)); additions[`${membership.listId}:${chamber}`] = ''; }}>Conferma aggiunta {chamber}</button>
+          <div class="add-component-row">
+            <label class="add-component-field">Aggiungi componente {chamber}<select value={additions[`${membership.listId}:${chamber}`] ?? ''} onchange={e => additions[`${membership.listId}:${chamber}`] = e.currentTarget.value}>
+              <option value="">Scegli componente</option>
+              {#each options.filter(c => !membership[chamber].includes(c.id)) as component (component.id)}
+                {@const used = conflict(membership.listId, chamber, component.id)}
+                <option value={component.id} disabled={used}>{component.name}{used ? ' — appartiene a un’altra lista nella camera' : ''}</option>
+              {/each}
+            </select></label>
+            <button class="add-component-button" type="button" aria-label={`Conferma aggiunta ${chamber}`} title={`Conferma aggiunta ${chamber}`} disabled={!additions[`${membership.listId}:${chamber}`]} onclick={() => { const id = additions[`${membership.listId}:${chamber}`]; edit(s => setMembers(s, membership.listId, chamber, [...membership[chamber], id], assets.context)); additions[`${membership.listId}:${chamber}`] = ''; }}><Plus size={16} aria-hidden="true" /></button>
+          </div>
         </fieldset>
       {/each}
     </div>
@@ -61,6 +63,10 @@
 <style>
   .chamber-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
   .component-row { display: flex; align-items: center; gap: var(--space-2); }
+  .add-component-row { --add-control-size: 2.5rem; display: flex; align-items: end; gap: var(--space-1); }
+  .add-component-field { display: flex; flex: 1; flex-direction: column; gap: var(--space-1); min-inline-size: 0; }
+  .add-component-field select { inline-size: 100%; min-inline-size: 0; block-size: var(--add-control-size); }
+  .add-component-button { display: inline-flex; flex: 0 0 var(--add-control-size); align-items: center; justify-content: center; inline-size: var(--add-control-size); block-size: var(--add-control-size); padding: 0; }
   .remove-component { inline-size: 1.75rem; block-size: 1.75rem; justify-content: center; padding: 0; }
   fieldset {
     min-inline-size: 0;

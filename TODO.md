@@ -12,7 +12,7 @@ meantime, the linked file has been edited and the link has not been updated.
 - [ ] **UI polishing**
   - [ ] Rethink membership editor, component pooling editor and component reference
     editor:
-    - [ ] Change ["Conferma aggiunta" button](web\src\lib\politics\editor\FutureListsMembershipsEditor.svelte)
+    - [x] Change ["Conferma aggiunta" button](web\src\lib\politics\editor\FutureListsMembershipsEditor.svelte)
       into a compact icon button placed just right to the select, moving the 
       current text to `title` attribute. 
     - [ ] Change [membership lock checkbox](web\src\lib\politics\editor\FutureListsMembershipsEditor.svelte)
