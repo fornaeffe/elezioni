@@ -1,10 +1,26 @@
+<script module lang="ts">
+  import type { StatusError } from '$lib/app-status.svelte';
+  import type { EditorAssets } from './assets';
+
+  // Editor edits can copy asset locations and scopes into structured-cloned scenarios.
+  class LoadedEditor {
+    readonly state = 'ready';
+    readonly label: string;
+    readonly assets: EditorAssets;
+    constructor(label: string, assets: EditorAssets) {
+      this.label = label;
+      this.assets = assets;
+    }
+  }
+  type EditorLoad = { state: 'loading' | 'cancelled'; label: string } | LoadedEditor | StatusError;
+</script>
+
 <script lang="ts">
   import { onMount, tick } from 'svelte';
-  import { useStatus, type StatusError } from '$lib/app-status.svelte';
+  import { useAppStatus, type StatusEntry } from '$lib/app-status.svelte';
   import { errorDiagnostic, errorMessage } from '$lib/core/operation-error';
   import SplitButton from '$lib/ui/SplitButton.svelte';
   import FieldWithHelp from '$lib/ui/FieldWithHelp.svelte';
-  const appStatus = useStatus();
   import { type PoliticsScenario, type GeneratorId, type LawId, laws, REFORM } from '../scenario/schema';
   import { activeGenerator, capabilities, supportedPairs } from '../scenario/registry';
   import { modelRegistry, generationModels } from '../reform-2026/vote-share/model-registry';
@@ -13,7 +29,7 @@
   import { encodeScenario, decodeScenario } from '../scenario/serialization';
   import { parsePoliticsScenario, validateActiveScenario } from '../scenario/validation';
   import { editScenario, type ApplyEdit } from './model';
-  import { loadEditorAssets, type EditorAssets } from './assets';
+  import { loadEditorAssets } from './assets';
   import SubjectsEditor from './SubjectsEditor.svelte';
   import ReferencesEditor from './ReferencesEditor.svelte';
   import AdvancedEditor from './AdvancedEditor.svelte';
@@ -23,26 +39,43 @@
   let { scenario, onchange, execution, stageExternalFile }: { scenario: PoliticsScenario; onchange: (next: PoliticsScenario) => void;
     execution?: ExecutionControls; stageExternalFile?: (file: File) => Promise<(() => void) | null> } = $props();
   const referenceDateId = $props.id();
-  let assets = $state.raw<EditorAssets | null>(null), status = $state('Caricamento del modello selezionato…');
-  let error = $state.raw<StatusError | null>(null);
+  let loadState = $state<EditorLoad>({ state: 'loading', label: 'Caricamento del modello selezionato…' });
+  let error = $state<StatusError | null>(null);
   let controller: AbortController | null = null, importController: AbortController | null = null, disposed = false, epoch = 0, editRevision = 0;
-  $effect(() => { appStatus.set('politics-editor', error ? { ...error, retry: !assets ? () => void load(scenario) : undefined } : !assets ? { state: status === 'Caricamento annullato' ? 'ready' : 'working', label: status, cancel: () => { controller?.abort(); ++epoch; status = 'Caricamento annullato'; }, retry: () => void load(scenario) } : { state: 'ready', label: status }); });
+  const assets = $derived(loadState.state === 'ready' ? loadState.assets : null);
+  const loadStatus = $derived.by((): StatusEntry => {
+    if (loadState.state === 'error') return loadState;
+    const { state, label } = loadState;
+    if (state === 'loading') return { state: 'working', label, cancel: cancelLoad, retry: retryLoad };
+    return { state: 'ready', label, retry: state === 'cancelled' ? retryLoad : undefined };
+  });
+  const { startActivity } = useAppStatus(() => error, () => loadStatus);
   let generator = $derived(activeGenerator(scenario));
   let issues = $derived(assets ? validateActiveScenario(scenario, assets.context) : []);
   const lawName = (law: LawId) => law === REFORM ? 'Riforma 2026' : 'Rosatellum';
+  function cancelLoad() {
+    controller?.abort();
+    ++epoch;
+    loadState = { state: 'cancelled', label: 'Caricamento annullato' };
+  }
+  function retryLoad() { void load(scenario); }
+  function completeLoad(next: PoliticsScenario, loaded: EditorAssets) {
+    loadState = new LoadedEditor(`${activeGenerator(next).id} · dati verificati`, loaded);
+  }
   async function load(next: PoliticsScenario) {
     controller?.abort(); controller = new AbortController();
     const revision = ++epoch;
-    error = null; assets = null; status = `Caricamento ${activeGenerator(next).id} · ${lawName(next.selection.scrutiny.id)}…`;
+    error = null;
+    loadState = { state: 'loading', label: `Caricamento ${activeGenerator(next).id} · ${lawName(next.selection.scrutiny.id)}…` };
     try {
       const loaded = await loadEditorAssets(next, controller.signal);
       parsePoliticsScenario(next, loaded.context);
       if (disposed || revision !== epoch) return;
-      assets = loaded; status = `${activeGenerator(next).id} · dati verificati`;
+      completeLoad(next, loaded);
     } catch (e) {
       if (disposed || revision !== epoch || controller.signal.aborted) return;
-      status = 'Caricamento non riuscito';
-      error = { state: 'error', label: 'Dati dell’editor non caricati', diagnostics: [errorDiagnostic(e, 'EDITOR_LOAD_FAILED')] };
+      loadState = { state: 'error', label: 'Dati dell’editor non caricati', retry: retryLoad,
+        diagnostics: [errorDiagnostic(e, 'EDITOR_LOAD_FAILED')] };
     }
   }
   const apply: ApplyEdit = (edit, onError) => {
@@ -66,7 +99,7 @@
     const revision = editRevision;
     error = null; importController?.abort();
     const staged = new AbortController(); importController = staged;
-    const task = `scenario-import-${crypto.randomUUID()}`; appStatus.set(task, { state: 'working', label: 'Caricamento file' });
+    const activity = startActivity('Caricamento file');
     try {
       const external = await stageExternalFile?.(file);
       if (disposed || staged.signal.aborted || execution?.busy || revision !== editRevision) return;
@@ -76,19 +109,19 @@
       const loaded = await loadEditorAssets(next, staged.signal);
       parsePoliticsScenario(next, loaded.context);
       if (disposed || staged.signal.aborted || execution?.busy || revision !== editRevision) return;
-      onchange(next); ++editRevision; controller?.abort(); ++epoch; assets = loaded; error = null; status = `${activeGenerator(next).id} · dati verificati`;
+      onchange(next); ++editRevision; controller?.abort(); ++epoch; error = null;
+      completeLoad(next, loaded);
     } catch (e) {
       if (!disposed && !staged.signal.aborted) error = { state: 'error', label: 'Scenario non caricato', diagnostics: [errorDiagnostic(e, 'SCENARIO_IMPORT_FAILED')] };
-    } finally { appStatus.clear(task); }
+    } finally { activity.finish(); }
   }
   async function download(gzip: boolean) {
-    const task = `scenario-export-${crypto.randomUUID()}`; appStatus.set(task, { state: 'working', label: 'Preparazione scenario per il download' });
-    await tick(); await new Promise<void>(resolve => setTimeout(resolve, 0));
-    try { const url = URL.createObjectURL(new Blob([encodeScenario(scenario, gzip)])); const a = document.createElement('a'); a.href = url; a.download = `scenario-politiche.json${gzip ? '.gz' : ''}`; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); }
+    const activity = startActivity('Preparazione scenario per il download');
+    try { await tick(); await new Promise<void>(resolve => setTimeout(resolve, 0)); const url = URL.createObjectURL(new Blob([encodeScenario(scenario, gzip)])); const a = document.createElement('a'); a.href = url; a.download = `scenario-politiche.json${gzip ? '.gz' : ''}`; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); }
     catch (e) { error = { state: 'error', label: 'Scenario non scaricato', diagnostics: [errorDiagnostic(e, 'SCENARIO_EXPORT_FAILED')] }; }
-    finally { appStatus.clear(task); }
+    finally { activity.finish(); }
   }
-  onMount(() => { void load(scenario); return () => { disposed = true; ++epoch; controller?.abort(); importController?.abort(); appStatus.clear('politics-editor'); }; });
+  onMount(() => { retryLoad(); return () => { disposed = true; ++epoch; controller?.abort(); importController?.abort(); }; });
 </script>
 <div class="common-politics-editor">
   <h1>Simulatore delle elezioni politiche</h1>

@@ -1,11 +1,15 @@
 <script lang="ts">
   import { CircleCheck, LoaderCircle, CircleAlert } from '@lucide/svelte';
-  import type { AppStatus } from './app-status.svelte';
-  let { status }: { status: AppStatus } = $props();
+  import type { AppStatusRegistry } from './app-status.svelte';
+  let { status }: { status: AppStatusRegistry } = $props();
   let open = $state(false);
-  let entries = $derived(Object.entries(status.entries));
-  let kind = $derived(entries.some(([, e]) => e.state === 'error') ? 'error' : entries.some(([, e]) => e.state === 'working') ? 'working' : 'ready');
-  let selected = $derived(entries.find(([, e]) => e.state === kind)?.[1]);
+  const entries = $derived(status.entries);
+  const selected = $derived(
+    entries.find(({ entry }) => entry.state === 'error')?.entry ??
+    entries.find(({ entry }) => entry.state === 'working')?.entry ??
+    entries[0]?.entry
+  );
+  const kind = $derived(selected?.state ?? 'ready');
   let label = $derived(selected?.label ?? 'Pronto');
 </script>
 <aside data-state={kind} aria-label="Stato dell'applicazione">
@@ -18,7 +22,7 @@
   </div>
     <div class="content" hidden={!open}>
       {#if entries.length === 0}<p>Pronto</p>{/if}
-      {#each entries as [id, entry] (id)}
+      {#each entries as { read, entry } (read)}
         <div class="entry">
           <strong>{entry.label}</strong>
           {#if entry.detail}<p>{entry.detail}</p>{/if}
@@ -29,7 +33,7 @@
           {/if}
           {#if entry.cancel}<button onclick={entry.cancel}>Annulla</button>{/if}
           {#if entry.retry}<button onclick={entry.retry}>Riprova</button>{/if}
-          {#if entry.state === 'error'}<button onclick={() => status.clear(id)}>Chiudi avviso</button>{/if}
+          {#if entry.state === 'error'}<button onclick={() => status.dismiss(read, entry)}>Chiudi avviso</button>{/if}
         </div>
       {/each}
     </div>

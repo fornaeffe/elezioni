@@ -1,13 +1,13 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
-  import { provideStatus } from '$lib/app-status.svelte';
+  import { provideAppStatus } from '$lib/app-status.svelte';
   import AppStatus from '$lib/AppStatus.svelte';
   import { page } from '$app/state';
   import { resolve } from '$app/paths';
   import { House } from '@lucide/svelte';
   import '$lib/ui/token.css';
   import '$lib/ui/base.css';
-  const status = provideStatus();
+  const status = provideAppStatus();
   let { children }: { children: Snippet } = $props();
   const isLanding = $derived(page.route.id === '/');
 </script>

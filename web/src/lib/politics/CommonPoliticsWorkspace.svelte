@@ -1,9 +1,8 @@
 <script lang="ts">
   import Notice from '$lib/ui/Notice.svelte';
   import { onMount, tick } from 'svelte';
-  import { useStatus, type StatusError } from '$lib/app-status.svelte';
+  import { useAppStatus, type StatusEntry, type StatusError } from '$lib/app-status.svelte';
   import { errorDiagnostic } from '$lib/core/operation-error';
-  const appStatus = useStatus();
   import { resolve } from '$app/paths';
   import CommonPoliticsEditor from './editor/CommonPoliticsEditor.svelte';
   import PoliticsSessionResults from './PoliticsSessionResults.svelte';
@@ -23,10 +22,10 @@
   import { OLD_POLITICS_FORMAT } from './files/validation';
   import { archiveProgressText, type ArchiveProgressListener } from '../core/archive-progress';
   let controller: PoliticsWorkspaceController;
-  let client = $state.raw<PoliticsClient>()!;
+  let client = $state<PoliticsClient>()!;
   let render = $state(0), ready = $state(false), editorEpoch = $state(0), exporting = $state(false);
   let progress = $state('');
-  let fileError = $state.raw<StatusError | null>(null);
+  let fileError = $state<StatusError | null>(null);
   const failureLabels: Record<PoliticsOperation, string> = {
     'restore-draft': 'Bozza salvata non caricata',
     'restore-index': 'Indice delle sessioni non caricato',
@@ -60,21 +59,21 @@
     onRun: () => { void controller.run(); }, onFit: () => controller.prepare(true),
     onImportCheckpoint: (file: File) => { void importCheckpoint(file); },
     onExportCheckpoint: view.preparation && !view.preparing ? () => { void exportCheckpoint(); } : undefined } : undefined);
-  $effect(() => {
-    const v = view;
-    appStatus.set('politics-execution', !v ? { state: 'working', label: 'Inizializzazione' }
-      : v.busy || v.preparing ? { state: 'working', label: v.status, detail: progress, cancel: () => void controller.cancel() }
-      : { state: 'ready', label: v.status, detail: progress });
-  });
-  $effect(() => { if (view?.error) appStatus.set('politics-error', failureStatus(view.error)); else appStatus.clear('politics-error'); });
-  $effect(() => { if (view?.storageError) appStatus.set('politics-storage', failureStatus(view.storageError)); else appStatus.clear('politics-storage'); });
-  $effect(() => { if (fileError) appStatus.set('politics-file-error', fileError); else appStatus.clear('politics-file-error'); });
+  const executionStatus = $derived<StatusEntry>(!view ? { state: 'working', label: 'Inizializzazione' }
+    : view.busy || view.preparing ? { state: 'working', label: view.status, detail: progress, cancel: () => void controller.cancel() }
+    : { state: 'ready', label: view.status, detail: progress });
+  const failure = $derived(view?.error);
+  const storageFailure = $derived(view?.storageError);
+  const executionError = $derived(failure && failureStatus(failure));
+  const storageError = $derived(storageFailure && failureStatus(storageFailure));
+  const { startActivity } = useAppStatus(() => executionStatus, () => executionError, () => storageError, () => fileError);
+
   async function track<T>(label: string, task: (progress: ArchiveProgressListener) => Promise<T>): Promise<T> {
-    const id = crypto.randomUUID(); appStatus.set(id, { state: 'working', label });
+    const activity = startActivity(label);
     try {
       await tick(); await new Promise<void>(resolve => setTimeout(resolve, 0));
-      return await task(progress => appStatus.set(id, { state: 'working', label, detail: archiveProgressText(progress) }));
-    } finally { appStatus.clear(id); }
+      return await task(progress => activity.progress(archiveProgressText(progress)));
+    } finally { activity.finish(); }
   }
   function download(file: Blob, name: string) { const url = URL.createObjectURL(file), a = document.createElement('a'); a.href = url; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); }
   async function exportCheckpoint() {
@@ -138,7 +137,7 @@
     }).catch(e => {
       if (alive) fileError = { state: 'error', label: 'File non caricato', diagnostics: [errorDiagnostic(e, 'WORKSPACE_FILE_IMPORT_FAILED')] };
     });
-    return () => { alive = false; validation.abort(); controller.dispose(); appStatus.clear('politics-execution'); appStatus.clear('politics-error'); appStatus.clear('politics-storage'); appStatus.clear('politics-file-error'); };
+    return () => { alive = false; validation.abort(); controller.dispose(); };
   });
 </script>
 <svelte:head><title>Elezioni politiche</title></svelte:head>

@@ -1,6 +1,5 @@
 <script lang="ts">
-  import { useStatus } from '$lib/app-status.svelte';
-  const appStatus = useStatus();
+  import { useAppStatus, type StatusEntry, type StatusError } from '$lib/app-status.svelte';
   import WorkspaceMessages from './WorkspaceMessages.svelte';
   import Notice from '$lib/ui/Notice.svelte';
   import { navigateWorkspaceImport } from './navigation';
@@ -84,8 +83,6 @@
   const execution = createWorkspaceExecution(() => new SimulationWorker());
   const running = $derived(execution.running);
   let busyAction = $state('');
-  let phase = $state('idle');
-  let elapsedMs = $state(0);
   let tables = $state<ResultTable[]>([]);
   let messages = $state<UiMessage[]>([]);
   let lastResult = $state<SimulationResult | null>(null);
@@ -107,7 +104,7 @@
   const validationMessages = $derived(validateRegionalErScenario(scenario));
   const isBusy = $derived(running || busyAction !== '');
   const canRun = $derived(!isBusy && validationMessages.length === 0);
-  const elapsedLabel = $derived(`${elapsedMs.toFixed(0)} ms`);
+  const elapsedLabel = $derived(`${(lastResult?.benchmark.elapsedMs ?? execution.elapsedMs).toFixed(0)} ms`);
   const scenarioFingerprint = $derived(serializeRegionalErScenario(scenario));
   const resultScenarioChanged = $derived(
     lastResult !== null && resultScenario !== null && scenarioFingerprint !== resultScenarioFingerprint
@@ -127,6 +124,18 @@
   const localOverrideSearchResults = $derived(searchLocations(localOverrideSearch, localOverrideLocationOptions));
   const selectedLocalOverrideListName = $derived(selectedLocalOverrideList || scenarioDraft.lists[0]?.name || '');
 
+  const operation = $derived<StatusEntry>(running
+    ? { state: 'working', label: 'Simulazione regionale', detail: execution.phase, cancel: execution.cancel }
+    : busyAction ? { state: 'working', label: busyAction }
+    : { state: 'ready', label: execution.phase === 'cancelled' ? 'Calcolo annullato' : 'Pronto' });
+  const operationError = $derived.by((): StatusError | null => {
+    const errors = messages.filter(message => statusErrorLabels.has(message.code));
+    if (!errors.length) return null;
+    return { state: 'error', label: statusErrorLabels.get(errors[0].code) ?? 'Operazione regionale non riuscita',
+      diagnostics: errors.map(error => error.diagnostic ?? error) };
+  });
+  useAppStatus(() => operation, () => operationError);
+
   persistWorkspaceDraft({ key: regionalErScenarioStorageKey, read: () => scenarioDraft,
     restore: draft => { scenarioDraft = draft; }, parse: parseRegionalErScenario, serialize: serializeRegionalErScenario,
     error: e => { messages = [uiMessage('SCENARIO_STORAGE_ERROR', e.message, 'warning')]; } });
@@ -135,17 +144,7 @@
     const incoming = takeWorkspaceImport('regional-er');
     if (incoming?.file) void importScenarioFile(incoming.file);
     else if (incoming?.payload) applyResultExport(incoming.payload);
-    
   });
-  $effect(() => { appStatus.set('regional-operation', running ? { state: 'working', label: 'Simulazione regionale', detail: phase, cancel: () => { execution.cancel(); phase = 'cancelled'; } } : busyAction ? { state: 'working', label: busyAction } : { state: 'ready', label: phase === 'cancelled' ? 'Calcolo annullato' : 'Pronto' }); });
-  $effect(() => {
-    const errors = messages.filter(m => statusErrorLabels.has(m.code));
-    if (errors.length) appStatus.set('regional-error', { state: 'error',
-      label: statusErrorLabels.get(errors[0].code) ?? 'Operazione regionale non riuscita',
-      diagnostics: errors.map(e => e.diagnostic ?? e) });
-    else appStatus.clear('regional-error');
-  });
-  onMount(() => () => { appStatus.clear('regional-operation'); appStatus.clear('regional-error'); });
 
 
   function addList(): void {
@@ -414,7 +413,6 @@
     lastResult = payload.result;
     tables = payload.result.tables;
     messages = [uiMessage('RESULT_IMPORT', `Risultati importati dal JSON esportato il ${payload.exportedAt}.`, 'info')];
-    elapsedMs = payload.result.benchmark.elapsedMs;
   }
 
   function restoreResultScenario(): void {
@@ -475,13 +473,12 @@
       scrutinyAlgorithmId: 'regionali-er-r-parity-v1',
       scenario: scenarioSnapshot, electionDate: scenarioSnapshot.electionDate, simulations, seed, dataVersion };
     tables = []; messages = []; lastResult = null; resultScenario = null; resultScenarioFingerprint = '';
-    showDiagnostics = false; elapsedMs = 0; phase = 'validate';
+    showDiagnostics = false;
     execution.run(request, message => {
       lastResult = message; tables = message.tables;
       resultScenario = cloneRegionalErScenario(scenarioSnapshot); resultScenarioFingerprint = serializeRegionalErScenario(scenarioSnapshot);
-      messages = message.warnings.map(workerMessage); elapsedMs = message.benchmark.elapsedMs; phase = message.status;
-    }, error => { messages = [uiError('WORKER_ERROR', error)]; phase = 'error'; },
-      progress => { phase = progress.phase; elapsedMs = progress.elapsedMs; });
+      messages = message.warnings.map(workerMessage);
+    }, error => { messages = [uiError('WORKER_ERROR', error)]; });
   }
 
   function resultTablePriority(name: string): number {

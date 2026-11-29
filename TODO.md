@@ -15,7 +15,7 @@ meantime, the linked file has been edited and the link has not been updated.
     idiomatic patterns. If yes, change the code accordingly.
     - [x] Navigation from a diagnostic to a simulation in the result tables
       and the reform seat chart.
-    - [ ] Shared application status for regional operations and errors,
+    - [x] Shared application status for regional operations and errors,
       politics execution and errors, and editor loading.
     - [ ] Regional draft persistence in `draft.svelte.ts`.
   - [ ] Rewrite models' names and descriptions in a more undersantable manner.

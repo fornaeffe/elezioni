@@ -56,17 +56,75 @@ test('status remains fixed and compact on mobile, with accessible error details'
   await toggle.click();
   await expect(box.locator('.entry').getByText('Scenario non caricato', { exact: true })).toBeVisible();
   await box.getByRole('button', { name: 'Chiudi avviso' }).click();
-  await expect(box).not.toHaveAttribute('data-state', 'error');
+  await expect(box).toHaveAttribute('data-state', 'working');
   } finally { release(); }
 });
 
-test('regional import errors appear in the shared status box', async ({ page }) => {
+test('the shared status box shows a new regional failure after dismissal', async ({ page }) => {
   await page.goto(`${process.env.BASE_PATH ?? ''}/emilia-romagna`);
   const box = page.locator('aside[aria-label="Stato dell\'applicazione"]');
-  await page.locator('input[type=file]').first().setInputFiles({ name: 'bad.json', mimeType: 'application/json', buffer: Buffer.from('{') });
+  const input = page.locator('input[type=file]').first();
+  const badFile = { name: 'bad.json', mimeType: 'application/json', buffer: Buffer.from('{') };
+  await input.setInputFiles(badFile);
   await expect(box).toHaveAttribute('data-state', 'error');
   await page.getByRole('button', { name: /^Stato:/ }).click();
-  await expect(box.locator('strong').filter({ hasText: 'Scenario regionale non caricato' })).toBeVisible();
+  const error = box.locator('.entry').filter({ hasText: 'Scenario regionale non caricato' });
+  await expect(error).toBeVisible();
+  await error.getByRole('button', { name: 'Chiudi avviso' }).click();
+  await expect(box).toHaveAttribute('data-state', 'ready');
+  await input.setInputFiles(badFile);
+  await expect(error).toBeVisible();
+});
+
+test('editor loading can be cancelled and retried, and pending activity is removed on navigation', async ({ page }) => {
+  await installEditorPreparation(page);
+  const release = await holdData(page);
+  try {
+    await page.goto(`${process.env.BASE_PATH ?? ''}/politics`);
+    const box = page.getByRole('complementary', { name: "Stato dell'applicazione" });
+    const toggle = box.getByRole('button', { name: /^Stato: Caricamento M\d/ });
+    await toggle.click();
+    const editor = box.locator('.entry').filter({ hasText: /^Caricamento M\d/ });
+    await editor.getByRole('button', { name: 'Annulla', exact: true }).click();
+    await expect(box).toHaveAttribute('data-state', 'ready');
+    const cancelled = box.locator('.entry').filter({ hasText: 'Caricamento annullato' });
+    await cancelled.getByRole('button', { name: 'Riprova' }).click();
+    await expect(toggle).toBeVisible();
+
+    // Keep a scenario transfer awaiting input as the client-side route changes.
+    await page.evaluate(() => {
+      const stream = File.prototype.stream;
+      File.prototype.stream = function () {
+        return this.name === 'pending.json' ? new ReadableStream<Uint8Array<ArrayBuffer>>() : stream.call(this);
+      };
+    });
+    await page.getByLabel('Carica scenario', { exact: true }).setInputFiles({ name: 'pending.json', mimeType: 'application/json', buffer: Buffer.from('{}') });
+    const transfer = box.getByText('Caricamento file', { exact: true });
+    await expect(transfer).toBeVisible();
+    await page.getByRole('link', { name: 'Home', exact: true }).click();
+    await expect(box).toHaveAttribute('data-state', 'ready');
+    await expect(box.getByRole('button', { name: 'Stato: Pronto' })).toHaveAttribute('aria-expanded', 'true');
+    await expect(editor).toHaveCount(0);
+    await expect(transfer).toHaveCount(0);
+  } finally { release(); }
+});
+
+test('a failed editor load stays retryable after an unrelated scenario edit', async ({ page }) => {
+  await installEditorPreparation(page);
+  let fail = true;
+  await page.route('**/data/**', route => fail ? route.abort() : route.continue());
+  await page.goto(`${process.env.BASE_PATH ?? ''}/politics`);
+  const box = page.getByRole('complementary', { name: "Stato dell'applicazione" });
+  await box.getByRole('button', { name: 'Stato: Dati dell’editor non caricati' }).click();
+  const loadError = box.locator('.entry').filter({ hasText: 'EDITOR_LOAD_FAILED' });
+  const name = page.getByLabel('Nome scenario', { exact: true });
+  await name.fill('Scenario dopo un errore di caricamento');
+  await name.blur();
+  await expect(loadError).toBeVisible();
+  fail = false;
+  await loadError.getByRole('button', { name: 'Riprova' }).click();
+  await expect(box.locator('.entry').getByText(/dati verificati/)).toBeVisible();
+  await expect(loadError).toHaveCount(0);
 });
 
 test('the status box presents a structured worker error with actionable guidance', async ({ page }) => {
@@ -89,6 +147,28 @@ test('the status box presents a structured worker error with actionable guidance
     await expect(entry.getByText(diagnostic.code, { exact: true })).toBeVisible();
     await expect(entry).toContainText(diagnostic.message);
     await expect(entry).not.toContainText(/Error:|private stack/);
+  } finally { release(); }
+});
+
+test('dismissing a politics error survives a subsequent execution status change', async ({ page }) => {
+  await page.addInitScript(key => localStorage.setItem(key, '{'), politicsSessionsKey);
+  await page.route('**/politics-workspace.worker-*.js', route => route.fulfill({
+    contentType: 'text/javascript',
+    body: `self.onmessage = ({ data: { type, requestId, action } }) => {
+      if (action === 'cancel') self.postMessage({ type, requestId, ok: true, data: null });
+    };`,
+  }));
+  const release = await holdData(page);
+  try {
+    await page.goto(`${process.env.BASE_PATH ?? ''}/politics`);
+    const box = page.getByRole('complementary', { name: "Stato dell'applicazione" });
+    await box.getByRole('button', { name: 'Stato: Indice delle sessioni non caricato' }).click();
+    await box.getByRole('button', { name: 'Chiudi avviso' }).click();
+    await expect(box).toHaveAttribute('data-state', 'working');
+    const preparation = box.locator('.entry').filter({ hasText: 'Preparazione del modello' });
+    await preparation.getByRole('button', { name: 'Annulla', exact: true }).click();
+    await expect(box.getByText('Preparazione annullata', { exact: true })).toBeVisible();
+    await expect(box.getByText('Indice delle sessioni non caricato', { exact: true })).toHaveCount(0);
   } finally { release(); }
 });
 
