@@ -12,7 +12,7 @@ meantime, the linked file has been edited and the link has not been updated.
 - [ ] **UI polishing**
   - [ ] Rethink membership editor, component pooling editor and component reference
     editor:
-    - [ ] Change historical sources membership editor into a collapsible tree 
+    - [x] Change historical sources membership editor into a collapsible tree
       view with levels:
         - source (in chronological order, with a visually clear distinction 
           between elections and polls)

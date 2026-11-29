@@ -8,7 +8,7 @@ import { locationKey, type DomainContext } from '../scenario/validation';
 import type { ExecutionCatalogue, ExecutionElectorate } from '../execution/assets';
 import type { RosatellumSeats } from '../execution/rosatellum';
 import type { SeatTableBundle } from '../reform-2026/endowments';
-import type { CompactSource, SourceGeography } from '../reform-2026/vote-share/source-types';
+import type { CompactSource, SourceGeography, SourcePoll } from '../reform-2026/vote-share/source-types';
 import type { CandidateContext } from './model';
 
 export interface ReferenceNode { scope: ReferenceScope; name: string; children: ReferenceNode[] }
@@ -17,6 +17,8 @@ export interface EditorAssets {
   context: CandidateContext;
   components: { id: string; name: string }[];
   sources: { sourceId: string; questionId: string; choiceId: string; name: string; members: readonly string[]; other: boolean }[];
+  electionDates: Record<string, string>;
+  polls: SourcePoll[];
   references: ReferenceNode[];
   filings: Record<LawId, FilingNode[]>;
   electorate: ExecutionElectorate;
@@ -101,7 +103,8 @@ export async function loadEditorAssets(s: PoliticsScenario, signal: AbortSignal)
   }));
   return { context, components: context.componentIds.map(id => ({ id, name: s.subjects.components.find(c => c.id === id)?.name ??
       historical.payload.choices.find(c => c.members.length === 1 && c.members[0] === id)?.label ?? id })),
-    sources, references, filings, electorate: get(s.data.electorate) };
+    sources, electionDates: Object.fromEntries(historical.payload.events.map(event => [event.id, event.date])),
+    polls: historical.payload.polls, references, filings, electorate: get(s.data.electorate) };
 }
 export const referenceScopes = (node: ReferenceNode): ReferenceScope[] => [node.scope, ...node.children.flatMap(referenceScopes)];
 export const filingNodes = (node: FilingNode): FilingNode[] => [node, ...node.children.flatMap(filingNodes)];
