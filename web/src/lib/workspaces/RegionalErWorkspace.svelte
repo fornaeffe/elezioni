@@ -8,7 +8,6 @@
   import RunControls from './RunControls.svelte';
   import ResultTableView from './ResultTable.svelte';
   import { createWorkspaceExecution } from './controller.svelte';
-  import { persistWorkspaceDraft, confirmWorkspaceReset } from './draft.svelte';
   import { snapshotDescriptors } from './snapshots.generated';
   import { fileWorkspace, regionalScenarioWorkspace as scenarioWorkspace } from './import-routing';
   import { isOtherList, setOtherListEnabled, OTHER_LIST_COLOR } from '$lib/core/other-list';
@@ -91,6 +90,7 @@
   let showDiagnostics = $state(false);
   let showAdvancedScenario = $state(false);
   let scenarioDraft = $state<Scenario>(createDefaultRegionalErScenario());
+  let draftStorageReady = false;
   let compressionSupported = $state(false);
   let selectedLocalOverrideScope = $state<ScenarioLocalShareOverrideScope>('municipality');
   let localOverrideSearch = $state('');
@@ -141,45 +141,79 @@
       dismiss(error) { if (operationError === error) operationError = null; } },
   );
 
-  persistWorkspaceDraft({ key: regionalErScenarioStorageKey, read: () => scenarioDraft,
-    restore: draft => { scenarioDraft = draft; }, parse: parseRegionalErScenario, serialize: serializeRegionalErScenario,
-    error: e => { messages = [uiMessage('SCENARIO_STORAGE_ERROR', e.message, 'warning')]; } });
   onMount(() => {
+    try {
+      const saved = localStorage.getItem(regionalErScenarioStorageKey);
+      if (saved) scenarioDraft = parseRegionalErScenario(saved);
+    } catch (error) {
+      reportDraftStorageError(error);
+    }
+    draftStorageReady = true;
+
     compressionSupported = 'CompressionStream' in globalThis && 'DecompressionStream' in globalThis;
     const incoming = takeWorkspaceImport('regional-er');
-    if (incoming?.file) void importScenarioFile(incoming.file);
-    else if (incoming?.payload) applyResultExport(incoming.payload);
+    if (incoming?.payload) {
+      applyResultExport(incoming.payload);
+    } else {
+      commitScenarioDraft();
+      if (incoming?.file) void importScenarioFile(incoming.file);
+    }
+    return () => { draftStorageReady = false; };
   });
 
+  function reportDraftStorageError(error: unknown): void {
+    messages = [uiMessage('SCENARIO_STORAGE_ERROR', error instanceof Error ? error.message : String(error))];
+  }
+
+  function commitScenarioDraft(next = scenarioDraft): void {
+    scenarioDraft = next;
+    // Bindings can run during hydration, and an import can finish after unmount.
+    if (!draftStorageReady) return;
+    const text = serializeRegionalErScenario(scenarioDraft);
+    try {
+      localStorage.setItem(regionalErScenarioStorageKey, text);
+    } catch (error) {
+      reportDraftStorageError(error);
+    }
+  }
+
+  function updateDraftFields<T extends object>(target: T, fields: Partial<T>): void {
+    Object.assign(target, fields);
+    commitScenarioDraft();
+  }
 
   function addList(): void {
-    scenarioDraft.lists = [...scenarioDraft.lists, createRegionalErScenarioList(scenarioDraft.coalitions, scenarioDraft.lists)];
+    const list = createRegionalErScenarioList(scenarioDraft.coalitions, scenarioDraft.lists);
+    updateDraftFields(scenarioDraft, { lists: [...scenarioDraft.lists, list] });
   }
 
   function removeList(id: string): void {
-    scenarioDraft = removeRegionalErScenarioList(scenarioDraft, id);
+    commitScenarioDraft(removeRegionalErScenarioList(scenarioDraft, id));
   }
 
   function addCoalition(): void {
-    scenarioDraft.coalitions = [...scenarioDraft.coalitions, createRegionalErScenarioCoalition(scenarioDraft.coalitions)];
+    const coalition = createRegionalErScenarioCoalition(scenarioDraft.coalitions);
+    updateDraftFields(scenarioDraft, { coalitions: [...scenarioDraft.coalitions, coalition] });
   }
 
   function updateCoalitionName(id: string, name: string): void {
-    scenarioDraft = renameRegionalErScenarioCoalition(scenarioDraft, id, name);
+    commitScenarioDraft(renameRegionalErScenarioCoalition(scenarioDraft, id, name));
   }
 
   function removeCoalition(id: string): void {
-    scenarioDraft = removeRegionalErScenarioCoalition(scenarioDraft, id);
+    commitScenarioDraft(removeRegionalErScenarioCoalition(scenarioDraft, id));
   }
 
   function updateCorrespondence(id: string, patch: Partial<ScenarioListCorrespondence>): void {
-    scenarioDraft = updateRegionalErScenarioHistoricalCorrespondence(scenarioDraft, id, patch);
+    commitScenarioDraft(updateRegionalErScenarioHistoricalCorrespondence(scenarioDraft, id, patch));
   }
 
   function resetScenario(): void {
-    if (isBusy || !confirmWorkspaceReset()) return;
-    scenarioDraft = createDefaultRegionalErScenario();
+    if (isBusy || !window.confirm(
+      'Ripristinare lo scenario predefinito? Le modifiche allo scenario corrente saranno perse. I risultati già calcolati saranno conservati.'
+    )) return;
     messages = [uiMessage('SCENARIO_RESET', 'Scenario Emilia-Romagna ripristinato.', 'info')];
+    commitScenarioDraft(createDefaultRegionalErScenario());
   }
 
   function catalogCode(value: string | number): string {
@@ -280,20 +314,20 @@
 
   function addSelectedLocalOverride(): void {
     if (!selectedLocalOverrideLocationCode || !selectedLocalOverrideListName) return;
-    scenarioDraft = upsertRegionalErScenarioLocalShareOverride(scenarioDraft, {
+    commitScenarioDraft(upsertRegionalErScenarioLocalShareOverride(scenarioDraft, {
       scope: selectedLocalOverrideScope,
       locationCode: selectedLocalOverrideLocationCode,
       list: selectedLocalOverrideListName,
       startingShare: localOverrideShare
-    });
+    }));
   }
 
   function updateLocalOverride(id: string, patch: Partial<ScenarioLocalShareOverride>): void {
-    scenarioDraft = updateRegionalErScenarioLocalShareOverride(scenarioDraft, id, patch);
+    commitScenarioDraft(updateRegionalErScenarioLocalShareOverride(scenarioDraft, id, patch));
   }
 
   function removeLocalOverride(id: string): void {
-    scenarioDraft = removeRegionalErScenarioLocalShareOverride(scenarioDraft, id);
+    commitScenarioDraft(removeRegionalErScenarioLocalShareOverride(scenarioDraft, id));
   }
 
   function scenarioFilename(): string {
@@ -412,17 +446,17 @@
   function applyResultExport(payload: SimulationResultExport): void {
     if (scenarioWorkspace(payload.scenario).id !== 'regional-er') { void navigateWorkspaceImport({ payload }); return; }
     const importedScenario = parseRegionalErScenario(JSON.stringify({ scenario: payload.scenario }));
-    scenarioDraft = importedScenario;
     resultScenario = cloneRegionalErScenario(importedScenario);
     resultScenarioFingerprint = serializeRegionalErScenario(importedScenario);
     lastResult = payload.result;
     tables = payload.result.tables;
     messages = [uiMessage('RESULT_IMPORT', `Risultati importati dal JSON esportato il ${payload.exportedAt}.`, 'info')];
+    commitScenarioDraft(importedScenario);
   }
 
   function restoreResultScenario(): void {
     if (!resultScenario) return;
-    scenarioDraft = cloneRegionalErScenario(resultScenario);
+    commitScenarioDraft(cloneRegionalErScenario(resultScenario));
   }
 
   function chooseScenarioFile(): void {
@@ -446,9 +480,10 @@
       if (looksLikeResultJson(text)) {
         applyResultExport(parseSimulationResultExport(text));
       } else {
-        scenarioDraft = parseRegionalErScenario(text);
+        const importedScenario = parseRegionalErScenario(text);
         messages = [uiMessage('SCENARIO_IMPORT', `Scenario importato da ${file.name}.`, 'info')];
-          }
+        commitScenarioDraft(importedScenario);
+      }
     } catch (error) {
       messages = [uiError('SCENARIO_LOAD_ERROR', error)];
     } finally { busyAction = ''; }
@@ -557,11 +592,11 @@
     <div class="form-grid">
       <label>
         Nome scenario
-        <input type="text" bind:value={scenarioDraft.name} />
+        <input type="text" bind:value={() => scenarioDraft.name, name => updateDraftFields(scenarioDraft, { name })} />
       </label>
       <label>
         Data elezione
-        <input type="date" bind:value={scenarioDraft.electionDate} />
+        <input type="date" bind:value={() => scenarioDraft.electionDate, electionDate => updateDraftFields(scenarioDraft, { electionDate })} />
       </label>
       <label>
         Astensione elettori
@@ -570,12 +605,12 @@
           min="0"
           max="99"
           step="0.1"
-          bind:value={scenarioDraft.abstentionShare}
-          oninput={() => (scenarioDraft.abstentionOverride = true)}
+          bind:value={() => scenarioDraft.abstentionShare, abstentionShare =>
+            updateDraftFields(scenarioDraft, { abstentionShare, abstentionOverride: true })}
         />
       </label>
       <label class="checkbox">
-        <input type="checkbox" bind:checked={scenarioDraft.abstentionOverride} />
+        <input type="checkbox" bind:checked={() => scenarioDraft.abstentionOverride, abstentionOverride => updateDraftFields(scenarioDraft, { abstentionOverride })} />
         Usa astensione
       </label>
     </div>
@@ -596,7 +631,8 @@
             value={coalition.name}
             oninput={(event) => updateCoalitionName(coalition.id, (event.currentTarget as HTMLInputElement).value)}
           />
-          <input aria-label="Colore coalizione" type="color" bind:value={coalition.color} />
+          <input aria-label="Colore coalizione" type="color"
+            bind:value={() => coalition.color, color => updateDraftFields(coalition, { color })} />
           <button type="button" aria-label={`Rimuovi coalizione ${coalition.name}`} disabled={scenarioDraft.coalitions.length <= 1} onclick={() => removeCoalition(coalition.id)}>
             <Trash2 size={16} aria-hidden="true" />
           </button>
@@ -612,12 +648,21 @@
       </button>
     </div>
     <div class="rows">
-      <label class="checkbox"><input type="checkbox" role="switch" aria-label="Includi Altre liste" checked={scenarioDraft.lists.some(isOtherList)} onchange={e => { scenarioDraft = setOtherListEnabled(scenarioDraft, e.currentTarget.checked); }} />Includi Altre liste</label>
+      <label class="checkbox">
+        <input type="checkbox" role="switch" aria-label="Includi Altre liste" checked={scenarioDraft.lists.some(isOtherList)}
+          onchange={e => commitScenarioDraft(setOtherListEnabled(scenarioDraft, e.currentTarget.checked))} />
+        Includi Altre liste
+      </label>
       {#each scenarioDraft.lists as list (list.id)}
         {#if isOtherList(list)}
           <div class="list-row other-list-row" data-testid="other-list-row"><span><span style:color={OTHER_LIST_COLOR} aria-hidden="true">●</span> Altre liste</span><span>Escluse dai seggi</span>
-            <input aria-label="Quota Altre liste" type="number" min="0" max="100" step="0.1" bind:value={list.startingShare} oninput={() => { list.shareOverride = true; }} />
-            <label><input type="checkbox" bind:checked={list.shareOverride} aria-label="Usa quota Altre liste" />Usa quota</label>
+            <input aria-label="Quota Altre liste" type="number" min="0" max="100" step="0.1"
+              bind:value={() => list.startingShare, startingShare => updateDraftFields(list, { startingShare, shareOverride: true })} />
+            <label>
+              <input type="checkbox" aria-label="Usa quota Altre liste"
+                bind:checked={() => list.shareOverride, shareOverride => updateDraftFields(list, { shareOverride })} />
+              Usa quota
+            </label>
           </div>
         {:else}
         <div class="list-row">
@@ -625,25 +670,26 @@
             aria-label="Nome lista"
             type="text"
             value={list.name}
-            oninput={(event) => (scenarioDraft = renameRegionalErScenarioList(scenarioDraft, list.id, (event.currentTarget as HTMLInputElement).value))}
+            oninput={event => commitScenarioDraft(renameRegionalErScenarioList(scenarioDraft, list.id, event.currentTarget.value))}
           />
-          <select bind:value={list.coalition} aria-label={`Coalizione ${list.name}`}>
+          <select aria-label={`Coalizione ${list.name}`}
+            bind:value={() => list.coalition, coalition => updateDraftFields(list, { coalition })}>
             {#each scenarioDraft.coalitions as coalition (coalition.id)}
               <option value={coalition.name}>{coalition.name}</option>
             {/each}
           </select>
-          <input aria-label={`Colore ${list.name}`} type="color" bind:value={list.color} />
+          <input aria-label={`Colore ${list.name}`} type="color" bind:value={() => list.color, color => updateDraftFields(list, { color })} />
           <input
             aria-label="Quota iniziale"
             type="number"
             min="0"
             max="100"
             step="0.1"
-            bind:value={list.startingShare}
-            oninput={() => (list.shareOverride = true)}
+            bind:value={() => list.startingShare, startingShare => updateDraftFields(list, { startingShare, shareOverride: true })}
           />
           <label class="checkbox small">
-            <input aria-label={`Usa quota ${list.name}`} type="checkbox" bind:checked={list.shareOverride} />
+            <input aria-label={`Usa quota ${list.name}`} type="checkbox"
+              bind:checked={() => list.shareOverride, shareOverride => updateDraftFields(list, { shareOverride })} />
             Usa
           </label>
           <button type="button" aria-label={`Rimuovi lista ${list.name}`} disabled={scenarioDraft.lists.length <= 1} onclick={() => removeList(list.id)}>

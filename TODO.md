@@ -17,7 +17,7 @@ meantime, the linked file has been edited and the link has not been updated.
       and the reform seat chart.
     - [x] Shared application status for regional operations and errors,
       politics execution and errors, and editor loading.
-    - [ ] Regional draft persistence in `draft.svelte.ts`.
+    - [x] Regional draft persistence in `RegionalErWorkspace.svelte`.
   - [ ] Rewrite models' names and descriptions in a more undersantable manner.
   - [ ] Rethink membership editor, component pooling editor and component reference
     editor:

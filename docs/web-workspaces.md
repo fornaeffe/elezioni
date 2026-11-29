@@ -24,10 +24,10 @@ separate repository-layout change with its own path and base-URL verification.
 | Common-politics domain and execution | `src/lib/politics/scenario/index.ts`, `src/lib/politics/execution/index.ts`; [contract](common-politics-scenario/contract.md), [execution](common-politics-scenario/execution.md) |
 | Common politics editor, lifecycle and durable sessions | `src/lib/politics/CommonPoliticsWorkspace.svelte`, `workspace-controller.ts`; [editor](common-politics-scenario/editor.md), [lifecycle](common-politics-scenario/lifecycle.md) |
 | Route composition and law selection | `src/routes/politics/+page.svelte`, `src/routes/emilia-romagna/+page.svelte` |
-| ER editor | `src/lib/workspaces/RegionalErWorkspace.svelte` |
+| ER editor and draft persistence | `src/lib/workspaces/RegionalErWorkspace.svelte` |
 | Law adapters and statistical preparation | `src/lib/politics/execution/prepare.ts`, `rosatellum.ts`, `reform.ts` |
 | Shared navigation, controls, messages and tables | `src/lib/workspaces/WorkspaceShell.svelte`, `RunControls.svelte`, `WorkspaceMessages.svelte`, `ResultTable.svelte` |
-| Regional worker lifecycle and draft persistence | `src/lib/workspaces/controller.svelte.ts`, `draft.svelte.ts` |
+| Regional worker lifecycle | `src/lib/workspaces/controller.svelte.ts` |
 | Metadata routing and one-shot cross-route imports | `src/lib/workspaces/import-routing.ts`, `navigation.ts`, `handoff.ts` |
 | Snapshot resolution and schema/checksum checks | `src/lib/workspaces/data.ts`, `snapshots.generated.ts` |
 | Memory/stored result pages | `src/lib/workspaces/result-access.ts`; exports remain in `src/lib/core/result-export.ts` |
