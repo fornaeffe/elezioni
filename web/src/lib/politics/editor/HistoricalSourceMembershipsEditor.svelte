@@ -3,25 +3,18 @@
   import { capabilities } from '../scenario/registry';
   import type { EditorAssets } from './assets';
   import { editScenario, type ApplyEdit } from './model';
-  import { pollChoiceId } from '../reform-2026/vote-share/correspondences';
   import LazySection from './LazySection.svelte';
 
   let { scenario, assets, edit }: { scenario: PoliticsScenario; assets: EditorAssets; edit: ApplyEdit } = $props();
   let sources = $derived([
     ...[...new Map(assets.sources.map(row => [row.sourceId, row])).values()].map(source => {
-      const eventDate = assets.electionDates[source.sourceId] ?? assets.context.sources.find(row => row.id === source.sourceId)?.availableDate ?? '';
       const choices = assets.sources.filter(row => row.sourceId === source.sourceId);
-      return { id: source.sourceId, date: eventDate ?? '', kind: 'election' as const,
-        label: `${source.sourceId} · ${choices[0]?.name ?? ''}`, options: choices };
-    }),
-    ...[
-      ...assets.polls.filter(poll => scenario.history.polls.selected.includes(poll.id)),
-      ...scenario.history.polls.added
-    ].map(poll => ({ id: poll.id, date: poll.fieldworkEnd || poll.date, kind: 'poll' as const,
-      label: poll.surveyId || poll.citation, options: poll.normalized.map(option => ({
-        sourceId: poll.id, questionId: poll.id, choiceId: pollChoiceId(poll.id, option.label),
-        name: option.label, members: option.members, other: option.other
-      })) }))
+      const poll = assets.polls.find(row => row.id === source.sourceId);
+      const date = poll?.date ?? assets.electionDates[source.sourceId] ??
+        assets.context.sources.find(row => row.id === source.sourceId)?.availableDate ?? '';
+      return { id: source.sourceId, date, kind: poll ? 'poll' as const : 'election' as const,
+        label: poll?.surveyId ?? source.sourceId, options: choices };
+    })
   ].sort((a, b) => a.date.localeCompare(b.date) || a.kind.localeCompare(b.kind) || a.id.localeCompare(b.id)));
 
   function declaration(row: (typeof assets.sources)[number]) {
@@ -60,16 +53,12 @@
 </script>
 
 {#if sources.length}
-  <p>Le fonti sono ordinate per data. Le appartenenze dei sondaggi sono mostrate come registrate; le appartenenze delle elezioni possono essere dichiarate qui.</p>
   {#each sources as source (source.kind + ':' + source.id)}
     <div class={source.kind === 'election' ? 'source-election' : 'source-poll'}>
     <LazySection title={`${source.kind === 'election' ? 'ELEZIONE' : 'SONDAGGIO'} · ${source.date} · ${source.label}`}>
       {#each source.options as row (row.choiceId)}
         <LazySection title={row.name}>
-          {#if source.kind === 'poll'}
-            <p>Appartenenza registrata nella fonte: {row.members.map(id => assets.components.find(component => component.id === id)?.name ?? id).join(', ') || 'nessun componente'}.</p>
-            <p>I membri dei sondaggi non sono modificabili in questo editor.</p>
-          {:else if row.other}
+          {#if row.other}
             <p>“Altri” è il complemento delle opzioni offerte; i membri non sono modificabili.</p>
           {:else}
             {@const members = declaration(row)?.members ?? row.members}
