@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Trash2 } from '@lucide/svelte';
   import type { PoliticsScenario, Chamber } from '../scenario/schema';
   import { chambers } from '../scenario/schema';
   import { setMembers, setMembershipLock } from '../scenario/edits';
@@ -39,7 +40,8 @@
         {@const locked = membership.locked && chamber === 'senato'}
         <fieldset disabled={locked}><legend>{chamber === 'camera' ? 'Camera' : 'Senato'}{locked ? ' · eredita Camera' : ''}</legend>
           {#each membership[chamber] as id (id)}
-            <div>{options.find(c => c.id === id)?.name ?? id}<button onclick={() => edit(s => setMembers(s, membership.listId, chamber, membership[chamber].filter(c => c !== id), assets.context))}>Rimuovi componente {options.find(c => c.id === id)?.name ?? id}</button></div>
+            {@const componentName = options.find(c => c.id === id)?.name ?? id}
+            <div class="component-row"><span>{componentName}</span><button class="remove-component" type="button" data-variant="danger" aria-label={`Rimuovi componente ${componentName}`} title={`Rimuovi componente ${componentName}`} onclick={() => edit(s => setMembers(s, membership.listId, chamber, membership[chamber].filter(c => c !== id), assets.context))}><Trash2 size={16} aria-hidden="true" /></button></div>
           {/each}
           {#if !membership[chamber].length}<p>Nessun membro storico: attivo il componente proprio con ipotesi salvate.</p>{/if}
           <label data-field>Aggiungi componente {chamber}<select value={additions[`${membership.listId}:${chamber}`] ?? ''} onchange={e => additions[`${membership.listId}:${chamber}`] = e.currentTarget.value}>
@@ -58,6 +60,8 @@
 
 <style>
   .chamber-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
+  .component-row { display: flex; align-items: center; gap: var(--space-2); }
+  .remove-component { inline-size: 1.75rem; block-size: 1.75rem; justify-content: center; padding: 0; }
   fieldset {
     min-inline-size: 0;
     margin: 0;

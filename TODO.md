@@ -12,12 +12,6 @@ meantime, the linked file has been edited and the link has not been updated.
 - [ ] **UI polishing**
   - [ ] Rethink membership editor, component pooling editor and component reference
     editor:
-    - [ ] Add short explanatory text under the first collapsible section of this
-      group, describing the meaning of components and membership.
-    - [x] Separate future lists memberships editor from historical sources
-      memberships editor.
-    - [ ] Change ["Rimuovi componente" button](web\src\lib\politics\editor\FutureListsMembershipsEditor.svelte)
-      into a compact icon button, moving the current text to `title` attribute.
     - [ ] Change ["Conferma aggiunta" button](web\src\lib\politics\editor\FutureListsMembershipsEditor.svelte)
       into a compact icon button placed just right to the select, moving the 
       current text to `title` attribute. 
