@@ -5,7 +5,8 @@
   import type { EditorAssets } from './assets';
   import { editScenario, type ApplyEdit } from './model';
   import LazySection from './LazySection.svelte';
-  import MembershipsEditor from './MembershipsEditor.svelte';
+  import FutureListsMembershipsEditor from './FutureListsMembershipsEditor.svelte';
+  import HistoricalSourceMembershipsEditor from './HistoricalSourceMembershipsEditor.svelte';
   import ReferencesEditor from './ReferencesEditor.svelte';
 
   const fallbackFields = [
@@ -46,7 +47,8 @@
     });
   }
 </script>
-<LazySection title="Appartenenze dei componenti"><MembershipsEditor {scenario} {assets} {edit} /></LazySection>
+<LazySection title="Appartenenze delle liste future"><FutureListsMembershipsEditor {scenario} {assets} {edit} /></LazySection>
+<LazySection title="Appartenenze delle fonti storiche"><HistoricalSourceMembershipsEditor {scenario} {assets} {edit} /></LazySection>
 {#if capabilities(scenario).generator.pooling}
   <LazySection title={`Raggruppamento dei componenti · ${scenario.history.pooling.length} dichiarazioni`}>
     <p>Seleziona componenti originali interi. Il raggruppamento definisce la base identificabile; non divide né inventa conteggi. Le frazioni M01 e le appartenenze future restano distinte.</p>

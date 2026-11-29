@@ -1,0 +1,59 @@
+<script lang="ts">
+  import type { PoliticsScenario, Chamber } from '../scenario/schema';
+  import { chambers } from '../scenario/schema';
+  import { setMembers, setMembershipLock } from '../scenario/edits';
+  import type { EditorAssets } from './assets';
+  import type { ApplyEdit } from './model';
+  import LazySection from './LazySection.svelte';
+
+  let { scenario, assets, edit, listId = null }: { scenario: PoliticsScenario; assets: EditorAssets; edit: ApplyEdit; listId?: string | null } = $props();
+  let search = $state('');
+  let additions = $state<Record<string, string>>({});
+  let options = $derived([...assets.components.filter(c => !scenario.history.pooling.some(p => p.members.includes(c.id))), ...scenario.history.pooling.map(p => ({ id: p.id, name: scenario.subjects.components.find(c => c.id === p.id)?.name ?? p.id }))]);
+
+  function conflict(listId: string, chamber: Chamber, id: string) {
+    const membership = scenario.memberships.find(m => m.listId === listId)!;
+    return scenario.memberships.some(other => other.listId !== listId && (other[chamber].includes(id) || membership.locked && other.senato.includes(id)));
+  }
+</script>
+
+{#if !listId}<label data-field>Cerca lista<input type="search" bind:value={search} /></label>{/if}
+{#each scenario.memberships.filter(m => (!listId || m.listId === listId) && scenario.subjects.lists.find(l => l.id === m.listId)?.name.toLocaleLowerCase('it').includes(search.toLocaleLowerCase('it'))) as membership (membership.listId)}
+  <LazySection title={`${scenario.subjects.lists.find(l => l.id === membership.listId)?.name} · Camera ${membership.camera.length}, Senato ${membership.senato.length}`}>
+    <label data-field><input type="checkbox" checked={membership.locked} onchange={e => edit(s => setMembershipLock(s, membership.listId, e.currentTarget.checked, assets.context))} />Collega Camera e Senato</label>
+    <p>Ricollegare sostituisce interamente Senato con Camera, anche se vuota. I conflitti bloccano l’intera modifica.</p>
+    <div class="chamber-grid">
+      {#each chambers as chamber (chamber)}
+        {@const locked = membership.locked && chamber === 'senato'}
+        <fieldset disabled={locked}><legend>{chamber === 'camera' ? 'Camera' : 'Senato'}{locked ? ' · eredita Camera' : ''}</legend>
+          {#each membership[chamber] as id (id)}
+            <div>{options.find(c => c.id === id)?.name ?? id}<button onclick={() => edit(s => setMembers(s, membership.listId, chamber, membership[chamber].filter(c => c !== id), assets.context))}>Rimuovi componente {options.find(c => c.id === id)?.name ?? id}</button></div>
+          {/each}
+          {#if !membership[chamber].length}<p>Nessun membro storico: attivo il componente proprio con ipotesi salvate.</p>{/if}
+          <label data-field>Aggiungi componente {chamber}<select value={additions[`${membership.listId}:${chamber}`] ?? ''} onchange={e => additions[`${membership.listId}:${chamber}`] = e.currentTarget.value}>
+            <option value="">Scegli componente</option>
+            {#each options.filter(c => !membership[chamber].includes(c.id)) as component (component.id)}
+              {@const used = conflict(membership.listId, chamber, component.id)}
+              <option value={component.id} disabled={used}>{component.name}{used ? ' — appartiene a un’altra lista nella camera' : ''}</option>
+            {/each}
+          </select></label>
+          <button disabled={!additions[`${membership.listId}:${chamber}`]} onclick={() => { const id = additions[`${membership.listId}:${chamber}`]; edit(s => setMembers(s, membership.listId, chamber, [...membership[chamber], id], assets.context)); additions[`${membership.listId}:${chamber}`] = ''; }}>Conferma aggiunta {chamber}</button>
+        </fieldset>
+      {/each}
+    </div>
+  </LazySection>
+{/each}
+
+<style>
+  .chamber-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
+  fieldset {
+    min-inline-size: 0;
+    margin: 0;
+    padding: var(--space-2);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-control);
+  }
+  @media (width <= 650px) {
+    .chamber-grid { grid-template-columns: 1fr; }
+  }
+</style>

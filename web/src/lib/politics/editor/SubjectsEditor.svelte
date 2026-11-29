@@ -13,7 +13,7 @@
   import BonusLinksEditor from './BonusLinksEditor.svelte';
   import FilingTree from './FilingTree.svelte';
   import ReferencesEditor from './ReferencesEditor.svelte';
-  import MembershipsEditor from './MembershipsEditor.svelte';
+  import FutureListsMembershipsEditor from './FutureListsMembershipsEditor.svelte';
   import SubjectRemovalDialog from './SubjectRemovalDialog.svelte';
   import { referenceQuotaHelp } from './reference-help';
   let { scenario, assets, edit }: { scenario: PoliticsScenario; assets: EditorAssets | null; edit: ApplyEdit } = $props();
@@ -168,7 +168,7 @@
     </div>
     <div id="other-options" hidden={!otherOpen}>
       {#if otherOpen}
-        {#if assets}<LazySection title={`Componenti · ${otherMembership?.locked ? 'Camera e Senato collegati' : 'Camere separate'} · Camera ${otherMembership?.camera.length ?? 0}, Senato ${otherMembership?.senato.length ?? 0}`}><MembershipsEditor {scenario} {assets} {edit} listId={other.id} /></LazySection>{/if}
+        {#if assets}<LazySection title={`Componenti · ${otherMembership?.locked ? 'Camera e Senato collegati' : 'Camere separate'} · Camera ${otherMembership?.camera.length ?? 0}, Senato ${otherMembership?.senato.length ?? 0}`}><FutureListsMembershipsEditor {scenario} {assets} {edit} listId={other.id} /></LazySection>{/if}
         <ReferencesEditor {scenario} target={{ kind: 'list', id: other.id }} label="Riferimento nazionale" {assets} {edit} mode="advanced" />
         {#if assets}<LazySection title="Copertura territoriale"><p>La copertura determina dove la categoria riceve voti nella legge selezionata.</p><FilingTree {scenario} owner={{ kind: 'list', id: other.id }} {assets} {edit} /></LazySection>{/if}
         <button type="button" data-variant="danger" onclick={e => requestRemoval({ kind: 'list', id: other.id }, e.currentTarget)}>

@@ -14,14 +14,14 @@ meantime, the linked file has been edited and the link has not been updated.
     editor:
     - [ ] Add short explanatory text under the first collapsible section of this
       group, describing the meaning of components and membership.
-    - [ ] Separate future lists memberships editor from historical sources 
+    - [x] Separate future lists memberships editor from historical sources
       memberships editor.
-    - [ ] Change ["Rimuovi componente" button](web\src\lib\politics\editor\MembershipsEditor.svelte:48)
+    - [ ] Change ["Rimuovi componente" button](web\src\lib\politics\editor\FutureListsMembershipsEditor.svelte)
       into a compact icon button, moving the current text to `title` attribute.
-    - [ ] Change ["Conferma aggiunta" button](web\src\lib\politics\editor\MembershipsEditor.svelte:58)
+    - [ ] Change ["Conferma aggiunta" button](web\src\lib\politics\editor\FutureListsMembershipsEditor.svelte)
       into a compact icon button placed just right to the select, moving the 
       current text to `title` attribute. 
-    - [ ] Change [membership lock checkbox](web\src\lib\politics\editor\MembershipsEditor.svelte:41)
+    - [ ] Change [membership lock checkbox](web\src\lib\politics\editor\FutureListsMembershipsEditor.svelte)
       with a lock icon switch placed between Camera and Senato boxes, without
       visible text but with "Collega Camera e Senato" as `title`.
     - [ ] Change historical sources membership editor into a collapsible tree 
@@ -29,10 +29,10 @@ meantime, the linked file has been edited and the link has not been updated.
         - source (in chronological order, with a visually clear distinction 
           between elections and polls)
         - option
-    - [ ] Change ["Rimuovi membro" button](web\src\lib\politics\editor\MembershipsEditor.svelte:75)
+    - [ ] Change ["Rimuovi membro" button](web\src\lib\politics\editor\HistoricalSourceMembershipsEditor.svelte)
       into a compact icon button, moving the current text to `title` attribute.
     - [ ] Rethink the presentation of 
-      ["Provenienza"](web\src\lib\politics\editor\MembershipsEditor.svelte:85),
+      ["Provenienza"](web\src\lib\politics\editor\HistoricalSourceMembershipsEditor.svelte),
       making it more understandable.
     - [ ] In pooled component editor, list a pool's components one per row 
       instead of inline, and add, if possible, a button to remove one component.
