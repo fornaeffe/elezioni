@@ -10,15 +10,6 @@ meantime, the linked file has been edited and the link has not been updated.
 ## Future work
 
 - [ ] **UI polishing**
-  - [ ] Review `$effect()` usage: check if the same (or better) behavior
-    could be achieved with `$state()` and `$derived()` or other Svelte 5
-    idiomatic patterns. If yes, change the code accordingly.
-    - [x] Navigation from a diagnostic to a simulation in the result tables
-      and the reform seat chart.
-    - [x] Shared application status for regional operations and errors,
-      politics execution and errors, and editor loading.
-    - [x] Regional draft persistence in `RegionalErWorkspace.svelte`.
-  - [ ] Rewrite models' names and descriptions in a more undersantable manner.
   - [ ] Rethink membership editor, component pooling editor and component reference
     editor:
     - [ ] Add short explanatory text under the first collapsible section of this
