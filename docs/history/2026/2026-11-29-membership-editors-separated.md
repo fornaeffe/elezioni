@@ -20,4 +20,10 @@ to the appropriate component.
   `AdvancedEditor.svelte`. It reported no issues in `SubjectsEditor.svelte` and
   retained three general suggestions about existing `bind:this` uses, outside
   this task's changes.
-- No build, test suite, or acceptance campaign was run.
+- Updated the two affected selectors in
+  `web/tests/e2e/common-politics-editor.spec.ts`: the chamber-membership case
+  opens the future-list section, and the source-membership case opens the
+  historical-source section without the removed view selector.
+- Both focused Chromium cases passed with
+  `npx playwright test --config playwright.development.config.ts tests/e2e/common-politics-editor.spec.ts -g "new lists initialize every law|advanced controls edit source membership"`.
+- No broader test suite or acceptance campaign was run.

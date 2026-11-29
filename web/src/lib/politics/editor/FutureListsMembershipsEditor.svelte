@@ -16,7 +16,19 @@
     return scenario.memberships.some(other => other.listId !== listId && (other[chamber].includes(id) || membership.locked && other.senato.includes(id)));
   }
 </script>
-
+<p>
+  Al fine di usare i risultati delle precedenti elezioni e dei sondaggi passati,
+  è necessario collegare le liste delle passate elezioni (e le opzioni presentate
+  nei sondaggi) alle liste dell'elezione futura. A questo scopo immaginiamo che 
+  esistano componenti politiche stabili; ogni componente a ciascuna elezione può
+  presentarsi con una sua lista, oppure in una lista condivisa insieme ad altre
+  componenti, oppure non presentarsi; in ciascun sondaggio ogni opzione può rappresentare
+  una sola componente, oppure più componenti riunite insieme. E' quindi necessario,
+  per ciascuna lista passata e futura e per ciascuna opzione di ciascun sondaggio,
+  indicare quali componenti ne fanno parte. Il modello di generazione voti si occuperà
+  poi, sulla base di questi dati, di stimare i voti delle liste future in base ai
+  risultati passati di liste e opzioni, collegandole in base alle componenti in comune.
+</p>
 {#if !listId}<label data-field>Cerca lista<input type="search" bind:value={search} /></label>{/if}
 {#each scenario.memberships.filter(m => (!listId || m.listId === listId) && scenario.subjects.lists.find(l => l.id === m.listId)?.name.toLocaleLowerCase('it').includes(search.toLocaleLowerCase('it'))) as membership (membership.listId)}
   <LazySection title={`${scenario.subjects.lists.find(l => l.id === membership.listId)?.name} · Camera ${membership.camera.length}, Senato ${membership.senato.length}`}>

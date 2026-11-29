@@ -47,8 +47,8 @@
     });
   }
 </script>
-<LazySection title="Appartenenze delle liste future"><FutureListsMembershipsEditor {scenario} {assets} {edit} /></LazySection>
-<LazySection title="Appartenenze delle fonti storiche"><HistoricalSourceMembershipsEditor {scenario} {assets} {edit} /></LazySection>
+<LazySection title="Componenti delle liste future"><FutureListsMembershipsEditor {scenario} {assets} {edit} /></LazySection>
+<LazySection title="Componenti delle fonti storiche"><HistoricalSourceMembershipsEditor {scenario} {assets} {edit} /></LazySection>
 {#if capabilities(scenario).generator.pooling}
   <LazySection title={`Raggruppamento dei componenti · ${scenario.history.pooling.length} dichiarazioni`}>
     <p>Seleziona componenti originali interi. Il raggruppamento definisce la base identificabile; non divide né inventa conteggi. Le frazioni M01 e le appartenenze future restano distinte.</p>

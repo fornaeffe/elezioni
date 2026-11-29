@@ -271,7 +271,7 @@ test('new lists initialize every law, tri-state filings and linked/unlinked cham
   await remove.click();
   stored = await draft(page);
   expect(stored.lawSettings['politiche-reform-2026-v1'].filings.find((f: { listId: string }) => f.listId === list.id).locations.every((l: { chamber: string }) => l.chamber === 'senato')).toBe(true);
-  await open(page, /^Impostazioni avanzate dello scenario$/); await open(page, /^Appartenenze dei componenti$/);
+  await open(page, /^Impostazioni avanzate dello scenario$/); await open(page, /^Componenti delle liste future$/);
   await open(page, /^Lista nuova · Camera/);
   const membership = page.locator('details').filter({ has: page.locator(':scope > summary').filter({ hasText: /^Lista nuova · Camera/ }) }).last();
   await expect(membership.getByLabel('Aggiungi componente senato')).toBeDisabled();
@@ -754,8 +754,7 @@ test('advanced controls edit source membership, pooling provenance and model-spe
   await open(page, /^Ipotesi senza storico/); await page.getByRole('combobox', { name: 'Componente', exact: true }).selectOption('new:fdi');
   await expect(page.getByText(/M01 usa il profilo regionale/)).toBeVisible();
   expect((await draft(page)).newComponents.find((c: { id: string }) => c.id === 'new:fdi').fallback.M02.profileSd).toBe(0.7);
-  await open(page, /^Appartenenze dei componenti$/);
-  await page.getByLabel('Vista appartenenze').selectOption('source');
+  await open(page, /^Componenti delle fonti storiche$/);
   await page.getByRole('combobox', { name: 'Fonte', exact: true }).selectOption('camera-2008');
   const choice = authored.history.sourceMemberships.find(r => r.sourceId === 'camera-2008')!;
   await page.getByRole('combobox', { name: 'Opzione', exact: true }).selectOption(choice.choiceId);
