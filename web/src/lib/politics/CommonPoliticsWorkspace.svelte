@@ -59,15 +59,23 @@
     onRun: () => { void controller.run(); }, onFit: () => controller.prepare(true),
     onImportCheckpoint: (file: File) => { void importCheckpoint(file); },
     onExportCheckpoint: view.preparation && !view.preparing ? () => { void exportCheckpoint(); } : undefined } : undefined);
+  const statusId = $props.id();
   const executionStatus = $derived<StatusEntry>(!view ? { state: 'working', label: 'Inizializzazione' }
     : view.busy || view.preparing ? { state: 'working', label: view.status, detail: progress, cancel: () => void controller.cancel() }
     : { state: 'ready', label: view.status, detail: progress });
   const failure = $derived(view?.error);
   const storageFailure = $derived(view?.storageError);
-  const executionError = $derived(failure && failureStatus(failure));
-  const storageError = $derived(storageFailure && failureStatus(storageFailure));
-  const { startActivity } = useAppStatus(() => executionStatus, () => executionError, () => storageError, () => fileError);
-
+  let executionError = $derived(failure ? failureStatus(failure) : null);
+  let storageError = $derived(storageFailure ? failureStatus(storageFailure) : null);
+  const { startActivity } = useAppStatus(
+    { id: `${statusId}-execution`, get current() { return executionStatus; } },
+    { id: `${statusId}-execution-error`, get current() { return executionError; },
+      dismiss(error) { if (executionError === error) executionError = null; } },
+    { id: `${statusId}-storage-error`, get current() { return storageError; },
+      dismiss(error) { if (storageError === error) storageError = null; } },
+    { id: `${statusId}-file-error`, get current() { return fileError; },
+      dismiss(error) { if (fileError === error) fileError = null; } },
+  );
   async function track<T>(label: string, task: (progress: ArchiveProgressListener) => Promise<T>): Promise<T> {
     const activity = startActivity(label);
     try {

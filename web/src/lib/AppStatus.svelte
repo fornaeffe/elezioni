@@ -1,9 +1,9 @@
 <script lang="ts">
   import { CircleCheck, LoaderCircle, CircleAlert } from '@lucide/svelte';
-  import type { AppStatusRegistry } from './app-status.svelte';
-  let { status }: { status: AppStatusRegistry } = $props();
+  import type { AppStatusEntry } from './app-status.svelte';
+  let { status }: { status: readonly AppStatusEntry[] } = $props();
   let open = $state(false);
-  const entries = $derived(status.entries);
+  const entries = $derived(status.flatMap(({ id, current, dismiss }) => current ? [{ id, entry: current, dismiss }] : []));
   const selected = $derived(
     entries.find(({ entry }) => entry.state === 'error')?.entry ??
     entries.find(({ entry }) => entry.state === 'working')?.entry ??
@@ -22,7 +22,7 @@
   </div>
     <div class="content" hidden={!open}>
       {#if entries.length === 0}<p>Pronto</p>{/if}
-      {#each entries as { read, entry } (read)}
+      {#each entries as { id, entry, dismiss } (id)}
         <div class="entry">
           <strong>{entry.label}</strong>
           {#if entry.detail}<p>{entry.detail}</p>{/if}
@@ -33,7 +33,7 @@
           {/if}
           {#if entry.cancel}<button onclick={entry.cancel}>Annulla</button>{/if}
           {#if entry.retry}<button onclick={entry.retry}>Riprova</button>{/if}
-          {#if entry.state === 'error'}<button onclick={() => status.dismiss(read, entry)}>Chiudi avviso</button>{/if}
+          {#if entry.state === 'error' && dismiss}<button onclick={() => dismiss(entry)}>Chiudi avviso</button>{/if}
         </div>
       {/each}
     </div>

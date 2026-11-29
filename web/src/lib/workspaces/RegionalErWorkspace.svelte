@@ -124,17 +124,22 @@
   const localOverrideSearchResults = $derived(searchLocations(localOverrideSearch, localOverrideLocationOptions));
   const selectedLocalOverrideListName = $derived(selectedLocalOverrideList || scenarioDraft.lists[0]?.name || '');
 
+  const statusId = $props.id();
   const operation = $derived<StatusEntry>(running
     ? { state: 'working', label: 'Simulazione regionale', detail: execution.phase, cancel: execution.cancel }
     : busyAction ? { state: 'working', label: busyAction }
     : { state: 'ready', label: execution.phase === 'cancelled' ? 'Calcolo annullato' : 'Pronto' });
-  const operationError = $derived.by((): StatusError | null => {
+  let operationError = $derived.by((): StatusError | null => {
     const errors = messages.filter(message => statusErrorLabels.has(message.code));
     if (!errors.length) return null;
     return { state: 'error', label: statusErrorLabels.get(errors[0].code) ?? 'Operazione regionale non riuscita',
       diagnostics: errors.map(error => error.diagnostic ?? error) };
   });
-  useAppStatus(() => operation, () => operationError);
+  useAppStatus(
+    { id: `${statusId}-operation`, get current() { return operation; } },
+    { id: `${statusId}-error`, get current() { return operationError; },
+      dismiss(error) { if (operationError === error) operationError = null; } },
+  );
 
   persistWorkspaceDraft({ key: regionalErScenarioStorageKey, read: () => scenarioDraft,
     restore: draft => { scenarioDraft = draft; }, parse: parseRegionalErScenario, serialize: serializeRegionalErScenario,

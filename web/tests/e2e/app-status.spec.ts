@@ -109,6 +109,36 @@ test('editor loading can be cancelled and retried, and pending activity is remov
   } finally { release(); }
 });
 
+test('a temporary archive entry updates its progress and disappears when the transfer ends', async ({ page }) => {
+  let release!: () => void;
+  const pending = new Promise<void>(resolve => { release = resolve; });
+  await page.route('**/__status-archive-reply', async route => {
+    await pending;
+    await route.fulfill({ body: '' });
+  });
+  await page.route('**/politics-workspace.worker-*.js', route => route.fulfill({
+    contentType: 'text/javascript',
+    body: `self.onmessage = async ({ data: { type, requestId, action } }) => {
+      if (type !== 'result-service' || action !== 'import') return;
+      self.postMessage({ type: 'result-service-progress', requestId, progress: { phase: 'reading', completed: 1, total: 2 } });
+      await fetch('/__status-archive-reply');
+      self.postMessage({ type, requestId, ok: false, error: { code: 'INVALID_ARCHIVE', message: 'Invalid archive' } });
+    };`,
+  }));
+  try {
+    await page.goto(`${process.env.BASE_PATH ?? ''}/politics`);
+    const box = page.getByRole('complementary', { name: "Stato dell'applicazione" });
+    await box.getByRole('button', { name: /^Stato:/ }).click();
+    await page.getByText('Caricamento, selezione e download dei risultati', { exact: true }).click();
+    await page.getByLabel('Importa risultati', { exact: true }).setInputFiles({ name: 'results.json', mimeType: 'application/json', buffer: Buffer.from('{}') });
+    const transfer = box.locator('.entry').filter({ hasText: 'Caricamento risultati' });
+    await expect(transfer.getByText('Lettura e importazione · 50% della fase', { exact: true })).toBeVisible();
+    release();
+    await expect(box.getByText('INVALID_ARCHIVE', { exact: true })).toBeVisible();
+    await expect(transfer).toHaveCount(0);
+  } finally { release(); }
+});
+
 test('a failed editor load stays retryable after an unrelated scenario edit', async ({ page }) => {
   await installEditorPreparation(page);
   let fail = true;

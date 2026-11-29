@@ -43,13 +43,18 @@
   let error = $state<StatusError | null>(null);
   let controller: AbortController | null = null, importController: AbortController | null = null, disposed = false, epoch = 0, editRevision = 0;
   const assets = $derived(loadState.state === 'ready' ? loadState.assets : null);
-  const loadStatus = $derived.by((): StatusEntry => {
+  let loadStatus = $derived.by((): StatusEntry | null => {
     if (loadState.state === 'error') return loadState;
     const { state, label } = loadState;
     if (state === 'loading') return { state: 'working', label, cancel: cancelLoad, retry: retryLoad };
     return { state: 'ready', label, retry: state === 'cancelled' ? retryLoad : undefined };
   });
-  const { startActivity } = useAppStatus(() => error, () => loadStatus);
+  const { startActivity } = useAppStatus(
+    { id: `${referenceDateId}-action-error`, get current() { return error; },
+      dismiss(entry) { if (error === entry) error = null; } },
+    { id: `${referenceDateId}-load`, get current() { return loadStatus; },
+      dismiss(entry) { if (loadStatus === entry) loadStatus = null; } },
+  );
   let generator = $derived(activeGenerator(scenario));
   let issues = $derived(assets ? validateActiveScenario(scenario, assets.context) : []);
   const lawName = (law: LawId) => law === REFORM ? 'Riforma 2026' : 'Rosatellum';
