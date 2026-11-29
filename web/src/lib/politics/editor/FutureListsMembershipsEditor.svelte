@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Plus, Trash2 } from '@lucide/svelte';
+  import { LockKeyhole, Plus, Trash2 } from '@lucide/svelte';
   import type { PoliticsScenario, Chamber } from '../scenario/schema';
   import { chambers } from '../scenario/schema';
   import { setMembers, setMembershipLock } from '../scenario/edits';
@@ -33,12 +33,11 @@
 {#if !listId}<label data-field>Cerca lista<input type="search" bind:value={search} /></label>{/if}
 {#each scenario.memberships.filter(m => (!listId || m.listId === listId) && scenario.subjects.lists.find(l => l.id === m.listId)?.name.toLocaleLowerCase('it').includes(search.toLocaleLowerCase('it'))) as membership (membership.listId)}
   <LazySection title={`${scenario.subjects.lists.find(l => l.id === membership.listId)?.name} · Camera ${membership.camera.length}, Senato ${membership.senato.length}`}>
-    <label data-field><input type="checkbox" checked={membership.locked} onchange={e => edit(s => setMembershipLock(s, membership.listId, e.currentTarget.checked, assets.context))} />Collega Camera e Senato</label>
     <p>Ricollegare sostituisce interamente Senato con Camera, anche se vuota. I conflitti bloccano l’intera modifica.</p>
     <div class="chamber-grid">
       {#each chambers as chamber (chamber)}
         {@const locked = membership.locked && chamber === 'senato'}
-        <fieldset disabled={locked}><legend>{chamber === 'camera' ? 'Camera' : 'Senato'}{locked ? ' · eredita Camera' : ''}</legend>
+        <fieldset class={chamber} disabled={locked}><legend>{chamber === 'camera' ? 'Camera' : 'Senato'}{locked ? ' · eredita Camera' : ''}</legend>
           {#each membership[chamber] as id (id)}
             {@const componentName = options.find(c => c.id === id)?.name ?? id}
             <div class="component-row"><span>{componentName}</span><button class="remove-component" type="button" data-variant="danger" aria-label={`Rimuovi componente ${componentName}`} title={`Rimuovi componente ${componentName}`} onclick={() => edit(s => setMembers(s, membership.listId, chamber, membership[chamber].filter(c => c !== id), assets.context))}><Trash2 size={16} aria-hidden="true" /></button></div>
@@ -55,13 +54,26 @@
             <button class="add-component-button" type="button" aria-label={`Conferma aggiunta ${chamber}`} title={`Conferma aggiunta ${chamber}`} disabled={!additions[`${membership.listId}:${chamber}`]} onclick={() => { const id = additions[`${membership.listId}:${chamber}`]; edit(s => setMembers(s, membership.listId, chamber, [...membership[chamber], id], assets.context)); additions[`${membership.listId}:${chamber}`] = ''; }}><Plus size={16} aria-hidden="true" /></button>
           </div>
         </fieldset>
+        {#if chamber === 'camera'}
+          <label class="membership-lock" title="Collega Camera e Senato">
+            <input type="checkbox" role="switch" aria-label="Collega Camera e Senato" checked={membership.locked} onchange={e => edit(s => setMembershipLock(s, membership.listId, e.currentTarget.checked, assets.context))} />
+            <span class="lock-switch"><LockKeyhole size={18} aria-hidden="true" /></span>
+          </label>
+        {/if}
       {/each}
     </div>
   </LazySection>
 {/each}
 
 <style>
-  .chamber-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
+  .chamber-grid { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: start; gap: var(--space-3); }
+  .chamber-grid .camera { grid-column: 1; }
+  .chamber-grid .senato { grid-column: 3; }
+  .membership-lock { position: relative; display: inline-flex; grid-column: 2; align-self: center; cursor: pointer; }
+  .membership-lock input { position: absolute; inline-size: 1px; block-size: 1px; opacity: 0; }
+  .lock-switch { display: inline-flex; inline-size: 2.5rem; block-size: 1.75rem; align-items: center; justify-content: center; border: 1px solid var(--color-border); border-radius: 999px; color: var(--color-text-muted); background: var(--color-surface); transition: background-color 120ms ease, color 120ms ease; }
+  .membership-lock input:checked + .lock-switch { color: var(--color-on-accent); background: var(--color-accent); }
+  .membership-lock input:focus-visible + .lock-switch { outline: 2px solid var(--color-focus); outline-offset: 2px; }
   .component-row { display: flex; align-items: center; gap: var(--space-2); }
   .add-component-row { --add-control-size: 2.5rem; display: flex; align-items: end; gap: var(--space-1); }
   .add-component-field { display: flex; flex: 1; flex-direction: column; gap: var(--space-1); min-inline-size: 0; }
@@ -76,6 +88,8 @@
     border-radius: var(--radius-control);
   }
   @media (width <= 650px) {
-    .chamber-grid { grid-template-columns: 1fr; }
+    .chamber-grid { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: var(--space-2); }
+    .chamber-grid fieldset { grid-column: 1 / -1; }
+    .chamber-grid .membership-lock { grid-column: 1 / -1; justify-self: center; }
   }
 </style>

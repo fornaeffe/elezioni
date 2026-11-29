@@ -12,12 +12,6 @@ meantime, the linked file has been edited and the link has not been updated.
 - [ ] **UI polishing**
   - [ ] Rethink membership editor, component pooling editor and component reference
     editor:
-    - [x] Change ["Conferma aggiunta" button](web\src\lib\politics\editor\FutureListsMembershipsEditor.svelte)
-      into a compact icon button placed just right to the select, moving the 
-      current text to `title` attribute. 
-    - [ ] Change [membership lock checkbox](web\src\lib\politics\editor\FutureListsMembershipsEditor.svelte)
-      with a lock icon switch placed between Camera and Senato boxes, without
-      visible text but with "Collega Camera e Senato" as `title`.
     - [ ] Change historical sources membership editor into a collapsible tree 
       view with levels:
         - source (in chronological order, with a visually clear distinction 
