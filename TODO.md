@@ -10,12 +10,6 @@ meantime, the linked file has been edited and the link has not been updated.
 ## Future work
 
 - [ ] **UI polishing**
-  - [ ] Rethink membership editor, component pooling editor and component reference
-    editor:
-    - [x] In pooled component editor, list a pool's components one per row and
-      add a button to remove one component.
-  - [ ] In pooled component editor, open the cancelable new pool form in the
-      shared dialog through a button.
   - [ ] Rename different components with same name
   - [ ] Review historical memberships
   - [ ] In "Ipotesi senza storico e riferimenti dei componenti" do not show

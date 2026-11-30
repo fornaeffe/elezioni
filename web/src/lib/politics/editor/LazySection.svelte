@@ -1,12 +1,12 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
-  let { title, count, headerControl, children }: {
+  let { title, count, headerControl, children, open = $bindable() }: {
     title: string;
     count?: { value: number; label: string };
     headerControl?: Snippet;
     children: Snippet;
+    open?: boolean;
   } = $props();
-  let open = $state(false);
 </script>
 
 {#snippet heading()}
@@ -14,7 +14,7 @@
 {/snippet}
 
 {#snippet disclosure()}
-  <details ontoggle={event => open = event.currentTarget.open}>
+  <details bind:open>
     <summary class={{ 'with-control': !!headerControl }}>{#if headerControl}
       <span class="marker" aria-hidden="true"></span><span class="summary-title">{@render heading()}</span>
     {:else}{@render heading()}{/if}</summary>

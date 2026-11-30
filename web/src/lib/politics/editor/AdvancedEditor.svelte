@@ -27,7 +27,8 @@
   const fallbackId = $props.id();
   const poolFormId = `${fallbackId}-pool-form`;
   let historical = $derived(historicalComponents(scenario));
-  let poolName = $state(''), poolMembers = $state<string[]>([]), query = $state('');
+  let poolName = $state('');
+  let openPools = $state<Record<string, boolean>>({});
   let createPoolDialog = $state<HTMLDialogElement>();
   let poolAdditions = $state<Record<string, string>>({});
   let componentId = $state('');
@@ -40,20 +41,23 @@
     edit(s => editScenario(s, n => { const row = n.newComponents.find(c => c.id === componentId)!; if (key === 'provenance') row.fallback.M02[key] = value; else row.fallback.M02[key] = Number(value); }));
   }
   function openPoolForm() {
-    poolName = ''; poolMembers = []; query = '';
+    poolName = '';
     createPoolDialog?.showModal();
   }
   function finishPoolForm() {
-    poolName = ''; poolMembers = []; query = '';
+    poolName = '';
   }
   function pool() {
-    if (!poolName.trim() || poolMembers.length < 2) return;
+    if (!poolName.trim()) return;
+    const id = `pool-${crypto.randomUUID()}`;
     const applied = edit(s => editScenario(s, n => {
-      const id = `pool-${crypto.randomUUID()}`;
-      n.history.pooling.push({ id, members: [...poolMembers] });
+      n.history.pooling.push({ id, members: [] });
       n.subjects.components.push({ id, name: poolName, support: 'fitted' });
     }, assets.context));
-    if (applied) createPoolDialog?.close();
+    if (applied) {
+      openPools[id] = true;
+      createPoolDialog?.close();
+    }
   }
   function removePool(id: string) {
     edit(s => {
@@ -65,7 +69,6 @@
   function removePoolMember(poolId: string, memberId: string) {
     edit(s => editScenario(s, n => {
       const group = n.history.pooling.find(p => p.id === poolId)!;
-      if (group.members.length <= 2) return;
       group.members = group.members.filter(id => id !== memberId);
     }, assets.context));
   }
@@ -87,13 +90,13 @@
     <p>Seleziona componenti originali interi. Il raggruppamento definisce la base identificabile; non divide né inventa conteggi. Le frazioni M01 e le appartenenze future restano distinte.</p>
     <button type="button" onclick={openPoolForm}>Crea raggruppamento</button>
     {#each scenario.history.pooling as group (group.id)}
-      <LazySection title={`${scenario.subjects.components.find(c => c.id === group.id)?.name ?? group.id} · ${group.members.length} componenti`}>
+      <LazySection title={`${scenario.subjects.components.find(c => c.id === group.id)?.name ?? group.id} · ${group.members.length} componenti`} bind:open={openPools[group.id]}>
         <ul class="pool-members">
           {#each group.members as id (id)}
             {@const name = historical.find(c => c.id === id)?.name ?? id}
             <li class="pool-member-row">
               <span>{name}</span>
-              <button class="remove-component" type="button" data-variant="danger" aria-label={`Rimuovi ${name} dal raggruppamento`} title={group.members.length > 2 ? `Rimuovi ${name} dal raggruppamento` : 'Un raggruppamento deve mantenere almeno due componenti'} disabled={group.members.length <= 2} onclick={() => removePoolMember(group.id, id)}><Trash2 size={16} aria-hidden="true" /></button>
+              <button class="remove-component" type="button" data-variant="danger" aria-label={`Rimuovi ${name} dal raggruppamento`} title={`Rimuovi ${name} dal raggruppamento`} onclick={() => removePoolMember(group.id, id)}><Trash2 size={16} aria-hidden="true" /></button>
             </li>
           {/each}
           <div class="pool-add-row">
@@ -110,18 +113,10 @@
   <Dialog bind:element={createPoolDialog} title="Crea raggruppamento" onclose={finishPoolForm} --dialog-width="36rem">
     <form id={poolFormId} onsubmit={e => { e.preventDefault(); pool(); }}>
       <label data-field>Nome raggruppamento<input bind:value={poolName} /></label>
-      <label data-field>Cerca componente originale<input type="search" bind:value={query} /></label>
-      <div class="bounded-list">
-        {#each historical.filter(c => c.name.toLocaleLowerCase('it').includes(query.toLocaleLowerCase('it'))) as c (c.id)}
-          {@const used = scenario.history.pooling.some(p => p.members.includes(c.id))}
-          <label data-field><input type="checkbox" disabled={used} checked={poolMembers.includes(c.id)} onchange={e => poolMembers = e.currentTarget.checked ? [...poolMembers, c.id] : poolMembers.filter(id => id !== c.id)} />{c.name}{used ? ' · già raggruppato' : ''}</label>
-        {:else}<p>Nessun componente corrisponde alla ricerca.</p>{/each}
-      </div>
-      <p>Nuova base: {poolMembers.join(', ') || 'Nessun componente selezionato'}</p>
     </form>
     {#snippet actions()}
       <button type="button" onclick={() => createPoolDialog?.close()}>Annulla</button>
-      <button type="submit" form={poolFormId} disabled={!poolName.trim() || poolMembers.length < 2}>Crea raggruppamento</button>
+      <button type="submit" form={poolFormId} disabled={!poolName.trim()}>Crea raggruppamento</button>
     {/snippet}
   </Dialog>
 {/if}
@@ -150,8 +145,6 @@
   .pool-add-row { display: flex; align-items: end; gap: var(--space-1); margin-block-end: var(--space-2); }
   .pool-add-row :global([data-field]) { flex: 1; min-inline-size: 0; }
   .remove-component { inline-size: 1.75rem; block-size: 1.75rem; flex: 0 0 auto; justify-content: center; padding: 0; }
-  .bounded-list { max-block-size: 18rem; overflow: auto; }
-  .bounded-list label { display: flex; }
   input[type=number] { inline-size: 8rem; }
   @media (width <= 650px) { input[type=number] { inline-size: 100%; } }
 </style>

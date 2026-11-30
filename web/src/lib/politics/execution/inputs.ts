@@ -13,8 +13,18 @@ import { pollChoiceId } from '../reform-2026/vote-share/correspondences';
 export function commonVoteInputs(s: PoliticsScenario, data: ExecutionData, chamberProfileId: string,
   coverage: M01SourceSettings['coverage']) {
   const model = activeGenerator(s), law = s.selection.scrutiny.id;
-  const componentMap = Object.fromEntries(s.history.pooling.flatMap(p => p.members.map(id => [id, p.id])));
-  const used = new Set(s.memberships.flatMap(m => chambers.flatMap(ch => [...effectiveMembers(s, m.listId, ch)])));
+  const pools = s.history.pooling.filter(p => p.members.length >= 2);
+  const componentMap = Object.fromEntries(pools.flatMap(p => p.members.map(id => [id, p.id])));
+  const inactivePools = s.history.pooling.filter(p => p.members.length < 2);
+  const inactivePoolIds = new Set(inactivePools.map(p => p.id));
+  const singleMemberPoolAliases = new Map(inactivePools.filter(p => p.members.length === 1).map(p => [p.id, p.members[0]]));
+  // An incomplete pool has no distinct model identity; a one-member declaration aliases its sole original component.
+  const modelComponentId = (id: string) => singleMemberPoolAliases.get(id) ?? (inactivePoolIds.has(id) ? undefined : id);
+  const modelComponentIds = (ids: Iterable<string>) => [...ids].flatMap(id => {
+    const projected = modelComponentId(id);
+    return projected ? [projected] : [];
+  });
+  const used = new Set(s.memberships.flatMap(m => chambers.flatMap(ch => modelComponentIds(effectiveMembers(s, m.listId, ch)))));
   // A future poll may introduce an identity absent from every historical
   // election. It cannot become a fitted component before that poll is eligible.
   const sourceMemberships = Object.fromEntries(s.history.sourceMemberships.map(row =>
@@ -26,7 +36,7 @@ export function commonVoteInputs(s: PoliticsScenario, data: ExecutionData, chamb
   const electionMembers = new Set(data.source.payload.choices.flatMap(c => sourceMemberships[c.id]?.members ?? []));
   const originalIds = s.subjects.components.map(c => c.id).filter(id => !Object.hasOwn(componentMap, id) &&
     (electionMembers.has(id) || datedPollMembers.has(id)));
-  const components: FastComponent[] = [...new Set([...originalIds, ...s.history.pooling.map(p => p.id), ...used])].sort().map(id => {
+  const components: FastComponent[] = [...new Set([...originalIds, ...pools.map(p => p.id), ...used])].sort().map(id => {
     const n = s.newComponents.find(n => n.id === id);
     return n ? { id, kind: 'new', provenance: n.provenance, fallback: {
       geographicLogProfile: n.fallback.M02.geographicLogProfile, profileSd: n.fallback.M02.profileSd,
@@ -37,13 +47,15 @@ export function commonVoteInputs(s: PoliticsScenario, data: ExecutionData, chamb
     const multiplier = s.modelSettings.M02.uncertaintyMultipliers.find(r => r.listId === l.id && r.chamber === ch);
     return { id: l.id, name: l.name, kind: l.kind, coalitionId: l.coalitionId,
       protectedMinority: l.minority ? { regionId: l.minority.regionId, legalReference: l.minority.legalReference ?? 'Rosatellum minority declaration' } : null,
-      componentIds: [...effectiveMembers(s, l.id, ch)],
+      componentIds: modelComponentIds(effectiveMembers(s, l.id, ch)),
       ...(model.id !== 'M02' ? {} : { nationalUncertaintyMultiplier: multiplier?.national ?? 1, localUncertaintyMultiplier: multiplier?.local ?? 1 }) };
   });
   const scope = (r: PoliticsScenario['references'][number] | PoliticsScenario['nonValidReferences'][number]) =>
     r.scope.kind === 'national' ? { kind: 'national' as const } : { kind: r.scope.kind, code: r.scope.code };
-  const references: FastReference[] = s.references.filter(r => r.appliesTo.includes(model.id)).map(r => ({ id: r.id,
-    scope: scope(r), channel: r.channel, subject: { ...r.subject }, mean: r.mean,
+  const references: FastReference[] = s.references.filter(r => r.appliesTo.includes(model.id) &&
+    !(r.subject.kind === 'component' && modelComponentId(r.subject.id) === undefined)).map(r => ({ id: r.id,
+    scope: scope(r), channel: r.channel, subject: { ...r.subject,
+      ...(r.subject.kind === 'component' ? { id: modelComponentId(r.subject.id)! } : {}) }, mean: r.mean,
     // M01 never consumes the SD; absence does not acquire a numerical meaning in the draft.
     sdPercentagePoints: r.uncertainty?.sdPercentagePoints ?? 0 }));
   const generation = { model: model.id, modelVersion: model.version,
