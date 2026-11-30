@@ -12,8 +12,8 @@ meantime, the linked file has been edited and the link has not been updated.
 - [ ] **UI polishing**
   - [ ] Rethink membership editor, component pooling editor and component reference
     editor:
-    - [ ] In pooled component editor, list a pool's components one per row 
-      instead of inline, and add, if possible, a button to remove one component.
+    - [x] In pooled component editor, list a pool's components one per row and
+      add a button to remove one component.
   - [ ] In pooled component editor, open the cancelable new pool form in the
       shared dialog through a button.
   - [ ] Rename different components with same name
@@ -89,6 +89,11 @@ meantime, the linked file has been edited and the link has not been updated.
   - [ ] Make the "Percentuali per lista" boxplots expands its labels on large 
     screen, instead of clipping labels while leaving blank space on the right
   - [ ] Add web documentation or links to markdown documentation on GitHub.
+  - [ ] For about 5-6 seconds the politics page stay non-interactive on opening.
+    Inpsect and diagnose the problem, and propose a fix if easily feasible, 
+    otherwise evaluate a visual representation of the not-yet-ready state (other
+    than the status box: it correctly represent a working status, but controls
+    in the page are rendered as enabled, whereas they're not yet ready to be used).
 - [ ] Correct meaningful local support for future filed lists without historical
   candidature/support, including Sud chiama Nord in Molise/Basilicata. Separate
   historical absence from future filing zeros; choose an explicit local estimate
