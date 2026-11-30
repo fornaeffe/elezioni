@@ -1,3 +1,4 @@
+import { pollChoiceId, sourceMembers, type SourceMemberships } from './correspondences';
 /** Explicit source selection/membership/date boundary for Node and future workers. */
 import { day, FAST_SHARE_MODEL, type NationalSource, type NationalElection } from './types';
 import { normalizeSource } from './information';
@@ -9,8 +10,7 @@ import type { SourcePoll } from './source-types';
 
 export interface SourceSelection {
   referenceDate: string; electionIds: string[]; pollIds: string[]; components: string[];
-  /** Complete edits with provenance. Unedited choices retain the bundled correspondence. */
-  sourceMemberships?: Record<string, { members: string[]; provenance: string }>;
+  sourceMemberships: SourceMemberships;
   /** Explicit whole-component pooling, never fractional splitting. */
   componentMap?: Record<string, string>;
   /** Electorates are conditional scenario inputs, never held-out future counts. */
@@ -71,18 +71,11 @@ export async function compileSource(source: CompactSource, readChunk: (path: str
   if (selectedPolls.some(q => q.status !== 'supported' || q.context === 'senato' || q.roundingWidth !== 0.001)) throw new Error('Unsupported/excluded poll treatment');
   if (new Set(selectedPolls.map(q => q.surveyId)).size !== selectedPolls.length) throw new Error('Duplicate survey evidence');
   const choices = new Map(p.choices.map(c => [c.id, c])), units = new Map(p.units.map(u => [u.id, u]));
-  for (const [id, edit] of Object.entries(selection.sourceMemberships ?? {})) {
-    const c = choices.get(id);
-    if (!c || !edit.provenance.trim() || !edit.members.length || new Set(edit.members).size !== edit.members.length || c.opaque && edit.members.length > 1) throw new Error('Invalid membership edit or unsupported opaque split');
-  }
-  const originalIds = new Set([...p.choices.flatMap(c => c.members), ...[...availablePolls.values()].flatMap(q => q.normalized.flatMap(a => a.members)), ...Object.values(selection.sourceMemberships ?? {}).flatMap(e => e.members)]);
-  if (Object.entries(selection.componentMap ?? {}).some(([id, target]) => !originalIds.has(id) || !known.has(target))) throw new Error('Unknown component pooling entry');
+  if (Object.values(selection.componentMap ?? {}).some(target => !known.has(target))) throw new Error('Unknown component pooling target');
   if (!['camera', 'european'].includes(selection.targetContext)) throw new Error('Unsupported profile context');
   const remap = (ids: string[]) => [...new Set(ids.map(id => selection.componentMap?.[id] ?? id))].sort();
-  const rawMembersFor = (id: string) => {
-    const c = choices.get(id); if (!c) throw new Error('Unknown choice');
-    return selection.sourceMemberships?.[id]?.members ?? c.members;
-  };
+  const rawMembersFor = (id: string) => sourceMembers(selection.sourceMemberships, id, choices.get(id)?.specialBallot);
+  const pollMembers = (q: SourcePoll, label: string) => rawMembersFor(pollChoiceId(q.id, label));
   const membersFor = (id: string) => {
     const members = remap(rawMembersFor(id));
     if (members.some(id => !known.has(id))) throw new Error('Incomplete selected membership/basis: ' + id);
@@ -124,14 +117,14 @@ export async function compileSource(source: CompactSource, readChunk: (path: str
     elections.push({ id: event.id, date: event.date, context, electors, groups: coarse.map(g => g.members), counts: [electors - valid, ...coarse.map(g => g.count)] });
     historical.push({ id: event.id, date: event.date, context, rows: local });
   }
-  for (const q of selectedPolls) for (const a of q.normalized.filter(a => !a.other)) observed(a.members, q.date);
+  for (const q of selectedPolls) for (const a of q.normalized.filter(a => !a.other)) observed(pollMembers(q, a.label), q.date);
   if (components.some(id => ![...supportStart.keys()].some(raw => (selection.componentMap?.[raw] ?? raw) === id))) throw new Error('No observed support for fitted component; new support needs a reference');
   const polls: NationalSource['polls'] = selectedPolls.map(q => {
     // Construct Other BEFORE pooling. A named minor answer and unnamed support
     // may both map to the same fitted residual; their original mass must survive.
-    const namedMembers = q.normalized.filter(a => !a.other).flatMap(a => a.members), named = new Set(namedMembers);
+    const namedMembers = q.normalized.filter(a => !a.other).flatMap(a => pollMembers(q, a.label)), named = new Set(namedMembers);
     if (named.size !== namedMembers.length || q.normalized.filter(a => a.other).length > 1) throw new Error('Overlapping original poll choices/Other answers');
-    const groups = q.normalized.map(a => remap(a.other ? [...supportStart.keys()].filter(id => !named.has(id) && supportStart.get(id)! <= day(q.date)) : a.members));
+    const groups = q.normalized.map(a => remap(a.other ? [...supportStart.keys()].filter(id => !named.has(id) && supportStart.get(id)! <= day(q.date)) : pollMembers(q, a.label)));
     if (groups.some(g => !g.length || g.some(id => !known.has(id)))) throw new Error('Unsupported poll offered set/Other complement');
     const coarse = observableGroups(groups, q.normalized.map(a => a.share));
     const total = coarse.reduce((n, g) => n + g.count, 0);
@@ -148,7 +141,7 @@ export async function compileSource(source: CompactSource, readChunk: (path: str
   if (cutoff > day(p.range.latestObservation)) warnings.push('Extrapolation beyond bundled election vintage ' + p.range.latestObservation);
   const nationalInputKey = await sourceKey('national-input-v1', { modelId: FAST_SHARE_MODEL, contextPolicy: 'camera-european-separate-v1', national }),
     profileInputKey = await sourceKey('profile-input-v1', { modelId: FAST_SHARE_MODEL, profilePolicy: 'observable-partition-profile-v1', ...profiles, geographyVersion: p.geography.version });
-  const provenanceId = await sourceKey('source-provenance-v1', { sourceId: source.id, nationalInputKey, profileInputKey, memberships: selection.sourceMemberships ?? {}, ...(options.polls?.length ? { userPolls: options.polls } : {}) });
+  const provenanceId = await sourceKey('source-provenance-v1', { sourceId: source.id, nationalInputKey, profileInputKey, memberships: selection.sourceMemberships, ...(options.polls?.length ? { userPolls: options.polls } : {}) });
   return { national, profiles, nationalInputKey, profileInputKey, provenanceId, warnings, excludedLocal };
 }
 /** Manual records are already normalized, with their effective-sample calculation explicit. */
@@ -163,7 +156,6 @@ export function validateEditedPoll(q: SourcePoll) {
     q.roundingWidth !== 0.001 || !q.errorGroup?.trim() || !q.original?.length || !q.normalized?.length ||
     q.original.some(a => !a.label || !['list','residual','coalition-total','nonresponse'].includes(a.kind) ||
       !Number.isFinite(a.percentage) || a.percentage < 0 || a.percentage > 100 || a.percentage === 0 && a.kind !== 'nonresponse') ||
-    q.normalized.some(a => !a.label || !Number.isFinite(a.share) || a.share <= 0 || a.share > 1 || !Array.isArray(a.members) ||
-      a.members.some(id => !id) || new Set(a.members).size !== a.members.length || (!a.other && !a.members.length)) ||
+    q.normalized.some(a => !a.label || !Number.isFinite(a.share) || a.share <= 0 || a.share > 1) ||
     Math.abs(q.normalized.reduce((s,a) => s+a.share,0)-1) > 1e-8) throw new Error('INVALID_USER_POLL');
 }

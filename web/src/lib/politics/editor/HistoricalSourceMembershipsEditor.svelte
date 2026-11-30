@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { historicalComponents } from '../scenario/effective';
+  import { pollChoiceId } from '../reform-2026/vote-share/correspondences';
   import { Trash2 } from '@lucide/svelte';
   import type { PoliticsScenario } from '../scenario/schema';
   import { capabilities } from '../scenario/registry';
@@ -7,49 +9,61 @@
   import LazySection from './LazySection.svelte';
 
   let { scenario, assets, edit }: { scenario: PoliticsScenario; assets: EditorAssets; edit: ApplyEdit } = $props();
+  let historical = $derived(historicalComponents(scenario));
   let sources = $derived([
-    ...[...new Map(assets.sources.map(row => [row.sourceId, row])).values()].map(source => {
-      const choices = assets.sources.filter(row => row.sourceId === source.sourceId);
-      const poll = assets.polls.find(row => row.id === source.sourceId);
-      const date = poll?.date ?? assets.electionDates[source.sourceId] ??
-        assets.context.sources.find(row => row.id === source.sourceId)?.availableDate ?? '';
-      return { id: source.sourceId, date, kind: poll ? 'poll' as const : 'election' as const,
-        label: poll?.surveyId ?? source.sourceId, options: choices };
-    })
+    ...[...Map.groupBy(assets.sources, row => row.sourceId)].map(([id, options]) => {
+      const poll = assets.polls.find(row => row.id === id);
+      const date = poll?.date ?? assets.electionDates[id] ?? '';
+      return { id, date, kind: poll ? 'poll' : 'election', label: poll?.surveyId ?? id, options };
+    }),
+    ...scenario.history.polls.added.map(poll => ({
+      id: poll.id, date: poll.date, kind: 'poll', label: poll.surveyId,
+      options: poll.normalized.map(option => ({ sourceId: poll.id, questionId: 'ballot',
+        choiceId: pollChoiceId(poll.id, option.label), name: option.label, other: option.other, specialBallot: false }))
+    }))
   ].sort((a, b) => a.date.localeCompare(b.date) || a.kind.localeCompare(b.kind) || a.id.localeCompare(b.id)));
 
   function declaration(row: (typeof assets.sources)[number]) {
     return scenario.history.sourceMemberships.find(item => item.sourceId === row.sourceId && item.choiceId === row.choiceId);
   }
-  function composition(row: (typeof assets.sources)[number]) {
-    return scenario.modelSettings.M01.compositions.find(item => item.sourceId === row.sourceId && item.choiceId === row.choiceId);
-  }
   function historicalConflict(row: (typeof assets.sources)[number], id: string) {
     return scenario.history.sourceMemberships.some(item => item.sourceId === row.sourceId && item.questionId === row.questionId && item.choiceId !== row.choiceId && item.members.includes(id));
   }
 
-  function sourceMembers(row: (typeof assets.sources)[number], members: readonly string[]) {
-    edit(s => editScenario(s, n => {
-      n.history.sourceMemberships = [...n.history.sourceMemberships.filter(item => !(item.sourceId === row.sourceId && item.choiceId === row.choiceId)),
-        { sourceId: row.sourceId, questionId: row.questionId, choiceId: row.choiceId, members: [...members], provenance: 'Dichiarazione utente; conteggi originali invariati' }];
+  function changeOption(row: (typeof assets.sources)[number],
+    change: (entry: { members: string[]; m01Fractions?: Record<string, number> }) => void) {
+    edit(s => editScenario(s, draft => {
+      let entry = draft.history.sourceMemberships.find(item => item.choiceId === row.choiceId);
+      if (!entry) {
+        entry = { sourceId: row.sourceId, questionId: row.questionId, choiceId: row.choiceId, members: [] };
+        draft.history.sourceMemberships.push(entry);
+      }
+      change(entry);
     }, assets.context));
+  }
+
+  function sourceMembers(row: (typeof assets.sources)[number], members: string[]) {
+    changeOption(row, entry => {
+      const fractions = entry.m01Fractions;
+      if (!fractions || !Object.keys(fractions).some(id => !entry.members.includes(id))) {
+        const weights = Object.fromEntries(members.map(id => [
+          id, fractions && entry.members.includes(id) ? fractions[id] ?? 0 : 1 / members.length
+        ]));
+        const total = Object.values(weights).reduce((sum, value) => sum + value, 0);
+        if (total > 0) entry.m01Fractions = Object.fromEntries(Object.entries(weights).map(([id, value]) => [id, value / total]));
+        else if (members.length) entry.m01Fractions = Object.fromEntries(members.map(id => [id, 1 / members.length]));
+        else delete entry.m01Fractions;
+      }
+      entry.members = members;
+    });
   }
 
   function fraction(row: (typeof assets.sources)[number], id: string, value: string) {
-    edit(s => editScenario(s, n => {
-      let item = n.modelSettings.M01.compositions.find(entry => entry.sourceId === row.sourceId && entry.choiceId === row.choiceId);
-      if (!item) {
-        item = { sourceId: row.sourceId, questionId: row.questionId, choiceId: row.choiceId, fractions: {}, provenance: 'Composizione dichiarata, non conteggi osservati', proxy: false };
-        n.modelSettings.M01.compositions.push(item);
-      }
-      if (value.trim() === '') delete item.fractions[id]; else item.fractions[id] = Number(value) / 100;
-    }, assets.context));
-  }
-
-  function restore(row: (typeof assets.sources)[number]) {
-    edit(s => editScenario(s, n => {
-      n.history.sourceMemberships = n.history.sourceMemberships.filter(item => !(item.sourceId === row.sourceId && item.choiceId === row.choiceId));
-    }, assets.context));
+    changeOption(row, entry => {
+      const fractions = entry.m01Fractions ??= Object.fromEntries(entry.members.map(member => [member, 1 / entry.members.length]));
+      if (value.trim() === '') delete fractions[id];
+      else fractions[id] = Number(value) / 100;
+    });
   }
 </script>
 
@@ -60,32 +74,28 @@
       {#each source.options as row (row.choiceId)}
         <LazySection title={row.name}>
           {#if row.other}
-            <p>“Altri” è il complemento delle opzioni offerte; i membri non sono modificabili.</p>
+            <p>“Altri” comprende le componenti ammissibili rimaste fuori dalle opzioni nominate.</p>
           {:else}
-            {@const members = declaration(row)?.members ?? row.members}
+            {@const current = declaration(row)}
+            {@const members = current?.members ?? []}
             {#each members as id (id)}
-              {@const name = assets.components.find(component => component.id === id)?.name ?? id}
+              {@const name = historical.find(component => component.id === id)?.name ?? id}
               <div class="component-row"><span>{name}</span><button class="remove-component" type="button" data-variant="danger" aria-label={`Rimuovi membro ${name}`} title={`Rimuovi membro ${name}`} onclick={() => sourceMembers(row, members.filter(member => member !== id))}><Trash2 size={16} aria-hidden="true" /></button></div>
             {/each}
-            <label data-field>Aggiungi membro storico<select value="" onchange={event => { if (event.currentTarget.value) sourceMembers(row, [...members, event.currentTarget.value]); }}>
+            <label data-field>Aggiungi membro storico<select value="" disabled={row.specialBallot && members.length > 0} onchange={event => { if (event.currentTarget.value) sourceMembers(row, [...members, event.currentTarget.value]); }}>
               <option value="">Scegli componente</option>
-              {#each assets.components.filter(component => !members.includes(component.id)) as component (component.id)}
+              {#each historical.filter(component => !members.includes(component.id)) as component (component.id)}
                 <option value={component.id} disabled={historicalConflict(row, component.id)}>{component.name}{historicalConflict(row, component.id) ? ' — usato in altra opzione della fonte' : ''}</option>
               {/each}
             </select></label>
-            <p>Provenienza: {declaration(row)?.provenance ?? 'Fonte originale vincolata'}</p>
-            <button onclick={() => restore(row)}>Ripristina membri della fonte</button>
-            {#if capabilities(scenario).generator.sourceCompositions}
-              {@const currentComposition = composition(row)}
-              <p>Composizione M01: frazioni percentuali, somma richiesta 100%. Non sono conteggi osservati. Totale: {Object.values(currentComposition?.fractions ?? {}).reduce((a, b) => a + b, 0) * 100}%.</p>
-              {#each [...new Set([...members, ...Object.keys(currentComposition?.fractions ?? {})])] as id (id)}
-                <label data-field>Frazione {id} (%)<input type="number" min="0" max="100" step="any" value={currentComposition?.fractions[id] === undefined ? '' : currentComposition.fractions[id] * 100} onchange={event => fraction(row, id, event.currentTarget.value)} /></label>
+            {#if capabilities(scenario).generator.sourceCompositions && members.length}
+              {@const weights = current?.m01Fractions}
+              {@const ids = weights && Object.keys(weights).some(id => !members.includes(id)) ? Object.keys(weights) : members}
+              <p>Frazioni M01 · Totale: {weights ? Object.values(weights).reduce((a, b) => a + b, 0) * 100 : 100}%.</p>
+              {#each ids as id (id)}
+                {@const name = scenario.subjects.components.find(component => component.id === id)?.name ?? scenario.newComponents.find(component => component.id === id)?.name ?? id}
+                <label data-field>Frazione {name} (%)<input type="number" min="0" max="100" step="any" value={weights ? (weights[id] ?? 0) * 100 : 100 / ids.length} onchange={event => fraction(row, id, event.currentTarget.value)} /></label>
               {/each}
-              {#if currentComposition}
-                <label data-field>Provenienza composizione<input value={currentComposition.provenance} onchange={event => edit(s => editScenario(s, n => { n.modelSettings.M01.compositions.find(item => item.sourceId === row.sourceId && item.choiceId === row.choiceId)!.provenance = event.currentTarget.value; }))} /></label>
-                <button onclick={() => edit(s => editScenario(s, n => { n.modelSettings.M01.compositions = n.modelSettings.M01.compositions.filter(item => !(item.sourceId === row.sourceId && item.choiceId === row.choiceId)); }, assets.context))}>Rimuovi composizione esplicita</button>
-                <p>Senza composizione esplicita, M01 usa l’allocazione uguale tra i membri dichiarati; non sono conteggi osservati.</p>
-              {/if}
             {/if}
           {/if}
         </LazySection>

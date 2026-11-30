@@ -37,8 +37,6 @@ const reviewed = [
   'data/sources/polls/archive.json',
   'data/sources/polls/entities.json',
   'data/sources/polls/manifest.json',
-  'data/sources/fast-share/memberships-policy.json',
-  'data/sources/fast-share/membership-sources.json',
   'data/sources/fast-share/poll-refinements.json',
 ];
 export async function releaseInputs(

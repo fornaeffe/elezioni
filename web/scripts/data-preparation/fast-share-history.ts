@@ -7,7 +7,6 @@ import { archiveMember, delimited, normalizeName } from './formats';
 import { geographyResolver, reconstructHistoricalAttribution, sourceInteger } from './reform-history';
 import { readManifest, prepareTerritoryCatalog } from './normalize';
 import { readSource, sha256, sourceManifestContent, type Source } from './sources';
-import { loadSourceMemberships, sourceMembership } from './fast-share-memberships';
 import { rowFlags } from '../../src/lib/politics/reform-2026/vote-share/source-codec';
 import { day } from '../../src/lib/politics/reform-2026/vote-share/types';
 
@@ -72,7 +71,7 @@ export function createUnitResolver(catalog: TerritoryCatalog) {
 }
 
 export async function prepareShareHistory(root: string, directory: string) {
-  const manifests = await shareSourceManifests(root), membership = await loadSourceMemberships(root);
+  const manifests = await shareSourceManifests(root);
   const { catalog } = await prepareTerritoryCatalog(root, await readManifest(root), directory);
   const locate = createUnitResolver(catalog), units = new Map<string, SourceUnit>(), choices = new Map<string, SourceChoice>();
   const events: SourceEvent[] = [], audits: unknown[] = [];
@@ -97,7 +96,7 @@ export async function prepareShareHistory(root: string, directory: string) {
       const rowKey = JSON.stringify([unit.id, r.ballot, cid]);
       if (seenRows.has(rowKey)) throw new Error('Duplicate original municipality/ballot/choice');
       seenRows.add(rowKey);
-      if (!choices.has(cid)) choices.set(cid, { id: cid, eventId: id, label: r.label, ...sourceMembership(membership.policy, id, r.label, r.special) });
+      if (!choices.has(cid)) choices.set(cid, { id: cid, eventId: id, label: r.label, specialBallot: Boolean(r.special) });
       const entry: { row: OriginalRow; ballots: Map<string, { electors: number; voters: number | null }> } =
         byUnit.get(unit.id) ?? { row: { unit: unit.id, electors: 0, voters: 0, choices: [] }, ballots: new Map() };
       const old = entry.ballots.get(r.ballot);
@@ -155,6 +154,6 @@ export async function prepareShareHistory(root: string, directory: string) {
       invalidDenominators: rows.filter(r => rowFlags(r, units.get(r.unit)!.match) & 1).map(r => r.unit), candidateOnly });
   }
   return { events: events.sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id)), units: [...units.values()].sort((a, b) => a.id.localeCompare(b.id)),
-    choices: [...choices.values()].sort((a, b) => a.id.localeCompare(b.id)), catalog, audits, membership,
-    sourceVersions: [...manifests.versions, ...specs.map(({ source: s }) => s.id + ':' + s.sha256), ...membership.versions].sort() };
+    choices: [...choices.values()].sort((a, b) => a.id.localeCompare(b.id)), catalog, audits,
+    sourceVersions: [...manifests.versions, ...specs.map(({ source: s }) => s.id + ':' + s.sha256)].sort() };
 }

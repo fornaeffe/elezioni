@@ -6,7 +6,7 @@ import type { FastVoteAssets } from '../reform-2026/vote-share/forecast-types';
 import type { HistoricalMunicipality } from '../reform-2026/generation-types';
 import type { M01Settings, M01Data, VoteGeography } from './types';
 import { decodeSourceRows, type AssetBytes } from '../reform-2026/vote-share/source-codec';
-import { correspondenceRow } from '../reform-2026/vote-share/correspondences';
+import { correspondenceRow, pollChoiceId, sourceMembers } from '../reform-2026/vote-share/correspondences';
 import { refreshM01Polls, type LegacyPollObservation } from './m01-polls';
 import { apportion, generationRng } from '../reform-2026/generation-math';
 export type M01SourceSettings = Pick<ReleasedScenario, 'generation' | 'referenceDate' | 'electionDate' |
@@ -70,7 +70,7 @@ export async function compileM01(
     for (const row of rows) {
       const unit = units.get(row.unit)!;
       const members = row.choices.flatMap(
-        (c) => s.sourceMemberships[c.id]?.members ?? choices.get(c.id)!.members,
+        (c) => sourceMembers(s.sourceMemberships, c.id, choices.get(c.id)!.specialBallot),
       );
       if (new Set(members).size !== members.length)
         throw new Error(
@@ -79,7 +79,7 @@ export async function compileM01(
       for (const c of row.choices) {
         const choice = choices.get(c.id)!,
           composition = s.generation.compositions[c.id];
-        if (composition?.proxy && !choice.opaque)
+        if (composition?.proxy && !choice.specialBallot)
           throw new Error(
             'Legacy proxy is reserved for explicitly opaque source groups',
           );
@@ -134,7 +134,7 @@ export async function compileM01(
     for (const choice of choices.values())
       if (choice.eventId === event.id) {
         const members =
-            s.sourceMemberships[choice.id]?.members ?? choice.members,
+            sourceMembers(s.sourceMemberships, choice.id, choice.specialBallot),
           composition = s.generation.compositions[choice.id];
         for (const link of correspondenceRow(
           members,
@@ -250,7 +250,7 @@ export async function compileM01(
             .filter((a) => !a.other)
             .map((a) => ({
               label: a.label,
-              members: a.members,
+              members: sourceMembers(s.sourceMemberships, pollChoiceId(p.id, a.label)),
               share: a.share,
             })),
         };

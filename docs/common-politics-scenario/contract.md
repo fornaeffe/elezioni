@@ -29,7 +29,7 @@ runtime behavior. Unknown fields, unsupported schema/block/policy versions,
 missing blocks/selections, unsupported pairs and old politics formats fail.
 Import never fills creation defaults, migrates inputs or substitutes a model.
 
-The scenario is `kind: politics-scenario`, `schemaVersion: 1`. Both law blocks and
+The scenario is `kind: politics-scenario`, `schemaVersion: 2`. Both law blocks and
 both model blocks have independent `schemaVersion: 1`. Each law stores its exact
 generator selection; only `selection.scrutiny` selects the active law. The first
 explicit scrutiny metadata version is `1.0.0` for each existing algorithm ID;
@@ -49,18 +49,20 @@ matching and draft isolation. Browser editor/session integration remains CP-06/0
 ## Ownership and encoding
 
 - `subjects` owns coalition/list identities and presentation, shared affiliation
-  and minority declarations. Its component entries are historical/pooled label
-  overrides only; no historical component definitions or observations are copied.
+  and minority declarations. Its component entries declare the historical and
+  pooled identities used by the scenario.
 - `memberships` stores binary Camera/Senato sets, lock metadata and an owned
   `newComponentId`. The owned fallback is used only where historical membership
   is empty; adding history retains its assumptions without activating both.
   Historical memberships, M01 fractional compositions and whole-component pooling
   remain distinct. Conflicts are chamber-scoped, including inactive declarations.
 - `history` retains selected/paired sources, all user poll metadata, exclusions
-  with reasons, source/question/choice memberships and pooling provenance. M01's
-  automatic historical-selection policy and partial observations stay separate
-  from M02's selected history. Model/source feasibility is also checked by the
-  existing model preparation boundary when CP-03 integrates it.
+  with reasons, one membership row per named source/question/choice, and
+  whole-component pools. The row also stores M01 allocation fractions. The
+  models use the row's members, with explicit M01 allocation alternatives
+  allowed for grouped special ballots. Poll “Other” uses the offered complement.
+  M01 selects its automatic historical baseline and retains partial observations.
+  M02 uses its selected electoral history. Preparation checks source feasibility.
 - References use fractions of valid votes; non-valid references use fractions
   of electors. SDs are percentage points; multipliers are dimensionless. A missing
   row means no override; mean/SD/count zero is explicit. `uncertainty` may be

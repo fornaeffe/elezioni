@@ -152,11 +152,9 @@ export function removeBonusLink(s: PoliticsScenario, pair: ExplicitBonusLink): P
 function assertFallbackCanBeRemoved(s: PoliticsScenario, id: string): void {
   const name = s.newComponents.find(c => c.id === id)?.name ?? id;
   const message = `Il componente «${name}» (${id}) è usato`;
-  const poll = s.history.polls.added.find(p => p.normalized.some(option => option.members.includes(id)));
-  if (poll) throw new Error(`${message} nel sondaggio aggiunto «${poll.id}».`);
   const membership = s.history.sourceMemberships.find(row => row.members.includes(id));
   if (membership) throw new Error(`${message} nell’appartenenza della scelta «${membership.choiceId}» della fonte «${membership.sourceId}».`);
-  const composition = s.modelSettings.M01.compositions.find(row => Object.hasOwn(row.fractions, id));
+  const composition = s.history.sourceMemberships.find(row => row.m01Fractions && Object.hasOwn(row.m01Fractions, id));
   if (composition) throw new Error(`${message} nella composizione M01 della scelta «${composition.choiceId}» della fonte «${composition.sourceId}».`);
   const supplementalPoll = s.modelSettings.M01.supplementalPolls.find(p => p.groups.some(group => group.members.includes(id)));
   if (supplementalPoll) throw new Error(`${message} nel sondaggio supplementare M01 «${supplementalPoll.id}».`);

@@ -106,14 +106,14 @@ describe('CP-05 common politics files', () => {
   });
   it('inspects metadata before any large or malformed result body and rejects old politics headers', async () => {
     const a = archive(), s = a.run.executedScenario;
-    const prefix = `{"kind":"politics-result-archive","schemaVersion":1,"run":{"kind":"politics-result","schemaVersion":1,"executedScenario":{"kind":"politics-scenario","schemaVersion":1,"selection":${JSON.stringify(s.selection)},"rest":INVALID`;
+    const prefix = `{"kind":"politics-result-archive","schemaVersion":1,"run":{"kind":"politics-result","schemaVersion":1,"executedScenario":{"kind":"politics-scenario","schemaVersion":2,"selection":${JSON.stringify(s.selection)},"rest":INVALID`;
     expect((await inspectPoliticsFile(file(prefix))).selection).toEqual(s.selection);
     expect((await fileWorkspace(file(prefix))).algorithm).toBe(s.selection.scrutiny.id);
     // Inspection is routing evidence only; full imports still fail and abort.
     await expect(importPoliticsArchiveFile(file(prefix), sink())).rejects.toThrow();
     for (const json of [prefix.replace('"schemaVersion":1', '"schemaVersion":2'),
       prefix.replace('"kind":"politics-result","schemaVersion":1', '"kind":"politics-result","schemaVersion":2'),
-      prefix.replace('"kind":"politics-scenario","schemaVersion":1', '"kind":"politics-scenario","schemaVersion":2')])
+      prefix.replace('"kind":"politics-scenario","schemaVersion":2', '"kind":"politics-scenario","schemaVersion":1')])
       await expect(inspectPoliticsFile(file(json))).rejects.toThrow('VERSION');
     for (const value of [{ kind: 'politics-reform-scenario', schemaVersion: 5 }, { kind: 'politics-reform-session', schemaVersion: 1 },
       { schema_version: 9, scenario: { defaultSource: { electionKind: 'politiche' } } },

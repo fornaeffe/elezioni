@@ -9,12 +9,11 @@ meantime, the linked file has been edited and the link has not been updated.
 
 ## Future work
 
+- [ ] Run release acceptance for the v2 politics scenario and historical catalogue
+  (`npm run acceptance:reform` from `web/`).
 - [ ] **UI polishing**
   - [ ] Rethink membership editor, component pooling editor and component reference
     editor:
-    - [ ] Rethink the presentation of 
-      ["Provenienza"](web\src\lib\politics\editor\HistoricalSourceMembershipsEditor.svelte),
-      making it more understandable.
     - [ ] In pooled component editor, list a pool's components one per row 
       instead of inline, and add, if possible, a button to remove one component.
   - [ ] In pooled component editor, open the cancelable new pool form in the

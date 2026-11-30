@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { historicalComponents } from '../scenario/effective';
   import { Trash2 } from '@lucide/svelte';
   import Toggletip from '$lib/ui/Toggletip.svelte';
   import Dialog from '$lib/ui/Dialog.svelte';
@@ -28,7 +29,7 @@
   const other = $derived(scenario.subjects.lists.find(l => l.kind === 'other'));
   const otherMembership = $derived(scenario.memberships.find(m => m.listId === other?.id));
   const otherOptions = $derived([
-    ...(assets?.components.filter(c => !scenario.history.pooling.some(p => p.members.includes(c.id))) ?? []),
+    ...historicalComponents(scenario).filter(c => !scenario.history.pooling.some(p => p.members.includes(c.id))),
     ...scenario.history.pooling.map(p => ({ id: p.id, name: scenario.subjects.components.find(c => c.id === p.id)?.name ?? p.id }))
   ].filter(c => !scenario.memberships.some(m => m.camera.includes(c.id) || m.senato.includes(c.id))));
   function newList(s: PoliticsScenario, id: string, name: string, kind: 'list' | 'other') {

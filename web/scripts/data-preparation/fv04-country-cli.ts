@@ -1,3 +1,5 @@
+import { readAuthoredPolitics } from '../workspaces/politics-default';
+import { sourceMembers } from '../../src/lib/politics/reform-2026/vote-share/correspondences';
 /** Full physical/geography boundary check, NOT a proposed production scenario. */
 import { readFile, mkdir, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
@@ -37,10 +39,14 @@ const read = (path: string) => readFile(resolve(directory, path)),
 // Close every original joint group under whole-component pooling. Choose the
 // largest connected block versus its complement as two observable test pools.
 // This is mechanical test coarsening, not a historical split or political default.
-const original = [...new Set(source.payload.choices.flatMap((c) => c.members))].sort(),
+const authored = await readAuthoredPolitics(resolve('..'));
+if (source.id !== authored.data.historical.version) throw new Error('Country check requires the exact historical pin of the authored scenario.');
+const sourceMemberships = Object.fromEntries(authored.history.sourceMemberships.map(row => [row.choiceId, { members: [...row.members] }]));
+const groups = source.payload.choices.map(c => sourceMembers(sourceMemberships, c.id, c.specialBallot));
+const original = [...new Set(groups.flat())].sort(),
   parent = new Map(original.map((id) => [id, id]));
 const root = (id: string): string => (parent.get(id) === id ? id : root(parent.get(id)!));
-for (const c of source.payload.choices) for (const id of c.members) parent.set(root(id), root(c.members[0]));
+for (const group of groups) for (const id of group) parent.set(root(id), root(group[0]));
 const blocks = new Map<string, string[]>();
 for (const id of original) {
   const key = root(id);
@@ -53,7 +59,7 @@ const componentMap = Object.fromEntries(original.map((id) => [id, left.has(id) ?
 const paired = await compilePairedHistory(
   source,
   read,
-  { referenceDate, components, componentMap },
+  { referenceDate, components, componentMap, sourceMemberships },
   { camera: 'camera-2022', senato: 'senato-2022', electoratePolicy: 'equal-only' }
 );
 // Conditional 18+ totals are explicitly held at the observed paired-baseline
@@ -74,6 +80,7 @@ const compiled = await compileSource(source, read, {
   referenceDate,
   components,
   componentMap,
+  sourceMemberships,
   targets,
   targetContext: 'camera',
   electionIds: source.payload.events.filter((e) => e.role === 'reference').map((e) => e.id),

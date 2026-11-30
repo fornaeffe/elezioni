@@ -3,7 +3,6 @@ export { generationModels } from './model-registry';
 import type { ModelId } from './model-registry';
 export interface SourceComposition {
   fractions: Record<string, number>;
-  provenance: string;
   /** An explicit legacy proxy for an opaque source; never an identified fitted split. */
   proxy?: boolean;
 }
@@ -30,11 +29,10 @@ export function normalizedComposition(
   );
   if (
     composition &&
-    (!composition.provenance.trim() ||
-      Object.keys(composition.fractions).some((id) => !ids.includes(id)))
+    Object.keys(composition.fractions).some((id) => !ids.includes(id))
   )
     throw new Error(
-      'Composition must name exactly its source members and retain provenance',
+      'Composition must refer to its source members',
     );
   if (
     weights.some((w) => !Number.isFinite(w) || w < 0) ||
@@ -43,6 +41,7 @@ export function normalizedComposition(
     throw new Error(
       'Composition needs finite nonnegative weights with positive total',
     );
+  if (weights.every(w => w === weights[0])) return ids.map(id => ({ id, fraction: 1 / ids.length }));
   const ordinaryTotal=weights.reduce((n,w)=>n+w,0);
   if (Number.isFinite(ordinaryTotal)) return ids.map((id,i)=>({id,fraction:weights[i]/ordinaryTotal}));
   const maximum = Math.max(...weights),
@@ -75,7 +74,16 @@ export function equalComposition(
     fractions: Object.fromEntries(
       members.map((id) => [id, 1 / members.length]),
     ),
-    provenance:
-      'Explicit equal allocation action; assumed internal composition, not observed counts.',
   };
+}
+
+export type SourceMemberships = Record<string, { members: string[] }>;
+
+export function sourceMembers(table: SourceMemberships, choiceId: string, specialBallot = false): string[] {
+  const members = Object.hasOwn(table, choiceId) ? table[choiceId].members : undefined;
+  if (!members?.length || new Set(members).size !== members.length)
+    throw new Error('Missing or invalid scenario membership: ' + choiceId);
+  if (specialBallot && members.length > 1)
+    throw new Error('Unsupported opaque split: ' + choiceId);
+  return members;
 }

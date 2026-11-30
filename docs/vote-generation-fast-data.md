@@ -9,7 +9,7 @@ component basis, Senate adapter or default fit. Read the
 | --- | --- |
 | Acquire pinned originals | `data:reform:shares:download`; [manifest composition](../data/fast-share-source-manifest.json) |
 | Normalize history/geography | [fast-share-history.ts](../web/scripts/data-preparation/fast-share-history.ts), existing reviewed old-college attribution and census preparation |
-| Correspondences and citations | [source policy](../data/sources/fast-share/memberships-policy.json), [citations](../data/sources/fast-share/membership-sources.json) |
+| Maintain memberships and fractions | [Authored scenario and rationale](politics-default-memberships.md) |
 | Restore/normalize polls | [fast-share-polls.ts](../web/scripts/data-preparation/fast-share-polls.ts), [reviewed restorations](../data/sources/fast-share/poll-refinements.json) |
 | Encode/read chunks | [portable types](../web/src/lib/politics/reform-2026/vote-share/source-types.ts), [codec](../web/src/lib/politics/reform-2026/vote-share/source-codec.ts) |
 | Change selected history/memberships/date | [compiler](../web/src/lib/politics/reform-2026/vote-share/source-compiler.ts) |
@@ -45,8 +45,8 @@ npm run data:reform:shares:prefit -- --asset SOURCE_ID.asset.json --request sele
 ```
 
 `selection.json` implements `SourceSelection`: reference date, election/poll IDs,
-component basis, optional whole-component pooling and complete edited membership
-rows with provenance, conditional target codes/electorates, and target context.
+component basis, optional whole-component pooling and explicit membership
+rows, conditional target codes/electorates, and target context.
 It must provide every required selected source correspondence and distinguish
 the requested fitted basis. No default is inferred. The command writes accepted
 joint C/E political and non-valid chains using FV-02; it does not fit Senate or
@@ -82,14 +82,9 @@ install physical-cell profiles. FV-04/05 own production adaptation and prefittin
   effective-sample/design-effect policy, shared-survey/error groups, rounding,
   citations, dates and exclusion reasons. The three conditional questions remain
   excluded. Reviewed early FDI/FI repairs replace the coarse view of the same
-  question. No PDF is a required preparation input. Named contemporary identities
-  without established histories use distinct `poll-only-*` atoms; no geographic
-  proxy or ancestral split is imported from the installed generator.
-- Promoted correspondences retain their provisional review status and citation
-  dictionary in the source envelope. They are complete source proposals, not an
-  automatically admissible default basis. The compiler rejects unresolved fitted
-  contrasts, competing raw memberships, unsupported opaque splits, duplicate
-  surveys, unavailable sources and incomplete component mappings.
+  question. The scenario owns the membership rows. The compiler rejects unresolved
+  fitted contrasts, competing memberships, unsupported splits of grouped special
+  ballots, duplicate surveys, unavailable sources and incomplete mappings.
 
 The compiler retains unmatched resident observations nationally and for labelled
 historical profile information. Invalid-denominator observations remain in the

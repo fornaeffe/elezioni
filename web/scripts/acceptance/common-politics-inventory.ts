@@ -23,7 +23,7 @@ const state = await readState<{ scenario: ReleasedScenario }>(catalog.assets.sce
 const s = state.scenario;
 const authoredHashes = await Promise.all(['fast-share-future-scenario.json', 'fast-share-default-policy.json',
   'legacy-comparison-policy.json', 'legacy-comparison-future-polls.json',
-  'sources/fast-share/memberships-policy.json', 'source-manifest.json', 'workspace-source-manifest.json',
+  'politics-default-scenario.json', 'source-manifest.json', 'workspace-source-manifest.json',
   'fast-share-source-manifest.json', 'reform-model-source-manifest.json'].map(async path => ({ path: `data/${path}`,
     sha256: digest(await readFile(new URL(`../data/${path}`, root))) })));
 process.stdout.write(JSON.stringify({

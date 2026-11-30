@@ -68,21 +68,20 @@ Original-column chunks use `readers.sourceChunk`.
 
 | Scenario pin | Decoded value |
 | --- | --- |
-| `data.historical` | Existing `CompactSource`; its content identity must equal the pin's version |
-| `data.catalogue` | `ExecutionCatalogue`: component/source/question/choice/poll identities, namespaced law locations and explicit parent-child relationships, including inactive declarations |
+| `data.historical` | `CompactSource` v2 observations. Its content identity must equal the pin version |
+| `data.catalogue` | `ExecutionCatalogue` v2 with source/question/choice/poll identities, namespaced law locations and explicit parent-child relationships |
 | `data.referenceGeography` | Region/province/municipality scope catalogue |
 | `data.electorate` | `ExecutionElectorate` v1: `kind: politics-electorate`, explicit `minimumAge: 18`, dated conditional municipal `targets` with provenance |
 | Active law's `geography` | `SourceGeography` with physical cells only, matching target population totals and the exact pinned geography version |
 | Active law's `seats` | Existing reform `SeatTableBundle`, or `RosatellumSeats` v1 |
 | Active law/model's sole model pin | `GenerationParameters` v1: exact model/version, existing chamber/preference parameter bundle and explicit Rosatellum chamber-profile ID |
 
-Source memberships and M01 compositions retain composite domain identities.
-The original-column representation has globally unique choice IDs: event choices
-use the pinned `SourceChoice.id`; poll choices use `pollChoiceId(pollId, label)`.
-The adapter checks the owning source and rejects ambiguous flattening. Poll
-membership edits produce a runtime view of the original poll, retaining its
-observed shares and metadata; they do not overwrite the source asset. Pooling
-remains whole-component mapping, separate from M01's fractional compositions.
+Each scenario row identifies its source, question and choice. Event choices
+use the pinned `SourceChoice.id`. Poll choices use `pollChoiceId(pollId, label)`.
+The editor and both compilers resolve those IDs against the same scenario
+table. Poll shares and metadata come from the pinned observations or the
+scenario's added poll records. Pooling combines whole components. M01
+fractional allocations stay on their respective choice rows.
 
 ## Law adapters
 

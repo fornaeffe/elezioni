@@ -18,7 +18,7 @@ preparation use [the execution guide](execution.md). Editor/session wiring uses
 
 ## Formats and identity
 
-Scenario files retain `politics-scenario` / schema 1. Result documents use
+Scenario files retain `politics-scenario` / schema 2. Result documents use
 `politics-result` / schema 1; portable archives use `politics-result-archive` /
 schema 1. These versions are independent of model versions and numeric-state
 payload versions. No import fills missing settings or changes an unsupported
@@ -122,3 +122,26 @@ common reader. Former politics draft keys remain untouched.
 Independent Emilia-Romagna file routing, formats and draft persistence remain
 unchanged. Frozen historical regression fixtures and their checksum manifests
 remain test evidence, never runtime import formats.
+
+## Upgrade v1 files offline
+
+From `web/`, after preparing the v2 production assets, run:
+
+```powershell
+npx tsx --tsconfig tsconfig.node.json scripts/workspaces/migrate-politics-memberships.ts INPUT V1_HISTORICAL.json OUTPUT
+```
+
+Use an exported common v1 scenario, result or archive in JSON or JSON.gz with
+model blocks supported by the current app.
+Find the exact former historical JSON by the URI in `data.historical` of the
+draft or executed scenario. Keep a copy from the old build before switching to
+v2. The converter verifies its length and SHA-256. It creates a new output
+file and uses gzip for an output name ending in `.gz`.
+
+A draft advances its historical and catalogue pins to the installed v2
+scenario if its observations match. Use `--target-scenario PATH` and
+`--asset-root DIR` for an equivalent v2 catalogue prepared elsewhere.
+The archive converter preserves the results, actual execution dependencies
+and fitted bytes. Converted archives open in the results viewer. The original
+dependencies and implementation still govern replay. This command loads the
+whole input into Node memory. Keep the original export for archival evidence.

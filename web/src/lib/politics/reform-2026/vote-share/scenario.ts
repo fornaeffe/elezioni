@@ -83,7 +83,7 @@ export const pollShape = object({
   roundingWidth: nonnegative,
   original: array(object({ label: text, percentage: nonnegative, kind: text })),
   normalized: array(
-    object({ label: text, members: array(text), share, other: bool }),
+    object({ label: text, share, other: bool }),
   ),
   otherDefinition: literal("offered-complement"),
   status: literal("supported", "excluded"),
@@ -96,7 +96,7 @@ const shape = object({
   generation: optional(object({
     model: literal('M02', 'M01'),
     modelVersion: literal('2.0.0', '3.0.0'),
-    compositions: dictionary(object({ fractions: dictionary(nonnegative), provenance: text, proxy: optional(bool) })),
+    compositions: dictionary(object({ fractions: dictionary(nonnegative), proxy: optional(bool) })),
     supplementalPolls: array(object({ id: text, date, available: date, end: date, context: literal('camera','european','senato'),
       groups: array(object({label:text,members:array(text),share})), sample:nonnegative,source:text,enabled:bool })),
   })),
@@ -189,7 +189,7 @@ const shape = object({
     pairedSenato: text,
   }),
   sourceMemberships: dictionary(
-    object({ members: array(text), provenance: text }),
+    object({ members: array(text) }),
   ),
   componentMap: dictionary(text),
   polls: object({

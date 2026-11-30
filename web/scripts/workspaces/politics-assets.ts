@@ -1,3 +1,4 @@
+import { pollChoiceId } from '../../src/lib/politics/reform-2026/vote-share/correspondences';
 /** Scenario-independent production bundles. No default choices or latest-bundle resolution. */
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
@@ -46,11 +47,13 @@ export async function buildPoliticsAssets(root: string, sources: string, inputs:
     parent: loc(REFORM, c.chamber, 'territory', c.territoryId, source.payload.geography.version),
     child: loc(REFORM, c.chamber, 'college', c.id, source.payload.geography.version) });
   const catalogue: ExecutionCatalogue = {
-    componentIds: [...new Set([...source.payload.choices.flatMap(c => c.members), ...source.payload.polls.flatMap(p => p.normalized.flatMap(g => g.members))])].sort(),
-    sources: [...source.payload.events.map(e => ({ id: e.id, questionId: 'ballot', availableDate: e.availableDate,
-      choiceIds: source.payload.choices.filter(c => c.eventId === e.id).map(c => c.id) })),
-      ...source.payload.polls.map(p => ({ id: p.id, questionId: 'ballot', availableDate: p.availableDate,
-        choiceIds: p.normalized.map(g => `poll:${p.id}:${g.label}`) }))],
+    sources: [...source.payload.events.map(e => {
+      const choices = source.payload.choices.filter(c => c.eventId === e.id);
+      return { id: e.id, questionId: 'ballot', availableDate: e.availableDate,
+        choiceIds: choices.map(c => c.id), specialChoiceIds: choices.filter(c => c.specialBallot).map(c => c.id) };
+    }), ...source.payload.polls.map(p => ({ id: p.id, questionId: 'ballot', availableDate: p.availableDate,
+      choiceIds: p.normalized.map(g => pollChoiceId(p.id, g.label)),
+      residualChoiceIds: p.normalized.filter(g => g.other).map(g => pollChoiceId(p.id, g.label)) }))],
     pollIds: source.payload.polls.map(p => p.id), locations, geographyRelations };
   const camera = source.payload.events.find(e => e.id === 'camera-2022')!;
   const rows = await decodeSourceRows(source, camera.id, await inputs.read(camera.chunk.path));
@@ -63,7 +66,7 @@ export async function buildPoliticsAssets(root: string, sources: string, inputs:
     }) };
   const values: Record<string, { version: string; value: unknown }> = {
     historical: { version: source.id, value: source },
-    catalogue: { version: 'politics-catalogue-v1', value: catalogue },
+    catalogue: { version: 'politics-catalogue-v2', value: catalogue },
     'reference-geography': { version: 'istat-census-2021-v1', value: [
       ...[...new Set(geo.municipalities.map(m => m.regionId))].map(code => ({ kind: 'region', code })),
       ...[...new Set(geo.municipalities.map(m => m.provinceId))].map(code => ({ kind: 'province', code })),
@@ -81,7 +84,7 @@ export async function buildPoliticsAssets(root: string, sources: string, inputs:
   const assets = new Map<string, { pin: Asset; bytes: Uint8Array<ArrayBuffer>; value: unknown }>();
   for (const [id, { version, value }] of Object.entries(values)) {
     const bytes = new TextEncoder().encode(canonicalJson(value)), sha256 = await byteHash(bytes);
-    assets.set(id, { pin: { id, version, schemaVersion: 1, bytes: bytes.length, sha256,
+    assets.set(id, { pin: { id, version, schemaVersion: id === 'historical' || id === 'catalogue' ? 2 : 1, bytes: bytes.length, sha256,
       uri: `data/politics/${id}-${sha256.slice(0, 12)}.json` }, bytes, value });
   }
   return { assets, catalogue, ros, rosGeo, electorate };

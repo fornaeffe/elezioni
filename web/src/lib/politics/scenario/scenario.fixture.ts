@@ -19,14 +19,14 @@ export function fixture(): { scenario: PoliticsScenario; context: DomainContext 
     { listId: 'a', locations: [location(law, 'camera')] },
     { listId: 'b', locations: [location(law, 'senato')] } ];
   const scenario: PoliticsScenario = {
-    kind: 'politics-scenario', schemaVersion: 1, id: 'test', name: 'Politiche — prova', electionDate: '2027-09-25', referenceDate: '2026-10-19', renewal: 'joint',
+    kind: 'politics-scenario', schemaVersion: 2, id: 'test', name: 'Politiche — prova', electionDate: '2027-09-25', referenceDate: '2026-10-19', renewal: 'joint',
     selection: { scrutiny: { id: REFORM, version: '1.0.0' }, generatorsByLaw: {
       [ROSATELLUM]: { id: 'M01', version: '2.0.0' }, [REFORM]: { id: 'M02', version: '3.0.0' } } },
     data: { historical: asset('history'), catalogue: asset('catalogue'), referenceGeography: asset('reference-geo'), electorate: asset('electorate'),
       lawAssets: { [ROSATELLUM]: modelAssets(ROSATELLUM), [REFORM]: modelAssets(REFORM) } },
     history: { electionIds: ['e-camera'], pairedCamera: 'e-camera', pairedSenato: 'e-senato', polls: { selected: [], added: [], excluded: {} },
-      sourceMemberships: [{ sourceId: 'e-camera', questionId: 'q', choiceId: 'a', members: ['ca'], provenance: 'Observed association' }], pooling: [] },
-    subjects: { components: [], coalitions: [{ id: 'A', name: 'Coalizione A', color: '#2563EB', chambers: ['camera'] }],
+      sourceMemberships: [{ sourceId: 'e-camera', questionId: 'q', choiceId: 'a', members: ['ca'], m01Fractions: { ca: 1 } }], pooling: [] },
+    subjects: { components: ['ca', 'cb', 'cc'].map(id => ({ id, name: id, support: 'fitted' })), coalitions: [{ id: 'A', name: 'Coalizione A', color: '#2563EB', chambers: ['camera'] }],
       lists: [{ id: 'a', name: 'Lista A', color: '#003366', kind: 'list', coalitionId: 'A', minority: null },
         { id: 'b', name: 'Lista B', color: '#D71920', kind: 'list', coalitionId: null, minority: null }] },
     memberships: [{ listId: 'a', camera: ['ca'], senato: ['ca'], locked: true, newComponentId: 'na' },
@@ -45,7 +45,7 @@ export function fixture(): { scenario: PoliticsScenario; context: DomainContext 
         suppliedVotes: [], suppliedPreferences: [] } },
     modelSettings: {
       M01: { schemaVersion: 1, probabilityLawVersion: '2.0.0', parameterDate: '2026-10-19', policies,
-        compositions: [{ sourceId: 'e-camera', questionId: 'q', choiceId: 'a', fractions: { ca: 1, cb: 0 }, provenance: 'Explicit composition', proxy: false }], supplementalPolls: [] },
+        supplementalPolls: [] },
       M02: { schemaVersion: 1, probabilityLawVersion: '3.0.0', policies, statistical: 'fast-share-kind-common-conservative-v1',
         forecast: 'bounded-mass-pair-field-v2', forecastScale: 1.5, profileRegionCorrelation: 0.25, forecastReference: 'conditional',
         uncertaintyMultipliers: [{ listId: 'a', chamber: 'camera', national: null, local: 0 }, { listId: 'a', chamber: 'senato', national: null, local: 0 }] } },
@@ -53,7 +53,7 @@ export function fixture(): { scenario: PoliticsScenario; context: DomainContext 
     provenance: { origin: 'Constructed contract test, not a default', sourceHashes: [], assumptions: [], warnings: [], referenceDefaultPolicy: 'reference-defaults-v1' }
   };
   return { scenario, context: {
-    componentIds: ['ca', 'cb', 'cc'], pollIds: [], sources: [
+    pollIds: [], sources: [
       { id: 'e-camera', questionId: 'q', choiceIds: ['a', 'b'], availableDate: '2022-09-26' },
       { id: 'e-senato', questionId: 'q', choiceIds: ['a', 'b'], availableDate: '2022-09-26' } ],
     referenceGeography: [{ kind: 'region', code: '01' }, { kind: 'province', code: '001' }, { kind: 'municipality', code: '001001' }],

@@ -1,3 +1,4 @@
+import { sourceMembers } from './correspondences';
 /** Original compact-source boundary for the declared common-18+ Senate adapter. */
 import { decodeSourceRows, rowFlags, validateSourceEnvelope, type AssetBytes } from './source-codec';
 import { observableGroups, type SourceSelection } from './source-compiler';
@@ -51,16 +52,7 @@ export async function compilePairedHistory(
         });
         continue;
       }
-      const raw = row.choices.map((c) => {
-        const choice = choices.get(c.id)!,
-          edit = selection.sourceMemberships?.[c.id];
-        if (
-          edit &&
-          (!edit.provenance.trim() || !edit.members.length || (choice.opaque && edit.members.length > 1))
-        )
-          throw new Error('Invalid paired membership edit');
-        return edit?.members ?? choice.members;
-      });
+      const raw = row.choices.map(c => sourceMembers(selection.sourceMemberships, c.id, choices.get(c.id)?.specialBallot));
       if (new Set(raw.flat()).size !== raw.flat().length)
         throw new Error('Overlapping original paired source memberships');
       const groups = raw.map((g) => [...new Set(g.map((id) => selection.componentMap?.[id] ?? id))].sort());

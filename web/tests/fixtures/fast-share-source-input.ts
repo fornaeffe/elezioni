@@ -10,14 +10,15 @@ export function originalShareFixture(): OriginalSource {
   const poll: SourcePoll = { id: 'q1', surveyId: 'survey1', context: 'camera', date: '2015-01-02', fieldworkStart: '2015-01-01', fieldworkEnd: '2015-01-03', availableDate: '2015-01-04', citation: 'https://example.org/fixture', sampleSize: 1000, questionSampleSize: null,
     decidedFraction: 0.5, effectiveSample: 250, designEffect: 2, effectiveSamplePolicy: 'fast-share-effective-sample-v1', errorGroup: '2015-H1-camera', roundingWidth: 0.001,
     original: [{ label: 'A', percentage: 50, kind: 'list' },{ label: 'B', percentage: 20, kind: 'list' },{ label: 'Other', percentage: 30, kind: 'residual' }],
-    normalized: [{ label: 'A', members: ['a'], share: 0.5, other: false }, { label: 'B', members: ['b'], share: 0.2, other: false }, { label: 'Other', members: [], share: 0.3, other: true }], otherDefinition: 'offered-complement', status: 'supported', reasons: [], method: 'Fixture original reported support' };
+    normalized: [{ label: 'A', share: 0.5, other: false }, { label: 'B', share: 0.2, other: false }, { label: 'Other', share: 0.3, other: true }], otherDefinition: 'offered-complement', status: 'supported', reasons: [], method: 'Fixture original reported support' };
   return { sourceVersions: ['fixture-source-v1'], methodVersions: ['fixture-v1'], assumptions: ['Constructed source boundary only; not additional election evidence'],
-    correspondencePolicy: { id: 'fixture-correspondences', status: 'constructed-test-only', warnings: [] }, citations: [{ id: 'fixture-source', url: 'https://example.org/fixture' }],
     units: [{ id: 'A', name: 'Alpha', region: '01', province: '001', targetCode: '001', match: 'same-place' }, { id: 'X', name: 'Historical unmatched place', region: '01', province: null, targetCode: null, match: 'unmatched' }],
-    choices: events.flatMap((e, i) => ['a','b','c'].map(id => ({ id: i + '-' + id, eventId: e.id, label: id.toUpperCase(), members: [id], method: 'Fixture original list', citations: ['fixture-source'], opaque: id === 'c' }))), events, polls: [poll],
+    choices: events.flatMap((e, i) => ['a','b','c'].map(id => ({ id: i + '-' + id, eventId: e.id, label: id.toUpperCase(), specialBallot: id === 'c' }))), events, polls: [poll],
     geography: { version: 'fixture-geography', censusDate: '2021-12-31', targets: [{ code: '001', name: 'Alpha', region: '01', province: '001', population: 1200 }, { code: '002', name: 'New target without history', region: '02', province: '002', population: 200 }],
       colleges: [{ id: 'c', chamber: 'camera', kind: 'ordinary', territoryId: 'C' }, { id: 's', chamber: 'senato', kind: 'special-uninominal', territoryId: 'S' }],
       cells: ['001','002'].flatMap((code, i) => [{ chamber: 'camera' as const, collegeId: 'c', unitId: code, municipality: code, population: i ? 200 : 1200 }, { chamber: 'senato' as const, collegeId: 's', unitId: code, municipality: code, population: i ? 200 : 1200 }]) }
   };
 }
-export function sourceSelection(): SourceSelection { return { referenceDate: '2017-01-01', electionIds: ['e0','e1','e2','e3'], pollIds: ['q1'], components: ['a','b','c'], targets: [{ code: '001', electors: 1000 }, { code: '002', electors: 100 }], targetContext: 'camera' }; }
+export function sourceSelection(): SourceSelection { return { referenceDate: '2017-01-01', electionIds: ['e0','e1','e2','e3'], pollIds: ['q1'], components: ['a','b','c'],
+  sourceMemberships: { ...Object.fromEntries(originalShareFixture().choices.map(c => [c.id, { members: [c.label.toLowerCase()] }])),
+    'poll:q1:A': { members: ['a'] }, 'poll:q1:B': { members: ['b'] } }, targets: [{ code: '001', electors: 1000 }, { code: '002', electors: 100 }], targetContext: 'camera' }; }

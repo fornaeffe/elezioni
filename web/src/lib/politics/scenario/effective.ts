@@ -94,3 +94,8 @@ export function materializeBonusLinks(s: PoliticsScenario): readonly ExplicitBon
   if (s.selection.scrutiny.id !== REFORM || s.renewal !== 'joint') return [];
   return resolveBonusLinks(s).filter(l => l.status !== 'explicit-inactive').map(({ camera, senato }) => ({ camera, senato }));
 }
+
+export function historicalComponents(scenario: PoliticsScenario) {
+  const pooled = new Set(scenario.history.pooling.map(p => p.id));
+  return scenario.subjects.components.filter(c => !pooled.has(c.id));
+}

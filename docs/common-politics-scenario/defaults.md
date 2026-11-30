@@ -16,7 +16,7 @@ fields use [the contract](contract.md); for generation and legal assembly use
 | Regenerate and validate snapshot descriptors | `web/scripts/workspaces/generate.ts` |
 | Verify the approved values and projections | `web/scripts/workspaces/politics-default.test.ts`, `web/tests/e2e/politics-default.spec.ts` |
 
-The authored JSON is a complete schema-1 common scenario, with no observation
+The authored JSON is a complete schema-2 common scenario, with no observation
 tables or fitted arrays. It selects reform/M02/joint renewal and saves
 Rosatellum/M01 separately. Each law has explicit filings for all 24 lists,
 including statutory uni-only Rosatellum ballots. Colors are stored once per
@@ -25,8 +25,8 @@ subject; internal numerical release packaging retains its required projections.
 The baseline retains separate Camera/Senato references and explicit SDs, including
 zero, selected/excluded polls, reviewed M01 compositions and supplemental polls,
 whole-component M02 pooling, and labelled fallback/electorate assumptions.
-Source aliases are explicit membership declarations over unchanged original
-observations. Reference-only support uses the common contract's owned `new:<list>`
+The scenario declares component identities, each named election and poll
+option's members, and M01 fractions. See [membership rationale and maintenance](../politics-default-memberships.md). Reference-only support uses the common contract's owned `new:<list>`
 components. M01's retained parameter date is `2026-10-16`, distinct from the shared
 `2026-11-15` evidence cutoff. The M02 implicit multipliers and conditional forecast
 reference are explicit. Actual worker counts remain execution provenance.
@@ -43,7 +43,8 @@ npm run data:check
 The pipeline prepares original data, packages the authored common dependencies,
 regenerates workspace descriptors before calculating execution implementation
 identities, prepares/verifies the fitted release, and checks every required asset.
-Common decoded assets live under ignored `web/static/data/politics/`, with
+The v2 historical and catalogue assets contain observation metadata and no
+component identities. Common decoded assets live under ignored `web/static/data/politics/`, with
 content-addressed filenames and exact version/schema/byte-count/SHA-256 pins.
 They are included in the production receipt and static build. Rosatellum uses
 the definitive 2022 geography and its own census reconstruction, without the

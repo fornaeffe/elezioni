@@ -5,7 +5,7 @@ import { resolve } from 'node:path';
 import { parsePoliticsScenario, validateActiveScenario, ScenarioValidationError } from '../../src/lib/politics/scenario/validation';
 import { REFORM, ROSATELLUM, type PoliticsScenario } from '../../src/lib/politics/scenario/schema';
 import { loadExecutionData, type ExecutionReaders } from '../../src/lib/politics/execution/assets';
-import { commonVoteInputs } from '../../src/lib/politics/execution/inputs';
+import { commonVoteInputs, m01Compositions } from '../../src/lib/politics/execution/inputs';
 import { reformCoverage, reformLegalSettings } from '../../src/lib/politics/execution/reform';
 import type { ReformAssemblyContext } from '../../src/lib/politics/reform-2026/generation-types';
 import type { ReleasedScenario } from '../../src/lib/politics/reform-2026/vote-share/release';
@@ -43,7 +43,7 @@ export async function reformDefaultInputs(s: PoliticsScenario, readers: Executio
 export function releasedDefault(s: PoliticsScenario, inputs: Awaited<ReturnType<typeof reformDefaultInputs>>, data: ReleasedScenario['data'], implementation: string): ReleasedScenario {
   const selected = s.selection.generatorsByLaw[REFORM], m01 = s.modelSettings.M01, m02 = s.modelSettings.M02;
   const generation = { model: selected.id, modelVersion: selected.version,
-    compositions: Object.fromEntries(m01.compositions.map(c => [c.choiceId, { fractions: { ...c.fractions }, provenance: c.provenance, proxy: c.proxy }])),
+    compositions: m01Compositions(s),
     supplementalPolls: m01.supplementalPolls.map(p => ({ ...p, groups: p.groups.map(g => ({ ...g, members: [...g.members] })) })) };
   const result: ReleasedScenario = { ...inputs.inputs.fast, ...inputs.legal, lists: inputs.inputs.fast.lists, schemaVersion: 5, data,
     generation, historySelection: { electionIds: [...s.history.electionIds], pairedCamera: s.history.pairedCamera!, pairedSenato: s.history.pairedSenato! },

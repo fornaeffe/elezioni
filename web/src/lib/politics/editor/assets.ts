@@ -15,8 +15,7 @@ export interface ReferenceNode { scope: ReferenceScope; name: string; children: 
 export interface FilingNode { location: Location; name: string; children: FilingNode[]; slots: number; role: 'ordinary' | 'special' | 'plurinominal' | 'uninominal' | 'bonus' | null }
 export interface EditorAssets {
   context: CandidateContext;
-  components: { id: string; name: string }[];
-  sources: { sourceId: string; questionId: string; choiceId: string; name: string; members: readonly string[]; other: boolean }[];
+  sources: { sourceId: string; questionId: string; choiceId: string; name: string; other: boolean; specialBallot: boolean }[];
   electionDates: Record<string, string>;
   polls: SourcePoll[];
   references: ReferenceNode[];
@@ -33,7 +32,7 @@ export async function loadEditorAssets(s: PoliticsScenario, signal: AbortSignal)
     ...laws.flatMap(law => [s.data.lawAssets[law].geography, s.data.lawAssets[law].seats]),
     ...s.data.lawAssets[s.selection.scrutiny.id].models[s.selection.generatorsByLaw[s.selection.scrutiny.id].id]];
   await Promise.all(pins.map(async pin => {
-    if (pin.schemaVersion !== 1) throw new Error(`Versione dati non supportata: ${pin.id} · schema ${pin.schemaVersion}`);
+    if (pin.schemaVersion !== (pin.id === 'historical' || pin.id === 'catalogue' ? 2 : 1)) throw new Error(`Versione dati non supportata: ${pin.id} · schema ${pin.schemaVersion}`);
     const response = await fetch(asset(`/${pin.uri.replace(/^\//, '')}`), { signal });
     if (!response.ok) throw new Error(`Dati esatti non disponibili: ${pin.id} (${response.status})`);
     const bytes = new Uint8Array(await response.arrayBuffer());
@@ -99,10 +98,9 @@ export async function loadEditorAssets(s: PoliticsScenario, signal: AbortSignal)
     const poll = historical.payload.polls.find(p => p.id === source.id);
     const option = poll?.normalized.find(o => choiceId === pollChoiceId(poll!.id, o.label));
     return { sourceId: source.id, questionId: source.questionId, choiceId,
-      name: choice?.label ?? option?.label ?? choiceId, members: choice?.members ?? option?.members ?? [], other: option?.other ?? false };
+      name: choice?.label ?? option?.label ?? choiceId, other: option?.other ?? false, specialBallot: choice?.specialBallot ?? false };
   }));
-  return { context, components: context.componentIds.map(id => ({ id, name: s.subjects.components.find(c => c.id === id)?.name ??
-      historical.payload.choices.find(c => c.members.length === 1 && c.members[0] === id)?.label ?? id })),
+  return { context,
     sources, electionDates: Object.fromEntries(historical.payload.events.map(event => [event.id, event.date])),
     polls: historical.payload.polls, references, filings, electorate: get(s.data.electorate) };
 }

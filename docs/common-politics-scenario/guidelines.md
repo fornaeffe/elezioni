@@ -117,17 +117,16 @@ execution lock and explicit cancellation still apply.
 
 ### Ownership and versioning
 
-Introduce a distinct JSON contract, provisionally `kind: 'politics-scenario'`,
-`schemaVersion: 1`. Its version is independent of the old scenario schemas,
+Use the JSON contract `kind: 'politics-scenario'`, `schemaVersion: 2`.
+Its version is independent of the old scenario schemas,
 model-law versions, scrutiny versions, numerical policies, RNG streams, data
 versions and implementation hashes. The paths below describe the target;
 the [CP-02 contract guide](contract.md) maps them to the authoritative runtime schema and inferred TypeScript type.
 
 The document contains authored inputs and reproducible run settings. Historical
-observations and the historical component catalogue stay in pinned data assets.
-Memberships refer to catalogue IDs; they do not embed copies of that catalogue.
-Scenario-created components, candidate identities, user-added observations and
-editable membership declarations belong to the scenario.
+observations stay in pinned data assets. Source membership rows refer to
+catalogue choice IDs and scenario component IDs. The scenario also owns
+candidates, user-added observations and future-list memberships.
 
 | Field/group | Required content and boundary |
 | --- | --- |
@@ -137,14 +136,14 @@ editable membership declarations belong to the scenario.
 | `selection.scrutiny` | Stable algorithm ID and exact supported version |
 | `selection.generatorsByLaw[lawId]` | Saved generator ID and exact supported probability-law version for each supported law; default M01 for Rosatellum and M02 for reform. Derive the active generator from `selection.scrutiny`; do not duplicate an active choice |
 | `data` | A pinned data manifest, or equivalent exact bundle descriptors: historical source/catalogue, geography, electorate policy, and per-law seat/model assets, with versions and checksums. A historical-data version alone cannot identify all these dependencies |
-| `history` | Selected elections, paired Camera/Senate sources, selected polls, exclusions with reasons, source-membership edits and whole-component pooling declarations. Preserve provenance and honor source availability metadata in the pinned assets |
-| `subjects` | Stable coalition/list identities and shared presentation; each list has one coalition affiliation and minority declaration across chambers |
-| `memberships` | Explicit Camera/Senato future list-to-component sets, referencing historical catalogue IDs or `newComponents` IDs; retain each list's linked-editing state as editor metadata |
+| `history` | Selected elections, paired Camera/Senate sources, selected polls, exclusions with reasons, source-option memberships with M01 fractions and whole-component pooling declarations. Honor source availability metadata in the pinned assets |
+| `subjects` | Stable component, coalition and list identities and shared presentation. Each list has one coalition affiliation and minority declaration across chambers |
+| `memberships` | Explicit Camera/Senato future list-to-component sets using scenario-owned IDs. Retain each list's linked-editing state as editor metadata |
 | `newComponents` | Scenario-owned identities and explicit fallback/support assumptions for lists without historical components; no copied historical definitions |
 | `references`, `nonValidReferences` | National/local, common/chamber-specific reference declarations with explicit units and model applicability |
 | `candidates` | Shared declared candidate identities, biography and availability; placements and external candidacy declarations belong to the applicable law |
 | `lawSettings[lawId]` | Law-specific filings, candidate placements, external candidacy declarations referencing shared candidate IDs, candidature-generation settings, links, legal declarations and supplied legal inputs |
-| `modelSettings[generatorId]` | Model-specific compositions, partial observations, uncertainty controls, profiles, numerical/RNG policy versions and other settings without a sound shared meaning |
+| `modelSettings[generatorId]` | Partial observations, uncertainty controls, profiles, numerical/RNG policy versions and other model-specific settings |
 | `execution` | Requested simulation count, fitting seed, simulation seed and requested compute-worker count or explicit automatic policy |
 | `provenance` | Default origin, source hashes or manifest references, assumptions and warnings about approximations; no old-format migration metadata is required |
 
@@ -681,7 +680,7 @@ required for deferred settings. Deferred tasks are tracked at the end of
 | --- | --- |
 | Historical sources and polls | Defer source/poll additions, edits, selection and exclusions editors. Preserve citations, methods, availability metadata, exclusion reasons and scenario-owned observations; bundled observations stay unchanged |
 | Model-specific historical selection | Defer selection editors. Preserve M01's automatic latest eligible Camera/Senato pair and eligible Camera polls, and M02's selected elections, paired sources and supported poll contexts; do not impose one model's selection rules on the other |
-| Historical membership and M01 composition | Keep the already approved source/option membership editor, M01-only source compositions, provenance and conflict rules. This edits membership declarations, not source selection or observation values |
+| Historical membership and M01 composition | Edit the scenario's source-option rows and their M01 fractions, honoring source-choice conflict rules. The observed ballot and poll data remain pinned |
 | Pooling | Implement the proposed M02 whole-component pooling editor because the current default uses pooling, including `historical-rest`. Place “Raggruppamento dei componenti” alongside membership controls; select whole original components, inspect the resulting basis and remove declarations. Keep aliases, future memberships and M01 fractional compositions distinct. An unidentified basis fails with an actionable error, never invented counts or automatic splitting. CP-01 verifies default usage; if the default no longer uses pooling before implementation, defer this editor to the post-migration plan instead |
 | Fallback and component references | Implement “Ipotesi senza storico” beside new-component references, with applicable parameters, units, effective values and provenance. Expose M02 geographic log-profile, profile SD and local/national innovation SDs. Explain M01's existing regional/equal-list fallback without assigning M02 parameters an M01 effect. Retain inactive assumptions when memberships change; use the same national/local and common/chamber reference controls as lists |
 | Non-valid support | Implement the basic visible input and attached advanced section described above. A blank reference inherits the active model; zero is explicit. M01 ignores stored reference SDs, while M02 consumes them under D06 |

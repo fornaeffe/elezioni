@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { historicalComponents } from '../scenario/effective';
   import FieldWithHelp from '$lib/ui/FieldWithHelp.svelte';
   import type { PoliticsScenario } from '../scenario/schema';
   import { capabilities } from '../scenario/registry';
@@ -21,10 +22,11 @@
   ] as const;
   let { scenario, assets, edit }: { scenario: PoliticsScenario; assets: EditorAssets; edit: ApplyEdit } = $props();
   const fallbackId = $props.id();
-  let poolName = $state(''), poolMembers = $state<string[]>([]), poolProvenance = $state(''), query = $state('');
+  let historical = $derived(historicalComponents(scenario));
+  let poolName = $state(''), poolMembers = $state<string[]>([]), query = $state('');
   let componentId = $state('');
   let components = $derived(capabilities(scenario).generator.id === 'M02' ? scenario.newComponents : [...new Map([
-    ...assets.components, ...scenario.subjects.components, ...scenario.history.pooling.map(p => ({ id: p.id, name: p.id })), ...scenario.newComponents
+    ...scenario.subjects.components, ...scenario.history.pooling.map(p => ({ id: p.id, name: p.id })), ...scenario.newComponents
   ].map(c => [c.id, c])).values()]);
   let selectedComponent = $derived(components.find(c => c.id === componentId));
   let component = $derived(scenario.newComponents.find(c => c.id === componentId));
@@ -34,10 +36,10 @@
   function pool() {
     edit(s => editScenario(s, n => {
       const id = `pool-${crypto.randomUUID()}`;
-      n.history.pooling.push({ id, members: [...poolMembers], provenance: poolProvenance });
+      n.history.pooling.push({ id, members: [...poolMembers] });
       n.subjects.components.push({ id, name: poolName, support: 'fitted' });
     }, assets.context));
-    poolName = ''; poolMembers = []; poolProvenance = '';
+    poolName = ''; poolMembers = [];
   }
   function removePool(id: string) {
     edit(s => {
@@ -54,22 +56,20 @@
     <p>Seleziona componenti originali interi. Il raggruppamento definisce la base identificabile; non divide né inventa conteggi. Le frazioni M01 e le appartenenze future restano distinte.</p>
     {#each scenario.history.pooling as group (group.id)}
       <LazySection title={`${scenario.subjects.components.find(c => c.id === group.id)?.name ?? group.id} · ${group.members.length} componenti`}>
-        <p>Base risultante: {group.members.map(id => assets.components.find(c => c.id === id)?.name ?? id).join(', ')}</p>
-        <label data-field>Provenienza raggruppamento<input value={group.provenance} onchange={e => edit(s => editScenario(s, n => { n.history.pooling.find(p => p.id === group.id)!.provenance = e.currentTarget.value; }))} /></label>
+        <p>Base risultante: {group.members.map(id => historical.find(c => c.id === id)?.name ?? id).join(', ')}</p>
         <button onclick={() => removePool(group.id)}>Rimuovi raggruppamento</button>
       </LazySection>
     {/each}
     <label data-field>Nome raggruppamento<input bind:value={poolName} /></label>
     <label data-field>Cerca componente originale<input type="search" bind:value={query} /></label>
     <div class="bounded-list">
-      {#each assets.components.filter(c => c.name.toLocaleLowerCase('it').includes(query.toLocaleLowerCase('it'))) as c (c.id)}
+      {#each historical.filter(c => c.name.toLocaleLowerCase('it').includes(query.toLocaleLowerCase('it'))) as c (c.id)}
         {@const used = scenario.history.pooling.some(p => p.members.includes(c.id))}
         <label data-field><input type="checkbox" disabled={used} checked={poolMembers.includes(c.id)} onchange={e => poolMembers = e.currentTarget.checked ? [...poolMembers, c.id] : poolMembers.filter(id => id !== c.id)} />{c.name}{used ? ' · già raggruppato' : ''}</label>
       {/each}
     </div>
     <p>Nuova base: {poolMembers.join(', ') || 'Nessun componente selezionato'}</p>
-    <label data-field>Provenienza<input bind:value={poolProvenance} /></label>
-    <button disabled={!poolName.trim() || !poolProvenance.trim() || poolMembers.length < 2} onclick={pool}>Crea raggruppamento</button>
+    <button disabled={!poolName.trim() || poolMembers.length < 2} onclick={pool}>Crea raggruppamento</button>
   </LazySection>
 {/if}
 <LazySection title="Ipotesi senza storico e riferimenti dei componenti">

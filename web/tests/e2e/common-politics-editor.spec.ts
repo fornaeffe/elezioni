@@ -738,14 +738,13 @@ test('candidate picker searches and creates atomically with cancellation and foc
   expect(popupBox.x + popupBox.width).toBeLessThanOrEqual(375);
 });
 
-test('advanced controls edit source membership, pooling provenance and model-specific fallback without losing inactive values', async ({ page }) => {
+test('advanced controls edit source membership and model-specific fallback without losing inactive values', async ({ page }) => {
   await page.goto(`${base}/politics/editor`); await ready(page);
   await open(page, /^Impostazioni avanzate dello scenario$/);
   await open(page, /^Raggruppamento dei componenti/);
   const pool = page.locator('details').filter({ has: page.locator(':scope > summary').filter({ hasText: /historical-rest/ }) }).last();
   await pool.locator(':scope > summary').click();
-  await pool.getByLabel('Provenienza raggruppamento').fill('Provenienza verificata'); await pool.getByLabel('Provenienza raggruppamento').blur();
-  expect((await draft(page)).history.pooling[0].provenance).toBe('Provenienza verificata');
+  await expect(pool.getByText(/^Base risultante:/)).toBeVisible();
   await open(page, /^Ipotesi senza storico/);
   await page.getByRole('combobox', { name: 'Componente', exact: true }).selectOption('new:fdi');
   await page.getByLabel('SD profilo (log-rapporto)', { exact: true }).fill('0.7'); await page.getByLabel('SD profilo (log-rapporto)', { exact: true }).blur();
@@ -756,7 +755,10 @@ test('advanced controls edit source membership, pooling provenance and model-spe
   expect((await draft(page)).newComponents.find((c: { id: string }) => c.id === 'new:fdi').fallback.M02.profileSd).toBe(0.7);
   await open(page, /^Componenti delle fonti storiche$/);
   const historical = JSON.parse(await readFile(`static/${authored.data.historical.uri}`, 'utf8')) as {
-    payload: { choices: { id: string; eventId: string; label: string }[] };
+    payload: {
+      choices: { id: string; eventId: string; label: string }[];
+      polls: { id: string; surveyId: string; date: string; normalized: { label: string; other: boolean }[] }[];
+    };
   };
   const choice = authored.history.sourceMemberships.find(r => r.sourceId === 'camera-2008')!;
   const sourceChoices = historical.payload.choices.filter(row => row.eventId === choice.sourceId);
@@ -769,14 +771,24 @@ test('advanced controls edit source membership, pooling provenance and model-spe
   const sourceSummary = source.locator(':scope > details > summary');
   await expect(sourceSummary).toContainText('ELEZIONE');
   await sourceSummary.click();
-  const optionSummary = source.locator('details > summary').filter({
-    hasText: new RegExp(`^${optionLabel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`)
-  });
+  const optionSummary = source.getByText(optionLabel, { exact: true });
   await optionSummary.click();
   const memberId = choice.members[0];
   const memberName = authored.subjects.components.find(c => c.id === memberId)?.name ?? memberId;
   await source.getByRole('button', { name: `Rimuovi membro ${memberName}`, exact: true }).click();
   expect((await draft(page)).history.sourceMemberships.find((r: { choiceId: string }) => r.choiceId === choice.choiceId).members).toEqual([]);
+  const poll = historical.payload.polls.find(p => p.id === 'pcm-14338-q1')!;
+  const label = poll.normalized.find(option => !option.other)!.label;
+  const pollChoiceId = `poll:${poll.id}:${label}`;
+  const pollMembership = authored.history.sourceMemberships.find(row => row.choiceId === pollChoiceId)!;
+  const pollMember = authored.subjects.components.find(c => c.id === pollMembership.members[0])!;
+  const pollTitle = `SONDAGGIO · ${poll.date} · ${poll.surveyId}`;
+  const pollSource = page.locator('.source-poll').filter({ has: page.getByText(pollTitle, { exact: true }) });
+  await pollSource.getByText(pollTitle, { exact: true }).click();
+  await pollSource.getByText(label, { exact: true }).click();
+  await pollSource.getByRole('button', { name: `Rimuovi membro ${pollMember.name}`, exact: true }).click();
+  expect((await draft(page)).history.sourceMemberships.find((row: { choiceId: string }) => row.choiceId === pollChoiceId).members)
+    .toEqual(pollMembership.members.slice(1));
   await open(page, /^Elettorato/);
   await expect(page.getByText(/età minima 18 anni/)).toBeVisible();
 });

@@ -35,7 +35,7 @@ describe('FV-03 original compact sources and editable fitting boundary', () => {
     await expect(encodeSource(bad)).rejects.toThrow('UINT32');
     const geography = originalShareFixture(); geography.geography.cells.pop();
     await expect(encodeSource(geography)).rejects.toThrow('geography');
-    const unknown = structuredClone(envelope); unknown.schemaVersion = 2 as 1;
+    const unknown = structuredClone(envelope); unknown.schemaVersion = 1 as 2;
     await expect(validateSourceEnvelope(unknown)).rejects.toThrow('version');
     await expect(sourceKey('x', { n: NaN })).rejects.toThrow('Nonfinite');
   });
@@ -49,7 +49,7 @@ describe('FV-03 original compact sources and editable fitting boundary', () => {
   it('rebuilds changed memberships and dates, while source counts remain immutable', async () => {
     const { envelope, read } = await prepare(), before = canonicalJson(envelope), selection = sourceSelection();
     const a = await compileSource(envelope, read, selection);
-    const edited = structuredClone(selection); edited.sourceMemberships = { '0-a': { members: ['b'], provenance: 'Reviewed hypothetical correspondence' }, '0-b': { members: ['a'], provenance: 'Corresponding disjoint reassignment' } };
+    const edited = structuredClone(selection); edited.sourceMemberships = { ...selection.sourceMemberships, '0-a': { members: ['b'] }, '0-b': { members: ['a'] } };
     const b = await compileSource(envelope, read, edited);
     expect(b.nationalInputKey).not.toBe(a.nationalInputKey); expect(b.profileInputKey).not.toBe(a.profileInputKey);
     expect(b.national.elections[0].counts.reduce((n, x) => n + x, 0)).toBe(1100);
@@ -58,8 +58,7 @@ describe('FV-03 original compact sources and editable fitting boundary', () => {
     expect(canonicalJson(envelope)).toBe(before);
   });
   it('keeps citation/display edits out of numerical keys', async () => {
-    const a = await prepare(), original = originalShareFixture(); original.choices[0].label = 'Corrected display label'; original.choices[0].citations.push('another citation');
-    original.citations.push({ id: 'another citation', url: 'https://example.org/correction' });
+    const a = await prepare(), original = originalShareFixture(); original.choices[0].label = 'Corrected display label'; original.events[0].sourceUrl += '/corrected';
     const b = await encodeSource(original), x = await compileSource(a.envelope, a.read, sourceSelection()), y = await compileSource(b.envelope, async p => b.assets.get(p)!, sourceSelection());
     expect(y.nationalInputKey).toBe(x.nationalInputKey); expect(y.profileInputKey).toBe(x.profileInputKey); expect(y.provenanceId).not.toBe(x.provenanceId);
   });
@@ -68,8 +67,10 @@ describe('FV-03 original compact sources and editable fitting boundary', () => {
     await expect(compileSource(a.envelope, a.read, { ...s, referenceDate: '2016-01-02' })).rejects.toThrow('unavailable');
     await expect(compileSource(a.envelope, a.read, { ...s, electionIds: ['missing'] })).rejects.toThrow('Unknown');
     await expect(compileSource(a.envelope, a.read, { ...s, pollIds: ['q1','q1'] })).rejects.toThrow('Duplicate');
-    await expect(compileSource(a.envelope, a.read, { ...s, sourceMemberships: { '0-c': { members: ['a','c'], provenance: 'Unsupported guessed split' } } })).rejects.toThrow('opaque split');
-    await expect(compileSource(a.envelope, a.read, { ...s, sourceMemberships: { '0-a': { members: ['a','b'], provenance: 'Colliding correspondence' } } })).rejects.toThrow('competes');
+    const { ['poll:q1:A']: _missing, ...incompleteMemberships } = s.sourceMemberships;
+    await expect(compileSource(a.envelope, a.read, { ...s, sourceMemberships: incompleteMemberships })).rejects.toThrow('Missing or invalid scenario membership: poll:q1:A');
+    await expect(compileSource(a.envelope, a.read, { ...s, sourceMemberships: { ...s.sourceMemberships, '0-c': { members: ['a','c'] } } })).rejects.toThrow('opaque split');
+    await expect(compileSource(a.envelope, a.read, { ...s, sourceMemberships: { ...s.sourceMemberships, '0-a': { members: ['a','b'] } } })).rejects.toThrow('competes');
     const input = originalShareFixture(); input.events[0].context = 'senato'; input.events[0].minimumAge = 25; input.events[0].role = 'age-audit';
     const older = await encodeSource(input);
     await expect(compileSource(older.envelope, async p => older.assets.get(p)!, s)).rejects.toThrow('audit-only');

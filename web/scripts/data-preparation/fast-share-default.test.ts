@@ -1,3 +1,4 @@
+import type { RetiredChoice } from '../../tests/fixtures/retired-defaults/source-types';
 import { describe, it, expect } from 'vitest';
 import { originalShareFixture } from '../../tests/fixtures/fast-share-source-input';
 import {
@@ -12,7 +13,7 @@ import {
 import policyData from '../../../data/fast-share-default-policy.json' with { type: 'json' };
 async function fixture() {
   const base = originalShareFixture(),
-    original: OriginalSource = {
+    original: Omit<OriginalSource, 'choices'> & { choices: RetiredChoice[] } = {
       ...base,
       polls: [],
       units: [
@@ -211,8 +212,12 @@ async function fixture() {
     excludedPolls: {},
     specialRegionNonValidAnchors: ['04'],
   } as DefaultSharePolicy;
-  const encoded = await encodeSource(original);
-  return { original, source: encoded.envelope, old, policy };
+  const encoded = await encodeSource({
+    ...original,
+    choices: original.choices.map(({ id, eventId, label, opaque }) => ({ id, eventId, label, specialBallot: opaque })),
+  });
+  const source = { ...encoded.envelope, payload: { ...encoded.envelope.payload, choices: original.choices, polls: [] } };
+  return { original, source, old, policy };
 }
 describe('FV-05 explicit complete-default policy', () => {
   it('keeps restricted joint/special groups whole and computes labelled regional reference shares', async () => {

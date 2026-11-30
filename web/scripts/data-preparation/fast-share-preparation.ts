@@ -11,9 +11,7 @@ export async function prepareFastShareSource(root: string, sourceDirectory: stri
   const colleges = new Map(history.catalog.colleges.map(c => [c.id, c]));
   const original: OriginalSource = {
     sourceVersions: [...history.sourceVersions, ...polls.sourceVersions],
-    methodVersions: ['fast-share-history-v1', 'reviewed-source-correspondences-v1', policy.resultAvailability.method, 'fast-share-effective-sample-v1'], assumptions: policy.assumptions,
-    correspondencePolicy: { id: history.membership.policy.version, status: history.membership.policy.status, warnings: history.membership.policy.reviewWarnings },
-    citations: history.membership.citations.sources.map(s => ({ id: s.id, url: s.url })),
+    methodVersions: ['fast-share-history-v1', policy.resultAvailability.method, 'fast-share-effective-sample-v1'], assumptions: policy.assumptions,
     units: history.units, choices: history.choices, events: history.events, polls: polls.polls,
     geography: { version: history.catalog.version, censusDate: history.catalog.censusDate,
       targets: history.catalog.municipalities.map(m => ({ code: m.code, name: m.name, region: m.regionId, province: m.provinceId, population: m.population })),
@@ -34,7 +32,6 @@ export async function prepareFastShareSource(root: string, sourceDirectory: stri
     sourcePolicy: policy.id, sourceEvents: history.audits, geography: { version: original.geography.version, municipalities: original.geography.targets.length, physicalColleges: original.geography.colleges.length, cells: original.geography.cells.length },
     targetMissingHistories: original.events.map(e => { const observed = new Set(e.rows.map(r => unitById.get(r.unit)!.targetCode)); return { event: e.id, missingTargets: original.geography.targets.filter(t => !observed.has(t.code)).map(t => t.code) }; }),
     polls: { total: polls.polls.length, supported: polls.polls.filter(q => q.status === 'supported').length, exclusions: polls.polls.filter(q => q.status === 'excluded').map(q => ({ id: q.id, reasons: q.reasons })) },
-    membershipWarnings: history.membership.policy.reviewWarnings,
     sizes: { compressedBytes: [...encoded.assets.values()].reduce((n, b) => n + b.length, 0), decodedBytes: meta.descriptor.decodedBytes + encoded.envelope.payload.events.reduce((n, e) => n + e.chunk.decodedBytes, 0) },
     roundTripOriginalCounts: true, productionDefaultSelected: false, senateAdapterValidated: false } };
 }

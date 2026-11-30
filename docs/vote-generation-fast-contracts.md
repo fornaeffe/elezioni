@@ -63,7 +63,7 @@ a value. Every collection has unique stable row IDs or a unique composite key.
 | `referenceDate`, `electionDate`, `renewal` | Reference <= election; renewal `joint`, `camera` or `senato`; no synthetic second chamber for single renewal |
 | `components` | `{id, kind: fitted|new, provenance}`; new components also declare a required reference and fallback profile/scale policy; opaque historical atoms cannot be split by renaming |
 | `historySelection` | Explicit selected election IDs and eligible source window, never a held-out-case ID or hidden current clock |
-| `sourceMemberships` | Complete rows keyed by observation/source-choice ID, with disjoint component IDs, offered-set IDs, Other-complement definition and provenance; no numerical split factors |
+| `sourceMemberships` | Rows keyed by source choice ID, with scenario-declared component IDs. The model constructs Other from the dated offered complement |
 | `polls` | Selected bundled question IDs plus complete user-added/edited observations; explicit exclusions; preserve original and normalized views |
 | `lists.camera`, `lists.senato` | Existing legal list metadata plus `componentIds`; nonempty disjoint memberships on every physical ballot, with common component identities across chambers |
 | `coverage` | Chamber/physical college/list IDs; candidate-free Other has separate legal coverage; components inherit union of member-list physical support |
@@ -131,7 +131,7 @@ asset descriptors additionally pin exact compressed/decoded bytes and hashes.
 
 | `kind` | Mandatory payload |
 | --- | --- |
-| `fast-share-source` | Dictionaries; original grouped national/municipal counts/electors/non-valid counts; observed-zero/missing/offered masks; source dates/contexts and availability; original/normalized poll views; complete source memberships and provenance; target crosswalk/cell metadata |
+| `fast-share-source` | Dictionaries; original grouped national/municipal counts/electors/non-valid counts; observed-zero/missing/offered masks; source dates/contexts and availability; original/normalized poll views; target crosswalk and cell metadata |
 | `fast-share-profiles` | Component/context/reference-date ordering; physical-cell and parent municipality IDs; electors, regions/provinces/college membership; profile means/SDs, filter/future scales, fallback reason/source and admissible support; independent profile key |
 | `fast-share-fit` | Reference date; component/context order; national semantic key; numerical version and sampler/retention policy; accepted **joint-context** political draws and separate joint-context non-valid draws; calibrated scales and fixed covariance conventions; per-chain diagnostics, warnings and fit seed |
 | `fast-share-catalog` | Selected compatible scenario/model/fit/profile/source versions and descriptors; no mutable pointer as the sole replay identity |

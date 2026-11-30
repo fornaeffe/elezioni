@@ -1,4 +1,5 @@
-import { scenarioShape, chambers, laws, REFORM, ROSATELLUM, type Asset, type LawId,
+import { pollChoiceId } from '../reform-2026/vote-share/correspondences';
+import { POLITICS_SCENARIO_VERSION, scenarioShape, chambers, laws, REFORM, ROSATELLUM, type Asset, type LawId,
   type Location, type Placement, type PoliticsScenario } from './schema';
 import { requireGenerationModel } from '../reform-2026/vote-share/model-registry';
 import { activeGenerator, requirePair, scrutinies } from './registry';
@@ -10,9 +11,8 @@ import { OTHER_LIST_COLOR, OTHER_LIST_ID, OTHER_LIST_NAME } from '../../core/oth
 export interface DomainIssue { readonly code: string; readonly path: string; readonly message: string }
 /** Catalogues contain identities/availability, not copies of historical vote tables. */
 export interface DomainContext {
-  readonly componentIds: readonly string[];
   readonly sources: readonly { readonly id: string; readonly questionId: string; readonly choiceIds: readonly string[];
-    readonly availableDate: string }[];
+    readonly availableDate: string; readonly residualChoiceIds?: readonly string[]; readonly specialChoiceIds?: readonly string[] }[];
   readonly pollIds: readonly string[];
   readonly referenceGeography: readonly { readonly kind: 'region' | 'province' | 'municipality'; readonly code: string }[];
   readonly locations: readonly Location[];
@@ -27,7 +27,7 @@ export function validateScenario(value: unknown, context?: DomainContext): reado
     const header = value as Record<string, unknown>;
     if (header.kind !== 'politics-scenario') return [{ code: 'UNSUPPORTED_SCENARIO_FORMAT', path: '$.kind',
       message: 'Only the common politics-scenario format is supported; old scenarios and result/archive envelopes cannot be loaded as scenarios.' }];
-    if (header.schemaVersion !== 1) return [{ code: 'UNSUPPORTED_SCENARIO_VERSION', path: '$.schemaVersion', message: 'Expected politics-scenario schemaVersion 1; no automatic conversion is available.' }];
+    if (header.schemaVersion !== POLITICS_SCENARIO_VERSION) return [{ code: 'UNSUPPORTED_SCENARIO_VERSION', path: '$.schemaVersion', message: 'Expected politics-scenario schemaVersion 2. Use the offline converter for v1 files.' }];
   }
   const shapeIssues: ValidationIssue[] = [];
   if (!scenarioShape.check(value, '$', shapeIssues)) return shapeIssues;
@@ -42,7 +42,9 @@ export function validateScenario(value: unknown, context?: DomainContext): reado
   const coalitionIds = new Set(s.subjects.coalitions.map(c => c.id));
   const candidateIds = new Set(s.candidates.map(c => c.id));
   const newIds = new Set(s.newComponents.map(c => c.id));
-  const componentExists = (id: string) => newIds.has(id) || s.history.pooling.some(p => p.id === id) || !!context?.componentIds.includes(id) || !context;
+  const poolIds = new Set(s.history.pooling.map(p => p.id));
+  const historicalIds = new Set(s.subjects.components.filter(c => !poolIds.has(c.id)).map(c => c.id));
+  const componentExists = (id: string) => newIds.has(id) || poolIds.has(id) || historicalIds.has(id);
   const ownedComponents = new Map(s.memberships.map(m => [m.newComponentId, m.listId]));
   const refSubjectExists = (subject: { kind: 'list' | 'component'; id: string }) => subject.kind === 'list' ? listIds.has(subject.id) : componentExists(subject.id);
   const geoVersion = (law: LawId) => s.data.lawAssets[law].geography.version;
@@ -55,11 +57,10 @@ export function validateScenario(value: unknown, context?: DomainContext): reado
   unique(s.candidates, c => c.id, '$.candidates'); unique(s.newComponents, c => c.id, '$.newComponents');
   unique(s.subjects.components, c => c.id, '$.subjects.components');
   for (const c of s.subjects.components) {
-    has(componentExists(c.id), '$.subjects.components', 'Unknown historical/pooled presentation component');
     if (newIds.has(c.id)) error('DUPLICATE_PRESENTATION', '$.subjects.components', 'New-component presentation belongs in newComponents');
   }
   unique(s.memberships, m => m.listId, '$.memberships'); unique(s.memberships, m => m.newComponentId, '$.memberships.newComponentId');
-  if (context) for (const id of newIds) if (context.componentIds.includes(id)) error('DUPLICATE_ID', '$.newComponents', `Historical ID cannot be redefined: ${id}`);
+  for (const id of newIds) if (historicalIds.has(id)) error('DUPLICATE_ID', '$.newComponents', `Historical ID cannot be redefined: ${id}`);
   for (const c of s.subjects.coalitions) unique(c.chambers, ch => ch, '$.subjects.coalitions.chambers');
   for (const l of s.subjects.lists) {
     has(l.coalitionId === null || coalitionIds.has(l.coalitionId), '$.subjects.lists.coalitionId', `Unknown coalition for ${l.id}`);
@@ -179,7 +180,7 @@ export function validateScenario(value: unknown, context?: DomainContext): reado
   unique(s.history.polls.added, p => p.id, '$.history.polls.added');
   for (const p of s.history.polls.added) {
     if (context?.pollIds.includes(p.id)) error('DUPLICATE_ID', '$.history.polls.added', 'Bundled polls cannot be overwritten');
-    for (const option of p.normalized) for (const id of option.members) has(componentExists(id), '$.history.polls.added', 'Unknown poll component');
+    unique(p.normalized, option => option.label, '$.history.polls.added.normalized');
   }
   if (context) {
     for (const id of [...s.history.electionIds, ...[s.history.pairedCamera, s.history.pairedSenato].filter((x): x is string => x !== null)])
@@ -187,12 +188,24 @@ export function validateScenario(value: unknown, context?: DomainContext): reado
     for (const id of [...s.history.polls.selected, ...Object.keys(s.history.polls.excluded)])
       has(context.pollIds.includes(id) || s.history.polls.added.some(p => p.id === id), '$.history.polls', `Unknown poll ${id}`);
   }
-  const sourceKey = (r: { sourceId: string; questionId: string; choiceId: string }) => JSON.stringify([r.sourceId, r.questionId, r.choiceId]);
-  unique(s.history.sourceMemberships, sourceKey, '$.history.sourceMemberships');
+  unique(s.history.sourceMemberships, r => r.choiceId, '$.history.sourceMemberships');
   const sourceOwners = new Map<string, string>();
   for (const r of s.history.sourceMemberships) {
     unique(r.members, id => id, '$.history.sourceMemberships');
-    if (context) has(context.sources.some(x => x.id === r.sourceId && x.questionId === r.questionId && x.choiceIds.includes(r.choiceId)), '$.history.sourceMemberships', 'Unknown source/question/choice');
+    const source = context?.sources.find(x => x.id === r.sourceId && x.questionId === r.questionId);
+    const added = s.history.polls.added.find(p => p.id === r.sourceId && r.questionId === 'ballot');
+    const option = added?.normalized.find(a => pollChoiceId(added.id, a.label) === r.choiceId);
+    if (context) has(!!option || !!source?.choiceIds.includes(r.choiceId), '$.history.sourceMemberships', 'Unknown source/question/choice');
+    if (option?.other || source?.residualChoiceIds?.includes(r.choiceId))
+      error('INVALID_OTHER', '$.history.sourceMemberships', 'Other uses the offered complement');
+    const special = source?.specialChoiceIds?.includes(r.choiceId);
+    if (special && r.members.length > 1)
+      error('MEMBERSHIP_CONFLICT', '$.history.sourceMemberships', 'A special ballot requires a single grouped identity');
+    for (const id of Object.keys(r.m01Fractions ?? {})) {
+      has(componentExists(id), '$.history.sourceMemberships', 'Unknown M01 allocation component');
+      if ((option || context && !special) && !r.members.includes(id))
+        error('MEMBERSHIP_CONFLICT', '$.history.sourceMemberships', 'M01 fractions must refer to members of the choice');
+    }
     for (const id of r.members) {
       has(componentExists(id), '$.history.sourceMemberships', `Unknown member ${id}`);
       const key = JSON.stringify([r.sourceId, r.questionId, id]);
@@ -203,14 +216,8 @@ export function validateScenario(value: unknown, context?: DomainContext): reado
   unique(s.history.pooling, p => p.id, '$.history.pooling');
   unique(s.history.pooling.flatMap(p => p.members), id => id, '$.history.pooling.members');
   for (const p of s.history.pooling) {
-    if (newIds.has(p.id) || context?.componentIds.includes(p.id)) error('DUPLICATE_ID', '$.history.pooling', 'Pooling output must be a separate identity');
-    for (const id of p.members) if (context) has(context.componentIds.includes(id), '$.history.pooling', 'Pool only whole original historical components');
-  }
-  const compositions = s.modelSettings.M01.compositions;
-  unique(compositions, sourceKey, '$.modelSettings.M01.compositions');
-  for (const c of compositions) {
-    for (const id of Object.keys(c.fractions)) has(componentExists(id), '$.modelSettings.M01.compositions', 'Unknown composition component');
-    if (context) has(context.sources.some(x => x.id === c.sourceId && x.questionId === c.questionId && x.choiceIds.includes(c.choiceId)), '$.modelSettings.M01.compositions', 'Unknown composition source choice');
+    if (newIds.has(p.id) || historicalIds.has(p.id)) error('DUPLICATE_ID', '$.history.pooling', 'Pooling output must be a separate identity');
+    for (const id of p.members) has(historicalIds.has(id), '$.history.pooling', 'Pool only whole original historical components');
   }
   for (const p of s.modelSettings.M01.supplementalPolls) for (const g of p.groups) for (const id of g.members)
     has(componentExists(id), '$.modelSettings.M01.supplementalPolls', 'Unknown partial-poll component');
@@ -259,8 +266,9 @@ export function validateActiveScenario(s: PoliticsScenario, context: DomainConte
   }
   if (model === 'M01') {
     if (s.modelSettings.M01.parameterDate > s.electionDate) error('INVALID_DATE', '$.modelSettings.M01.parameterDate', 'Parameter date is after election');
-    for (const c of s.modelSettings.M01.compositions) if (Math.abs(Object.values(c.fractions).reduce((a, b) => a + b, 0) - 1) > 1e-12)
-      error('INVALID_COMPOSITION', '$.modelSettings.M01', 'Composition fractions must sum to one');
+    for (const row of s.history.sourceMemberships) if (row.m01Fractions &&
+      Math.abs(Object.values(row.m01Fractions).reduce((a, b) => a + b, 0) - 1) > 1e-12)
+      error('INVALID_COMPOSITION', '$.history.sourceMemberships', 'M01 fractions must sum to one: ' + row.choiceId);
   } else {
     if (!s.history.electionIds.length || s.history.pairedCamera === null || s.history.pairedSenato === null)
       error('INCOMPLETE_HISTORY', '$.history', 'M02 requires selected elections and a Camera/Senato pair');

@@ -1,8 +1,7 @@
 /** FV-03 portable original observations. This schema does not install a scenario. */
 export type SourceContext = 'camera' | 'european' | 'senato';
 export interface SourceChoice {
-  id: string; eventId: string; label: string; members: string[];
-  method: string; citations: string[]; opaque: boolean;
+  id: string; eventId: string; label: string; specialBallot: boolean;
 }
 export interface SourceUnit {
   id: string; name: string; region: string; province: string | null;
@@ -25,7 +24,7 @@ export interface SourcePoll {
   decidedFraction: number; effectiveSample: number; designEffect: number;
   effectiveSamplePolicy: string; errorGroup: string; roundingWidth: number;
   original: { label: string; percentage: number; kind: string }[];
-  normalized: { label: string; members: string[]; share: number; other: boolean }[];
+  normalized: { label: string; share: number; other: boolean }[];
   otherDefinition: 'offered-complement';
   status: 'supported' | 'excluded'; reasons: string[]; method: string;
 }
@@ -38,8 +37,6 @@ export interface SourceGeography {
 }
 export interface OriginalSource {
   sourceVersions: string[]; methodVersions: string[]; assumptions: string[];
-  correspondencePolicy: { id: string; status: string; warnings: string[] };
-  citations: { id: string; url: string }[];
   units: SourceUnit[]; choices: SourceChoice[]; events: SourceEvent[];
   polls: SourcePoll[]; geography: SourceGeography;
 }
@@ -51,12 +48,11 @@ export interface SourceChunk {
   rows: number; values: number; columns: Record<ColumnName, NumericColumn>;
 }
 export interface CompactSource {
-  schemaVersion: 1; kind: 'fast-share-source'; id: string; modelId: string;
+  schemaVersion: 2; kind: 'fast-share-source'; id: string; modelId: string;
   sourceVersions: string[]; methodVersions: string[]; assumptions: string[];
   payload: {
     range: { first: string; latestObservation: string; latestPollPublication: string };
     missing: string; flags: Record<string, number>;
-    correspondencePolicy: OriginalSource['correspondencePolicy']; citations: OriginalSource['citations'];
     units: SourceUnit[]; choices: SourceChoice[]; polls: SourcePoll[]; geography: SourceGeography;
     events: (Omit<SourceEvent, 'rows'> & { national: { electors: number; voters: number | null; valid: number; direct: number }; chunk: SourceChunk })[];
   };

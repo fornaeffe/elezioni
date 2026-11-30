@@ -69,7 +69,7 @@ describe('common politics contract', () => {
     expect(Object.hasOwn(imported.references[1], 'uncertainty')).toBe(false);
     expect(imported.references[2].uncertainty).toBeNull();
     expect(imported.references[0].mean).toBe(0);
-    expect(imported.modelSettings.M01.compositions[0].fractions.cb).toBe(0);
+    expect(imported.history.sourceMemberships[0].m01Fractions?.ca).toBe(1);
     for (const compressed of [false, true]) expect(decodeScenario(encodeScenario(imported, compressed), context)).toEqual(imported);
     expect(encodeScenario(imported, true)).toEqual(encodeScenario(imported, true));
   });
@@ -313,15 +313,16 @@ describe('reference conventions and retained model meaning', () => {
 describe('retained advanced declarations', () => {
   it('roundtrips source/poll metadata, pooling, M01 compositions/partial observations and component presentation', () => {
     const { scenario, context } = fixture(), s = mutable(scenario);
-    s.history.pooling = [{ id: 'pool', members: ['cc'], provenance: 'Whole original components, not fractional counts' }];
-    s.subjects.components = [{ id: 'pool', name: 'Componente raggruppato', support: 'fitted' }];
+    s.history.pooling = [{ id: 'pool', members: ['cc'] }];
+    s.subjects.components = [...s.subjects.components,{ id: 'pool', name: 'Componente raggruppato', support: 'fitted' }];
     s.history.polls.added = [{ id: 'poll', surveyId: 'survey', context: 'camera', date: '2026-01-01',
       fieldworkStart: '2025-12-29', fieldworkEnd: '2025-12-31', availableDate: '2026-01-02', citation: 'Test citation',
       sampleSize: 1000, questionSampleSize: null, decidedFraction: 0.6, effectiveSample: 600, designEffect: 1,
       effectiveSamplePolicy: 'test-policy', errorGroup: 'survey', roundingWidth: 0.01,
       original: [{ label: 'A', percentage: 40, kind: 'list' }], normalized: [
-        { label: 'A', members: ['ca'], share: 0.4, other: false }, { label: 'Other', members: [], share: 0.6, other: true }],
+        { label: 'A', share: 0.4, other: false }, { label: 'Other', share: 0.6, other: true }],
       otherDefinition: 'offered-complement', status: 'supported', reasons: [], method: 'Test method' }];
+    s.history.sourceMemberships.push({ sourceId: 'poll', questionId: 'ballot', choiceId: 'poll:poll:A', members: ['ca'] });
     s.history.polls.selected = ['poll']; s.history.polls.excluded = { poll: 'Explicit exclusion reason' };
     s.modelSettings.M01.supplementalPolls = [{ id: 'partial', date: '2026-01-01', available: '2026-01-02', end: '2025-12-31',
       context: 'camera', groups: [{ label: 'A', members: ['ca'], share: 0.4 }], sample: 500, source: 'Partial poll citation', enabled: true }];

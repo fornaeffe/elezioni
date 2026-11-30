@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { historicalComponents } from '../scenario/effective';
   import { LockKeyhole, Plus, Trash2 } from '@lucide/svelte';
   import type { PoliticsScenario, Chamber } from '../scenario/schema';
   import { chambers } from '../scenario/schema';
@@ -8,9 +9,10 @@
   import LazySection from './LazySection.svelte';
 
   let { scenario, assets, edit, listId = null }: { scenario: PoliticsScenario; assets: EditorAssets; edit: ApplyEdit; listId?: string | null } = $props();
+  let historical = $derived(historicalComponents(scenario));
   let search = $state('');
   let additions = $state<Record<string, string>>({});
-  let options = $derived([...assets.components.filter(c => !scenario.history.pooling.some(p => p.members.includes(c.id))), ...scenario.history.pooling.map(p => ({ id: p.id, name: scenario.subjects.components.find(c => c.id === p.id)?.name ?? p.id }))]);
+  let options = $derived([...historical.filter(c => !scenario.history.pooling.some(p => p.members.includes(c.id))), ...scenario.history.pooling.map(p => ({ id: p.id, name: scenario.subjects.components.find(c => c.id === p.id)?.name ?? p.id }))]);
 
   function conflict(listId: string, chamber: Chamber, id: string) {
     const membership = scenario.memberships.find(m => m.listId === listId)!;

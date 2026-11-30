@@ -31,7 +31,7 @@ describe('single authored politics default', () => {
     expect(s.modelSettings.M02.uncertaintyMultipliers).toHaveLength(48);
     expect(s.modelSettings.M02.uncertaintyMultipliers.every(m=>m.national===1&&m.local===1)).toBe(true);
     expect(s.history.pooling.some(p=>p.id==='historical-rest'&&p.members.length>0)).toBe(true);
-    expect(s.modelSettings.M01.compositions.some(c=>c.proxy)).toBe(true);
+    expect(s.history.sourceMemberships.filter(row => Object.keys(row.m01Fractions ?? {}).some(id => !row.members.includes(id)))).toHaveLength(4);
     expect(s.modelSettings.M01.supplementalPolls.length).toBeGreaterThan(0);
     expect(s.candidates).toEqual([]); expect(s.lawSettings[REFORM].suppliedVotes).toEqual([]);
   });
@@ -71,7 +71,11 @@ describe.skipIf(!hasData)('authored production packaging (requires npm run data:
   it('packages the same authored statistical/legal inputs and colors; edits propagate without another choice set', async () => {
     const data=await loadExecutionData(s,readers),context={seats:data.seats,models:data.parameters.models} as ReformAssemblyContext;
     const input=await reformDefaultInputs(s,readers,context);
-    expect(data.domain.componentIds).toContain('poll-only-schierarsi');
+    const namedChoices = data.domain.sources.flatMap(source =>
+      source.choiceIds.filter(id => !source.residualChoiceIds?.includes(id)));
+    expect(Object.keys(input.inputs.selection.sourceMemberships).sort()).toEqual(namedChoices.sort());
+    expect(s.history.sourceMemberships.every(row => row.members.length > 0 && row.m01Fractions)).toBe(true);
+    expect(s.subjects.components.map(c => c.id)).toContain('poll-only-schierarsi');
     expect(input.inputs.selection.components).toContain('poll-only-schierarsi');
     const later = { ...s, referenceDate: '2026-10-19', history: { ...s.history, polls: { ...s.history.polls,
       selected: s.history.polls.selected.filter(id => id !== 'pcm-14423-q1') } } };

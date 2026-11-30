@@ -21,7 +21,7 @@ export interface GenerationParameters {
   /** Rosatellum's pinned statistical profile; no dependency on inactive reform settings. */
   rosatellumChamberProfileId: string;
 }
-export type ExecutionCatalogue = Pick<DomainContext, 'componentIds' | 'sources' | 'pollIds' | 'locations' | 'geographyRelations'>;
+export type ExecutionCatalogue = Pick<DomainContext, 'sources' | 'pollIds' | 'locations' | 'geographyRelations'>;
 export interface ExecutionElectorate {
   schemaVersion: 1;
   kind: 'politics-electorate';
@@ -39,7 +39,7 @@ export interface ExecutionReaders {
 export async function loadExecutionData(s: PoliticsScenario, readers: ExecutionReaders) {
   const loaded = new Map<string, unknown>();
   for (const pin of requiredAssets(s)) {
-    if (pin.schemaVersion !== 1) throw new Error(`UNSUPPORTED_EXECUTION_ASSET_SCHEMA: ${pin.id}@${pin.schemaVersion}`);
+    if (pin.schemaVersion !== (pin.id === 'historical' || pin.id === 'catalogue' ? 2 : 1)) throw new Error(`UNSUPPORTED_EXECUTION_ASSET_SCHEMA: ${pin.id}@${pin.schemaVersion}`);
     const bytes = await readers.asset(pin);
     await verifyAssetBytes(pin, bytes);
     loaded.set(pin.id, JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes)));

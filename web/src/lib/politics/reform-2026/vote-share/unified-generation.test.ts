@@ -20,7 +20,6 @@ describe('unified generation contract', () => {
   it('normalizes source composition, aggregates binary future membership and retains structural members at zero weight', () => {
     const composition = {
         fractions: { a: 60, b: 40 },
-        provenance: 'assumption',
       },
       lists = [
         { id: 'joint', componentIds: ['a', 'c'] },
@@ -34,11 +33,10 @@ describe('unified generation contract', () => {
     expect(
       normalizedComposition(['a', 'b'], {
         fractions: { a: 0, b: 1 },
-        provenance: 'zero assumed contribution',
       }),
     ).toHaveLength(2);
     expect(() =>
-      normalizedComposition(['a'], { fractions: { a: 0 }, provenance: 'zero' }),
+      normalizedComposition(['a'], { fractions: { a: 0 } }),
     ).toThrow();
   });
   it('conditions mapped and unfiled political support without changing turnout; archives retain old policy', () => {
@@ -119,8 +117,8 @@ describe('unified generation contract', () => {
     expect(share('camera',b)).toBeCloseTo(0.3); expect(share('senato',b)).toBeCloseTo(0.7);
     const duplicate=structuredClone(p);duplicate.groups[1].members=[a];
     expect(()=>latestLegacyPoints([duplicate],'2026-10-19',lists,{},id=>id)).toThrow(/multiple poll choices/);
-    expect(()=>latestLegacyPoints([p],'2026-10-19',lists,{'poll:scoped:alpha':{fractions:{[b]:1},proxy:true,provenance:'invented'}},id=>id)).toThrow(/unmeasured identity/);
-    expect(normalizedComposition(['a','b'],{fractions:{a:1e308,b:1e308},provenance:'large finite relative weights'}).map(r=>r.fraction)).toEqual([0.5,0.5]);
+    expect(()=>latestLegacyPoints([p],'2026-10-19',lists,{'poll:scoped:alpha':{fractions:{[b]:1},proxy:true}},id=>id)).toThrow(/unmeasured identity/);
+    expect(normalizedComposition(['a','b'],{fractions:{a:1e308,b:1e308}}).map(r=>r.fraction)).toEqual([0.5,0.5]);
   });
   it('prepares legacy without candidate refitting, freezes it for offline replay, and refits candidate after evidence changes', async () => {
     const f = await originalFitFixture(),

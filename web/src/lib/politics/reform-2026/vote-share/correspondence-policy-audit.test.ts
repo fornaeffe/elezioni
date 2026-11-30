@@ -76,7 +76,7 @@ describe('Post-FV-08 correspondence-policy audit', () => {
       available: '2026-10-02', context: 'camera', enabled: true, sample: 1000, source: 'constructed',
       groups: [{ label: 'AB', members: ['a', 'b'], share: 0.2 }] };
     const onlyA = latestLegacyPoints([poll], '2026-10-03', [{ id: 'a', componentIds: ['a'] }],
-      { 'poll:audit:AB': { fractions: { a: 60, b: 40 }, provenance: 'audit' } }, id => id);
+      { 'poll:audit:AB': { fractions: { a: 60, b: 40 } } }, id => id);
     expect(onlyA.points.get('a')!.share).toBeCloseTo(0.2); // not 0.12
     poll.groups = [{ label: 'A', members: ['a'], share: 0.2 }];
     const tickets = [{ id: 'north', componentIds: ['a'] }, { id: 'south', componentIds: ['a'] }];
