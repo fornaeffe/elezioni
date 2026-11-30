@@ -8,7 +8,7 @@ export function acceptanceProfile(value = 'release'): AcceptanceProfile {
 }
 // Expected membership is explicit: a partial matrix or accidental broad grep
 // must fail, even when every executed test happened to pass.
-export const browserCases = { development: 85, release: 89, editor: 1, representative: 2, fullUnified: 8, rootSmoke: 1, staged: 6 };
+export const browserCases = { development: 86, release: 90, editor: 1, representative: 2, fullUnified: 8, rootSmoke: 1, staged: 6 };
 export function requireBrowserCases(report: Parameters<typeof requireBrowserAcceptance>[0], expected: number) {
   const counts = requireBrowserAcceptance(report);
   if (counts.passed !== expected) throw new Error(`Expected ${expected} browser checks, received ${counts.passed}`);
