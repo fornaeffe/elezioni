@@ -91,7 +91,7 @@
             <button type="button" aria-label="Aggiungi componente al raggruppamento" title="Aggiungi componente al raggruppamento" disabled={!poolAdditions[group.id]} onclick={() => addPoolMember(group.id)}><Plus size={16} aria-hidden="true" /></button>
           </div>
         </ul>
-        <button onclick={() => removePool(group.id)}>Rimuovi raggruppamento</button>
+        <button type="button" data-variant="danger" onclick={() => removePool(group.id)}><Trash2 size={16} aria-hidden="true" /> Rimuovi raggruppamento</button>
       </LazySection>
     {/each}
     <label data-field>Nome raggruppamento<input bind:value={poolName} /></label>
