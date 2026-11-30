@@ -1,16 +1,17 @@
 <script lang="ts">
-  import { Plus, Trash2 } from '@lucide/svelte';
+  import { Trash2 } from '@lucide/svelte';
+  import { tick } from 'svelte';
   import { historicalComponents } from '../scenario/effective';
   import FieldWithHelp from '$lib/ui/FieldWithHelp.svelte';
   import Dialog from '$lib/ui/Dialog.svelte';
-  import SearchCombobox from '$lib/ui/SearchCombobox.svelte';
-  import type { PoliticsScenario } from '../scenario/schema';
+  import { MIN_POOL_MEMBERS, type PoliticsScenario } from '../scenario/schema';
   import { capabilities } from '../scenario/registry';
   import type { EditorAssets } from './assets';
   import { editScenario, type ApplyEdit } from './model';
   import LazySection from './LazySection.svelte';
   import FutureListsMembershipsEditor from './FutureListsMembershipsEditor.svelte';
   import HistoricalSourceMembershipsEditor from './HistoricalSourceMembershipsEditor.svelte';
+  import PoolMembersEditor from './PoolMembersEditor.svelte';
   import ReferencesEditor from './ReferencesEditor.svelte';
 
   const fallbackFields = [
@@ -27,10 +28,13 @@
   const fallbackId = $props.id();
   const poolFormId = `${fallbackId}-pool-form`;
   let historical = $derived(historicalComponents(scenario));
-  let poolName = $state('');
+  let historicalNames = $derived(new Map(historical.map(c => [c.id, c.name])));
+  let pooledMembers = $derived(new Set(scenario.history.pooling.flatMap(p => p.members)));
+  let poolOptions = $derived(historical.filter(c => !pooledMembers.has(c.id)).map(c => ({ value: c.id, label: c.name })));
+  let poolDraft = $state<{ name: string; members: string[] } | null>(null);
+  let canCreatePool = $derived(!!poolDraft?.name.trim() && poolDraft.members.length >= MIN_POOL_MEMBERS);
   let openPools = $state<Record<string, boolean>>({});
   let createPoolDialog = $state<HTMLDialogElement>();
-  let poolAdditions = $state<Record<string, string>>({});
   let componentId = $state('');
   let components = $derived(capabilities(scenario).generator.id === 'M02' ? scenario.newComponents : [...new Map([
     ...scenario.subjects.components, ...scenario.history.pooling.map(p => ({ id: p.id, name: p.id })), ...scenario.newComponents
@@ -40,19 +44,18 @@
   function fallback(key: 'geographicLogProfile' | 'profileSd' | 'localInnovationSd' | 'nationalInnovationSd' | 'provenance', value: string) {
     edit(s => editScenario(s, n => { const row = n.newComponents.find(c => c.id === componentId)!; if (key === 'provenance') row.fallback.M02[key] = value; else row.fallback.M02[key] = Number(value); }));
   }
-  function openPoolForm() {
-    poolName = '';
+  async function openPoolForm() {
+    poolDraft = { name: '', members: [] };
+    await tick();
     createPoolDialog?.showModal();
   }
-  function finishPoolForm() {
-    poolName = '';
-  }
-  function pool() {
-    if (!poolName.trim()) return;
+  function createPool() {
+    if (!poolDraft || !canCreatePool) return;
+    const { name, members } = poolDraft;
     const id = `pool-${crypto.randomUUID()}`;
     const applied = edit(s => editScenario(s, n => {
-      n.history.pooling.push({ id, members: [] });
-      n.subjects.components.push({ id, name: poolName, support: 'fitted' });
+      n.history.pooling.push({ id, members: [...members] });
+      n.subjects.components.push({ id, name, support: 'fitted' });
     }, assets.context));
     if (applied) {
       openPools[id] = true;
@@ -72,15 +75,11 @@
       group.members = group.members.filter(id => id !== memberId);
     }, assets.context));
   }
-  function addPoolMember(poolId: string) {
-    const memberId = poolAdditions[poolId];
-    if (!memberId || scenario.history.pooling.some(group => group.members.includes(memberId))) return;
-    if (edit(s => editScenario(s, n => {
+  function addPoolMember(poolId: string, memberId: string) {
+    return edit(s => editScenario(s, n => {
       const group = n.history.pooling.find(p => p.id === poolId)!;
-      if (!group.members.includes(memberId)) group.members.push(memberId);
-    }, assets.context))) {
-      poolAdditions[poolId] = '';
-    }
+      group.members.push(memberId);
+    }, assets.context));
   }
 </script>
 <LazySection title="Componenti delle liste future"><FutureListsMembershipsEditor {scenario} {assets} {edit} /></LazySection>
@@ -91,32 +90,26 @@
     <button type="button" onclick={openPoolForm}>Crea raggruppamento</button>
     {#each scenario.history.pooling as group (group.id)}
       <LazySection title={`${scenario.subjects.components.find(c => c.id === group.id)?.name ?? group.id} · ${group.members.length} componenti`} bind:open={openPools[group.id]}>
-        <ul class="pool-members">
-          {#each group.members as id (id)}
-            {@const name = historical.find(c => c.id === id)?.name ?? id}
-            <li class="pool-member-row">
-              <span>{name}</span>
-              <button class="remove-component" type="button" data-variant="danger" aria-label={`Rimuovi ${name} dal raggruppamento`} title={`Rimuovi ${name} dal raggruppamento`} onclick={() => removePoolMember(group.id, id)}><Trash2 size={16} aria-hidden="true" /></button>
-            </li>
-          {/each}
-          <div class="pool-add-row">
-            <SearchCombobox label="Aggiungi componente al raggruppamento" value={poolAdditions[group.id] ?? ''}
-              options={historical.filter(c => !scenario.history.pooling.some(p => p.members.includes(c.id))).map(c => ({ value: c.id, label: c.name }))}
-              onValueChange={value => poolAdditions[group.id] = value} />
-            <button type="button" aria-label="Aggiungi componente al raggruppamento" title="Aggiungi componente al raggruppamento" disabled={!poolAdditions[group.id]} onclick={() => addPoolMember(group.id)}><Plus size={16} aria-hidden="true" /></button>
-          </div>
-        </ul>
+        <PoolMembersEditor members={group.members} names={historicalNames} options={poolOptions} minimumMembers={MIN_POOL_MEMBERS}
+          onAdd={id => addPoolMember(group.id, id)} onRemove={id => removePoolMember(group.id, id)} />
         <button type="button" data-variant="danger" onclick={() => removePool(group.id)}><Trash2 size={16} aria-hidden="true" /> Rimuovi raggruppamento</button>
       </LazySection>
     {/each}
   </LazySection>
-  <Dialog bind:element={createPoolDialog} title="Crea raggruppamento" onclose={finishPoolForm} --dialog-width="36rem">
-    <form id={poolFormId} onsubmit={e => { e.preventDefault(); pool(); }}>
-      <label data-field>Nome raggruppamento<input bind:value={poolName} /></label>
-    </form>
+  <Dialog bind:element={createPoolDialog} title="Crea raggruppamento" onclose={() => poolDraft = null} --dialog-width="36rem">
+    {#if poolDraft}
+      {@const draft = poolDraft}
+      <form id={poolFormId} onsubmit={e => { e.preventDefault(); createPool(); }}>
+        <label data-field>Nome raggruppamento<input bind:value={draft.name} /></label>
+        <p>Seleziona almeno due componenti.</p>
+        <PoolMembersEditor members={draft.members} names={historicalNames} options={poolOptions}
+          onAdd={id => { draft.members.push(id); return true; }}
+          onRemove={id => draft.members = draft.members.filter(member => member !== id)} />
+      </form>
+    {/if}
     {#snippet actions()}
       <button type="button" onclick={() => createPoolDialog?.close()}>Annulla</button>
-      <button type="submit" form={poolFormId} disabled={!poolName.trim()}>Crea raggruppamento</button>
+      <button type="submit" form={poolFormId} disabled={!canCreatePool}>Crea raggruppamento</button>
     {/snippet}
   </Dialog>
 {/if}
@@ -139,12 +132,6 @@
 </LazySection>
 
 <style>
-  .pool-members { display: grid; gap: var(--space-1); max-inline-size: 38rem; margin: 0 0 var(--space-2); padding: 0; list-style: none; }
-  .pool-member-row { display: grid; grid-template-columns: minmax(0, 1fr) 1.75rem; align-items: center; gap: var(--space-2); padding-inline: var(--space-2); border-radius: var(--radius-control); transition: background-color 120ms ease; }
-  .pool-member-row:hover, .pool-member-row:focus-within { background: var(--color-background-hover); }
-  .pool-add-row { display: flex; align-items: end; gap: var(--space-1); margin-block-end: var(--space-2); }
-  .pool-add-row :global([data-field]) { flex: 1; min-inline-size: 0; }
-  .remove-component { inline-size: 1.75rem; block-size: 1.75rem; flex: 0 0 auto; justify-content: center; padding: 0; }
   input[type=number] { inline-size: 8rem; }
   @media (width <= 650px) { input[type=number] { inline-size: 100%; } }
 </style>

@@ -69,9 +69,11 @@ All implementation paths below are relative to `web/src/lib/politics/editor/`.
   cleanup across inactive laws and external declarations. Candidate-option checks
   explain age, availability, chamber, list, multiplicity and bonus restrictions;
   they supplement, and never replace, the authoritative legal validators.
-- Pooling never invents or splits observations. Removing a pool used in future
-  memberships or references requires removing those declarations explicitly
-  first; unidentified fitting bases remain errors in the statistical pipeline.
+- Pools require at least two original components. Creation confirms once the
+  pool has a name and enough members. At the minimum size, use whole-pool
+  removal to delete it. Remove any future memberships or references to the
+  pool first. Pooling preserves whole observations, and unidentified fitting
+  bases remain errors in the statistical pipeline.
 - Exact asset failures cannot trigger latest/default substitution. Imports stage
   decoding, pin verification and contextual validation before replacing the
   draft. A subsequent edit/import or disposal prevents a delayed import from

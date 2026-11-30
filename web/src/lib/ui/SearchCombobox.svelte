@@ -58,7 +58,7 @@
         <ChevronDown size={16} aria-hidden="true" />
       </Combobox.Trigger>
     </div>
-    <Combobox.Portal>
+    <Combobox.Portal to={anchor?.closest('dialog') ?? undefined}>
       <Combobox.Content data-search-combobox-popup="" customAnchor={anchor} align="start" sideOffset={4}>
         <Combobox.Viewport>
           {#each matches as option (option.value)}

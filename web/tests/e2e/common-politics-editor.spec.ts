@@ -738,13 +738,86 @@ test('candidate picker searches and creates atomically with cancellation and foc
   expect(popupBox.x + popupBox.width).toBeLessThanOrEqual(375);
 });
 
+test('pools require at least two members when created and edited', async ({ page }) => {
+  await page.goto(`${base}/politics/editor`); await ready(page);
+  await open(page, /^Impostazioni avanzate dello scenario$/);
+  await open(page, /^Raggruppamento dei componenti/);
+
+  const initialDraft = await draft(page);
+  const name = 'Raggruppamento di prova';
+  const components = ['fdi', 'fi-pdl', 'lega'].map(id => authored.subjects.components.find(c => c.id === id)!);
+  const trigger = page.getByRole('button', { name: 'Crea raggruppamento', exact: true });
+  const dialog = page.getByRole('dialog', { name: 'Crea raggruppamento' });
+  const confirm = dialog.getByRole('button', { name: 'Crea raggruppamento', exact: true });
+  const nameInput = dialog.getByLabel('Nome raggruppamento');
+  const picker = dialog.getByRole('combobox', { name: 'Aggiungi componente al raggruppamento' });
+  const add = dialog.getByRole('button', { name: 'Aggiungi componente al raggruppamento', exact: true });
+  const remove = (member: string) => dialog.getByRole('button', { name: `Rimuovi ${member} dal raggruppamento`, exact: true });
+  async function addMember(member: string) {
+    await picker.fill(member);
+    await dialog.getByRole('option', { name: member, exact: true }).click();
+    await add.click();
+  }
+
+  await trigger.click();
+  await nameInput.fill(name);
+  await expect(confirm).toBeDisabled();
+  await addMember(components[0].name);
+  await expect(confirm).toBeDisabled();
+  await dialog.getByRole('button', { name: 'Annulla', exact: true }).click();
+  await expect(dialog).toBeHidden();
+  expect(await draft(page)).toEqual(initialDraft);
+
+  await trigger.click();
+  await expect(nameInput).toHaveValue('');
+  await expect(remove(components[0].name)).toHaveCount(0);
+  await addMember(components[0].name);
+  await addMember(components[1].name);
+  await expect(confirm).toBeDisabled();
+  await nameInput.fill(name);
+  await expect(confirm).toBeEnabled();
+  await remove(components[0].name).click();
+  await expect(confirm).toBeDisabled();
+  await addMember(components[0].name);
+  await addMember(components[2].name);
+  expect(await draft(page)).toEqual(initialDraft);
+  await confirm.click();
+
+  await expect(dialog).toBeHidden();
+  const poolSummary = page.locator('summary').filter({ hasText: `${name} ·` });
+  const pool = poolSummary.locator('..');
+  await expect(pool).toHaveAttribute('open', '');
+  await expect(poolSummary).toHaveText(`${name} · 3 componenti`);
+  const saved = await draft(page);
+  const id = saved.subjects.components.find((c: { name: string }) => c.name === name).id;
+  expect(saved.history.pooling).toEqual([
+    ...authored.history.pooling, { id, members: [components[1].id, components[0].id, components[2].id] }
+  ]);
+
+  await pool.getByRole('button', { name: `Rimuovi ${components[2].name} dal raggruppamento`, exact: true }).click();
+  await expect(poolSummary).toHaveText(`${name} · 2 componenti`);
+  for (const component of components.slice(0, 2)) {
+    await expect(pool.getByRole('button', { name: `Rimuovi ${component.name} dal raggruppamento`, exact: true })).toBeDisabled();
+  }
+  expect((await draft(page)).history.pooling).toEqual([
+    ...authored.history.pooling, { id, members: [components[1].id, components[0].id] }
+  ]);
+  await pool.getByRole('button', { name: 'Rimuovi raggruppamento', exact: true }).click();
+  await expect(poolSummary).toHaveCount(0);
+  expect((await draft(page)).history.pooling).toEqual(authored.history.pooling);
+});
+
 test('advanced controls edit source membership and model-specific fallback without losing inactive values', async ({ page }) => {
   await page.goto(`${base}/politics/editor`); await ready(page);
   await open(page, /^Impostazioni avanzate dello scenario$/);
   await open(page, /^Raggruppamento dei componenti/);
-  const pool = page.locator('details').filter({ has: page.locator(':scope > summary').filter({ hasText: /historical-rest/ }) }).last();
-  await pool.locator(':scope > summary').click();
-  await expect(pool.getByText(/^Base risultante:/)).toBeVisible();
+  const poolSummary = page.locator('summary').filter({ hasText: /^historical-rest ·/ });
+  await poolSummary.click();
+  const firstPoolMember = authored.history.pooling.find(p => p.id === 'historical-rest')!.members[0];
+  const firstPoolMemberName = authored.subjects.components.find(c => c.id === firstPoolMember)!.name;
+  await expect(poolSummary.locator('..').getByRole('button', {
+    name: `Rimuovi ${firstPoolMemberName} dal raggruppamento`, exact: true
+  })).toBeVisible();
   await open(page, /^Ipotesi senza storico/);
   await page.getByRole('combobox', { name: 'Componente', exact: true }).selectOption('new:fdi');
   await page.getByLabel('SD profilo (log-rapporto)', { exact: true }).fill('0.7'); await page.getByLabel('SD profilo (log-rapporto)', { exact: true }).blur();

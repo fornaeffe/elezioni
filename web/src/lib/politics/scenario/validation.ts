@@ -1,5 +1,5 @@
 import { pollChoiceId } from '../reform-2026/vote-share/correspondences';
-import { POLITICS_SCENARIO_VERSION, scenarioShape, chambers, laws, REFORM, ROSATELLUM, type Asset, type LawId,
+import { MIN_POOL_MEMBERS, POLITICS_SCENARIO_VERSION, scenarioShape, chambers, laws, REFORM, ROSATELLUM, type Asset, type LawId,
   type Location, type Placement, type PoliticsScenario } from './schema';
 import { requireGenerationModel } from '../reform-2026/vote-share/model-registry';
 import { activeGenerator, requirePair, scrutinies } from './registry';
@@ -215,7 +215,9 @@ export function validateScenario(value: unknown, context?: DomainContext): reado
   }
   unique(s.history.pooling, p => p.id, '$.history.pooling');
   unique(s.history.pooling.flatMap(p => p.members), id => id, '$.history.pooling.members');
-  for (const p of s.history.pooling) {
+  for (const [index, p] of s.history.pooling.entries()) {
+    if (p.members.length < MIN_POOL_MEMBERS)
+      error('INVALID_POOL_SIZE', `$.history.pooling[${index}].members`, `Pool ${p.id} must contain at least ${MIN_POOL_MEMBERS} original components.`);
     if (newIds.has(p.id) || historicalIds.has(p.id)) error('DUPLICATE_ID', '$.history.pooling', 'Pooling output must be a separate identity');
     for (const id of p.members) has(historicalIds.has(id), '$.history.pooling', 'Pool only whole original historical components');
   }

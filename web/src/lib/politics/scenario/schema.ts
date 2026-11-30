@@ -13,6 +13,7 @@ export type LawId = Infer<typeof lawShape>;
 export type GeneratorId = Infer<typeof generatorShape>;
 export const chambers: readonly Chamber[] = ['camera', 'senato'];
 export const laws: readonly LawId[] = [ROSATELLUM, REFORM];
+export const MIN_POOL_MEMBERS = 2;
 export const nonnegative = scalar<number>(v => typeof v === 'number' && Number.isFinite(v) && v >= 0, 'a finite nonnegative number');
 const finite = scalar<number>(v => typeof v === 'number' && Number.isFinite(v), 'a finite number');
 const color = scalar<string>(v => typeof v === 'string' && /^#[a-f\d]{6}$/i.test(v), 'a six-digit hex color');

@@ -311,9 +311,19 @@ describe('reference conventions and retained model meaning', () => {
 });
 
 describe('retained advanced declarations', () => {
+  it.each([
+    { members: [] },
+    { members: ['cc'] }
+  ])('rejects imported pools with members $members', ({ members }) => {
+    const { scenario, context } = fixture(), s = mutable(scenario);
+    s.history.pooling = [{ id: 'pool', members }];
+    expect(() => parseScenarioJson(JSON.stringify(s), context))
+      .toThrow('INVALID_POOL_SIZE $.history.pooling[0].members: Pool pool must contain at least 2 original components.');
+  });
+
   it('roundtrips source/poll metadata, pooling, M01 compositions/partial observations and component presentation', () => {
     const { scenario, context } = fixture(), s = mutable(scenario);
-    s.history.pooling = [{ id: 'pool', members: ['cc'] }];
+    s.history.pooling = [{ id: 'pool', members: ['cb', 'cc'] }];
     s.subjects.components = [...s.subjects.components,{ id: 'pool', name: 'Componente raggruppato', support: 'fitted' }];
     s.history.polls.added = [{ id: 'poll', surveyId: 'survey', context: 'camera', date: '2026-01-01',
       fieldworkStart: '2025-12-29', fieldworkEnd: '2025-12-31', availableDate: '2026-01-02', citation: 'Test citation',
