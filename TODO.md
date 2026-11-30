@@ -12,13 +12,6 @@ meantime, the linked file has been edited and the link has not been updated.
 - [ ] **UI polishing**
   - [ ] Rethink membership editor, component pooling editor and component reference
     editor:
-    - [x] Change historical sources membership editor into a collapsible tree
-      view with levels:
-        - source (in chronological order, with a visually clear distinction 
-          between elections and polls)
-        - option
-    - [ ] Change ["Rimuovi membro" button](web\src\lib\politics\editor\HistoricalSourceMembershipsEditor.svelte)
-      into a compact icon button, moving the current text to `title` attribute.
     - [ ] Rethink the presentation of 
       ["Provenienza"](web\src\lib\politics\editor\HistoricalSourceMembershipsEditor.svelte),
       making it more understandable.

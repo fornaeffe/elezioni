@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Trash2 } from '@lucide/svelte';
   import type { PoliticsScenario } from '../scenario/schema';
   import { capabilities } from '../scenario/registry';
   import type { EditorAssets } from './assets';
@@ -64,7 +65,7 @@
             {@const members = declaration(row)?.members ?? row.members}
             {#each members as id (id)}
               {@const name = assets.components.find(component => component.id === id)?.name ?? id}
-              <p>{name}<button onclick={() => sourceMembers(row, members.filter(member => member !== id))}>Rimuovi membro {name}</button></p>
+              <div class="component-row"><span>{name}</span><button class="remove-component" type="button" data-variant="danger" aria-label={`Rimuovi membro ${name}`} title={`Rimuovi membro ${name}`} onclick={() => sourceMembers(row, members.filter(member => member !== id))}><Trash2 size={16} aria-hidden="true" /></button></div>
             {/each}
             <label data-field>Aggiungi membro storico<select value="" onchange={event => { if (event.currentTarget.value) sourceMembers(row, [...members, event.currentTarget.value]); }}>
               <option value="">Scegli componente</option>
@@ -99,6 +100,8 @@
 <style>
   .source-election { border-inline-start: 0.25rem solid var(--color-accent); padding-inline-start: var(--space-2); }
   .source-poll { border-inline-start: 0.25rem dashed var(--color-info-border); padding-inline-start: var(--space-2); }
+  .component-row { display: flex; align-items: center; gap: var(--space-2); }
+  .remove-component { inline-size: 1.75rem; block-size: 1.75rem; justify-content: center; padding: 0; }
   input[type=number] { inline-size: 8rem; }
   @media (width <= 650px) { input[type=number] { inline-size: 100%; } }
 </style>
