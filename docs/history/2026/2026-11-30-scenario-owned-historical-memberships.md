@@ -23,7 +23,7 @@ Production preparation and data checks passed. M02 national, municipal profile
 and paired input keys match the previous release. Focused Node tests and a
 Chromium editor test passed, including direct edits to election and poll
 memberships. Type checks passed. The local generated v1 assets were moved
-outside the served tree. Full release acceptance remains in [TODO](../../../TODO.md).
+outside the served tree.
 
 The first release run passed data and type checks, then stopped on the CP-01
 M01 replay. Side-by-side replay of the seven cases confirmed identical votes,
@@ -32,8 +32,7 @@ same restricted-case error. The v2 snapshot key changed the provenance in the
 ballot and preference records. The focused test now compares the full records
 against the [versioned M01 fixture](../../../web/tests/fixtures/common-politics-baseline-m01-v2.json).
 The original CP-01 fixture remains the record of the original inputs and outputs.
-The focused replay and preparation type checks passed. Full release acceptance
-is pending.
+The focused replay and preparation type checks passed.
 
 The next release run passed all 1,390 unit tests and the static build, then
 reported a Firefox page error after restoring the scenario from an imported
@@ -43,3 +42,17 @@ scenario directly on each remount. The existing editor reset still runs when
 restoring a session. Svelte checks passed, and the production Firefox
 Rosatellum/M02 archive workflow passed at `/elezioni` with three draws and
 zero page errors.
+
+## Release acceptance
+
+On 2026-11-30, `npm run acceptance:reform` passed on Windows with Node 24.20.0
+under policy `focused-browser-v3`. The release report records successful
+production data checks, preparation and application type checks, and static
+builds at `/elezioni` and `/`. All 1,390 unit tests and 93 browser checks
+passed. The browser checks comprised 89 general cases, two production archive
+workflows, one editor cancellation case and one root routing and worker smoke
+test. The reports record zero skips and all browser checks passed on their
+first attempt.
+
+Evidence is in `data/derived/acceptance-release/report.json` and its linked
+unit and browser reports.

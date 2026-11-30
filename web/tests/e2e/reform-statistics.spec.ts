@@ -360,6 +360,7 @@ test('reform chart families render all available points lazily and keep sparse r
   await expect(dialog).toBeHidden();
   await expect(enlarge).toBeFocused();
   await enlarge.click();
+  await expect(dialog).toBeVisible();
   await page.mouse.click(2, 2);
   await expect(dialog).toBeHidden();
   await expect(enlarge).toBeFocused();

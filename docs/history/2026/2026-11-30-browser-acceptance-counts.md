@@ -16,5 +16,5 @@ first-attempt pass checks remain in force. The
 
 The updated validator accepted the saved results for all 89 general cases and
 both representative archive workflows. Focused acceptance tests and
-`npm run check:data` passed. The full release run still needs to complete the
-remaining browser stages.
+`npm run check:data` passed. The revised counts were verified in the
+[passing full release run](2026-11-30-scenario-owned-historical-memberships.md#release-acceptance).

@@ -9,8 +9,6 @@ meantime, the linked file has been edited and the link has not been updated.
 
 ## Future work
 
-- [ ] Run release acceptance for the v2 politics scenario and historical catalogue
-  (`npm run acceptance:reform` from `web/`).
 - [ ] **UI polishing**
   - [ ] Rethink membership editor, component pooling editor and component reference
     editor:
