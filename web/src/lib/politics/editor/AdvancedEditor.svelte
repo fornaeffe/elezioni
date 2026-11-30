@@ -2,6 +2,7 @@
   import { Plus, Trash2 } from '@lucide/svelte';
   import { historicalComponents } from '../scenario/effective';
   import FieldWithHelp from '$lib/ui/FieldWithHelp.svelte';
+  import Dialog from '$lib/ui/Dialog.svelte';
   import SearchCombobox from '$lib/ui/SearchCombobox.svelte';
   import type { PoliticsScenario } from '../scenario/schema';
   import { capabilities } from '../scenario/registry';
@@ -24,8 +25,10 @@
   ] as const;
   let { scenario, assets, edit }: { scenario: PoliticsScenario; assets: EditorAssets; edit: ApplyEdit } = $props();
   const fallbackId = $props.id();
+  const poolFormId = `${fallbackId}-pool-form`;
   let historical = $derived(historicalComponents(scenario));
   let poolName = $state(''), poolMembers = $state<string[]>([]), query = $state('');
+  let createPoolDialog = $state<HTMLDialogElement>();
   let poolAdditions = $state<Record<string, string>>({});
   let componentId = $state('');
   let components = $derived(capabilities(scenario).generator.id === 'M02' ? scenario.newComponents : [...new Map([
@@ -36,13 +39,21 @@
   function fallback(key: 'geographicLogProfile' | 'profileSd' | 'localInnovationSd' | 'nationalInnovationSd' | 'provenance', value: string) {
     edit(s => editScenario(s, n => { const row = n.newComponents.find(c => c.id === componentId)!; if (key === 'provenance') row.fallback.M02[key] = value; else row.fallback.M02[key] = Number(value); }));
   }
+  function openPoolForm() {
+    poolName = ''; poolMembers = []; query = '';
+    createPoolDialog?.showModal();
+  }
+  function finishPoolForm() {
+    poolName = ''; poolMembers = []; query = '';
+  }
   function pool() {
-    edit(s => editScenario(s, n => {
+    if (!poolName.trim() || poolMembers.length < 2) return;
+    const applied = edit(s => editScenario(s, n => {
       const id = `pool-${crypto.randomUUID()}`;
       n.history.pooling.push({ id, members: [...poolMembers] });
       n.subjects.components.push({ id, name: poolName, support: 'fitted' });
     }, assets.context));
-    poolName = ''; poolMembers = [];
+    if (applied) createPoolDialog?.close();
   }
   function removePool(id: string) {
     edit(s => {
@@ -74,6 +85,7 @@
 {#if capabilities(scenario).generator.pooling}
   <LazySection title={`Raggruppamento dei componenti · ${scenario.history.pooling.length} dichiarazioni`}>
     <p>Seleziona componenti originali interi. Il raggruppamento definisce la base identificabile; non divide né inventa conteggi. Le frazioni M01 e le appartenenze future restano distinte.</p>
+    <button type="button" onclick={openPoolForm}>Crea raggruppamento</button>
     {#each scenario.history.pooling as group (group.id)}
       <LazySection title={`${scenario.subjects.components.find(c => c.id === group.id)?.name ?? group.id} · ${group.members.length} componenti`}>
         <ul class="pool-members">
@@ -94,17 +106,24 @@
         <button type="button" data-variant="danger" onclick={() => removePool(group.id)}><Trash2 size={16} aria-hidden="true" /> Rimuovi raggruppamento</button>
       </LazySection>
     {/each}
-    <label data-field>Nome raggruppamento<input bind:value={poolName} /></label>
-    <label data-field>Cerca componente originale<input type="search" bind:value={query} /></label>
-    <div class="bounded-list">
-      {#each historical.filter(c => c.name.toLocaleLowerCase('it').includes(query.toLocaleLowerCase('it'))) as c (c.id)}
-        {@const used = scenario.history.pooling.some(p => p.members.includes(c.id))}
-        <label data-field><input type="checkbox" disabled={used} checked={poolMembers.includes(c.id)} onchange={e => poolMembers = e.currentTarget.checked ? [...poolMembers, c.id] : poolMembers.filter(id => id !== c.id)} />{c.name}{used ? ' · già raggruppato' : ''}</label>
-      {/each}
-    </div>
-    <p>Nuova base: {poolMembers.join(', ') || 'Nessun componente selezionato'}</p>
-    <button disabled={!poolName.trim() || poolMembers.length < 2} onclick={pool}>Crea raggruppamento</button>
   </LazySection>
+  <Dialog bind:element={createPoolDialog} title="Crea raggruppamento" onclose={finishPoolForm} --dialog-width="36rem">
+    <form id={poolFormId} onsubmit={e => { e.preventDefault(); pool(); }}>
+      <label data-field>Nome raggruppamento<input bind:value={poolName} /></label>
+      <label data-field>Cerca componente originale<input type="search" bind:value={query} /></label>
+      <div class="bounded-list">
+        {#each historical.filter(c => c.name.toLocaleLowerCase('it').includes(query.toLocaleLowerCase('it'))) as c (c.id)}
+          {@const used = scenario.history.pooling.some(p => p.members.includes(c.id))}
+          <label data-field><input type="checkbox" disabled={used} checked={poolMembers.includes(c.id)} onchange={e => poolMembers = e.currentTarget.checked ? [...poolMembers, c.id] : poolMembers.filter(id => id !== c.id)} />{c.name}{used ? ' · già raggruppato' : ''}</label>
+        {:else}<p>Nessun componente corrisponde alla ricerca.</p>{/each}
+      </div>
+      <p>Nuova base: {poolMembers.join(', ') || 'Nessun componente selezionato'}</p>
+    </form>
+    {#snippet actions()}
+      <button type="button" onclick={() => createPoolDialog?.close()}>Annulla</button>
+      <button type="submit" form={poolFormId} disabled={!poolName.trim() || poolMembers.length < 2}>Crea raggruppamento</button>
+    {/snippet}
+  </Dialog>
 {/if}
 <LazySection title="Ipotesi senza storico e riferimenti dei componenti">
   <label data-field>Componente<select value={selectedComponent?.id ?? ''} onchange={e => componentId = e.currentTarget.value}><option value="">Scegli componente</option>{#each components as c (c.id)}<option value={c.id}>{c.name}</option>{/each}</select></label>
