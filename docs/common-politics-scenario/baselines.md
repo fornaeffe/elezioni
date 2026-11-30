@@ -7,24 +7,29 @@ The added collectors and this guide are test/documentation tools only.
 
 ## Retained generation and candidature
 
-`web/tests/fixtures/common-politics-baseline.json` records the current outputs of
-`web/scripts/acceptance/common-politics-baseline.ts`. The input recipe is the
-tracked `originalFitFixture` and its transitive reduced fixtures, with fixed
+`web/tests/fixtures/common-politics-baseline.json` preserves the original
+CP-01 M01 and M02 2.0.0 evidence. The live M01 test uses
+`web/tests/fixtures/common-politics-baseline-m01-v2.json`, which records the
+same seven M01 cases using scenario-owned memberships and v2 historical
+observations. The snapshot key changed with the new inputs. In all 21 successful
+draws, that key was the only change in the raw ballot and candidature records,
+where it appears in generated ballot and preference provenance. The restricted
+case still reports the same filing-capacity error.
+
+The collector uses `originalFitFixture` and its reduced fixtures with fixed
 dates, seeds, source observations, conditional electorates, fits and legal
-geography. The collector sets each exact model to 2.0.0 and the registered M02
-forecast method to `bounded-mass-pair-field-v2`. Its input digests cover the
-scenario, numerical assets, source envelope and legal context (plus compiled M01
-inputs for successful cases). No downloaded production bundle is required.
+geography. Input digests cover the scenario, numerical assets, source envelope
+and legal context, plus the compiled M01 inputs for successful cases.
 
 ```powershell
 npm test -- --maxWorkers=2 scripts/acceptance/common-politics-baseline.test.ts
 npx tsx --tsconfig tsconfig.node.json scripts/acceptance/common-politics-baseline.ts
 ```
 
-The second command prints a fresh report to stdout; it never updates the stored
-baseline. Compare it with the tracked JSON. For an original replay after code
-changes, use an isolated checkout at the source revision and copy in the CP-01
-collector from this change. Do not modify the active checkout's legal fixtures.
+The second command prints a fresh report to stdout. Compare its M01 records
+with the v2 fixture. For an original replay, use revision
+`77e27f4c7bdade61b1dd513d9a2d1068269d39a4` and its collector. The original
+source revision above identifies the pre-merger comparison design.
 
 | Case, for both M01 and M02 | Comparison input and recorded result |
 | --- | --- |
