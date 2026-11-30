@@ -1,7 +1,8 @@
 <script lang="ts">
-  import { Trash2 } from '@lucide/svelte';
+  import { Plus, Trash2 } from '@lucide/svelte';
   import { historicalComponents } from '../scenario/effective';
   import FieldWithHelp from '$lib/ui/FieldWithHelp.svelte';
+  import SearchCombobox from '$lib/ui/SearchCombobox.svelte';
   import type { PoliticsScenario } from '../scenario/schema';
   import { capabilities } from '../scenario/registry';
   import type { EditorAssets } from './assets';
@@ -25,6 +26,7 @@
   const fallbackId = $props.id();
   let historical = $derived(historicalComponents(scenario));
   let poolName = $state(''), poolMembers = $state<string[]>([]), query = $state('');
+  let poolAdditions = $state<Record<string, string>>({});
   let componentId = $state('');
   let components = $derived(capabilities(scenario).generator.id === 'M02' ? scenario.newComponents : [...new Map([
     ...scenario.subjects.components, ...scenario.history.pooling.map(p => ({ id: p.id, name: p.id })), ...scenario.newComponents
@@ -56,6 +58,16 @@
       group.members = group.members.filter(id => id !== memberId);
     }, assets.context));
   }
+  function addPoolMember(poolId: string) {
+    const memberId = poolAdditions[poolId];
+    if (!memberId || scenario.history.pooling.some(group => group.members.includes(memberId))) return;
+    if (edit(s => editScenario(s, n => {
+      const group = n.history.pooling.find(p => p.id === poolId)!;
+      if (!group.members.includes(memberId)) group.members.push(memberId);
+    }, assets.context))) {
+      poolAdditions[poolId] = '';
+    }
+  }
 </script>
 <LazySection title="Componenti delle liste future"><FutureListsMembershipsEditor {scenario} {assets} {edit} /></LazySection>
 <LazySection title="Componenti delle fonti storiche"><HistoricalSourceMembershipsEditor {scenario} {assets} {edit} /></LazySection>
@@ -72,6 +84,12 @@
               <button class="remove-component" type="button" data-variant="danger" aria-label={`Rimuovi ${name} dal raggruppamento`} title={group.members.length > 2 ? `Rimuovi ${name} dal raggruppamento` : 'Un raggruppamento deve mantenere almeno due componenti'} disabled={group.members.length <= 2} onclick={() => removePoolMember(group.id, id)}><Trash2 size={16} aria-hidden="true" /></button>
             </li>
           {/each}
+          <div class="pool-add-row">
+            <SearchCombobox label="Aggiungi componente al raggruppamento" value={poolAdditions[group.id] ?? ''}
+              options={historical.filter(c => !scenario.history.pooling.some(p => p.members.includes(c.id))).map(c => ({ value: c.id, label: c.name }))}
+              onValueChange={value => poolAdditions[group.id] = value} />
+            <button type="button" aria-label="Aggiungi componente al raggruppamento" title="Aggiungi componente al raggruppamento" disabled={!poolAdditions[group.id]} onclick={() => addPoolMember(group.id)}><Plus size={16} aria-hidden="true" /></button>
+          </div>
         </ul>
         <button onclick={() => removePool(group.id)}>Rimuovi raggruppamento</button>
       </LazySection>
@@ -110,6 +128,8 @@
   .pool-members { display: grid; gap: var(--space-1); max-inline-size: 38rem; margin: 0 0 var(--space-2); padding: 0; list-style: none; }
   .pool-member-row { display: grid; grid-template-columns: minmax(0, 1fr) 1.75rem; align-items: center; gap: var(--space-2); padding-inline: var(--space-2); border-radius: var(--radius-control); transition: background-color 120ms ease; }
   .pool-member-row:hover, .pool-member-row:focus-within { background: var(--color-background-hover); }
+  .pool-add-row { display: flex; align-items: end; gap: var(--space-1); margin-block-end: var(--space-2); }
+  .pool-add-row :global([data-field]) { flex: 1; min-inline-size: 0; }
   .remove-component { inline-size: 1.75rem; block-size: 1.75rem; flex: 0 0 auto; justify-content: center; padding: 0; }
   .bounded-list { max-block-size: 18rem; overflow: auto; }
   .bounded-list label { display: flex; }
