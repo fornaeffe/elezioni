@@ -13,9 +13,9 @@ when authorized, but must not start long campaigns themselves.
 
 | Command from `web/` | Intended use | Required browser membership |
 | --- | --- | --- |
-| `npm run acceptance:dev` | Routine work and automatic push checks | 66 general fixture/UI checks + 1 controlled editor cancellation check at `/elezioni` |
-| `npm run acceptance:reform` | Release application acceptance | 70 general checks + 1 editor cancellation + 2 production archive workflows at `/elezioni`; 1 root routing/worker smoke = 74 |
-| `npm run acceptance:extended` | Optional manual broader diagnosis | 70 general + 1 editor + all 8 production archive combinations at each base = 158 |
+| `npm run acceptance:dev` | Routine work and automatic push checks | 85 general fixture/UI checks + 1 controlled editor cancellation check at `/elezioni` = 86 |
+| `npm run acceptance:reform` | Release application acceptance | 89 general checks + 1 editor cancellation + 2 production archive workflows at `/elezioni`, plus 1 root routing/worker smoke = 93 |
+| `npm run acceptance:extended` | Optional manual broader diagnosis | 89 general + 1 editor + all 8 production archive combinations at each base = 196 |
 
 These are selected-case contracts, not newly measured outcomes. Every profile
 requires production bundles, `data:check`, both type checks and all unit tests.
@@ -63,8 +63,8 @@ important evidence before reusing an output directory. Keep builds and browser
 commands sequential. Development leaves a project-base build; release/extended
 build root last. Run an ordinary `npm run build` for the usual local root build.
 
-`npm run test:e2e` selects the development general suite only;
-`npm run test:e2e:all` selects all 70 general cases. Dedicated editor, root and
+`npm run test:e2e` selects the 85 development general cases.
+`npm run test:e2e:all` selects all 89 general cases. Dedicated editor, root and
 production workflows have their own configurations and are included by the
 profile runner. `ACCEPTANCE_FULL_MATRIX=1` enables all eight combinations for a
 standalone unified-suite invocation; the profile runner sets it explicitly.

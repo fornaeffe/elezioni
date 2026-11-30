@@ -34,3 +34,12 @@ against the [versioned M01 fixture](../../../web/tests/fixtures/common-politics-
 The original CP-01 fixture remains the record of the original inputs and outputs.
 The focused replay and preparation type checks passed. Full release acceptance
 is pending.
+
+The next release run passed all 1,390 unit tests and the static build, then
+reported a Firefox page error after restoring the scenario from an imported
+session. [The workspace](../../../web/src/lib/politics/CommonPoliticsWorkspace.svelte)
+now mounts the editor once the controller is ready and reads its current
+scenario directly on each remount. The existing editor reset still runs when
+restoring a session. Svelte checks passed, and the production Firefox
+Rosatellum/M02 archive workflow passed at `/elezioni` with three draws and
+zero page errors.

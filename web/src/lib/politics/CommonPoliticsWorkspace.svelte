@@ -50,7 +50,10 @@
     viewed: controller.viewed, busy: controller.busy, preparing: controller.preparing, status: controller.status,
     error: controller.error, storageError: controller.storageError, stale: controller.stale, recommendation: controller.recommend1000,
     preparation: controller.preparation } : null; });
-  const editorScenario = $derived(view?.scenario);
+  function editorScenario() {
+    render;
+    return controller.scenario;
+  }
   const execution = $derived(view ? { busy: view.busy,
     workerInfo: view.preparation ? { requested: view.scenario.execution.workers.kind === 'auto' ? 'automatici' : String(view.scenario.execution.workers.count),
       recommended: view.preparation.capacity.recommended, maximum: view.preparation.capacity.maximum,
@@ -149,8 +152,8 @@
   });
 </script>
 <svelte:head><title>Elezioni politiche</title></svelte:head>
-{#if editorScenario}
-  {#key editorEpoch}<CommonPoliticsEditor scenario={editorScenario} onchange={s => { controller.change(s); }} {execution} {stageExternalFile} />{/key}
+{#if ready}
+  {#key editorEpoch}<CommonPoliticsEditor scenario={editorScenario()} onchange={s => { controller.change(s); }} {execution} {stageExternalFile} />{/key}
 {/if}
 {#if view}
   <section class="sessions" aria-label="Sessioni dei risultati">

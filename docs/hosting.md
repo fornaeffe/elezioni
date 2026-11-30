@@ -38,7 +38,7 @@ not the aggregate size of concurrent artifacts.
 
 [hosting.yml](../.github/workflows/hosting.yml) has separate push and manual paths.
 Pushes to `migrazione` and `main` run **development** acceptance: prepare required
-assets, both type checks, all units, 66 general fixture/UI cases and one editor
+assets, both type checks, all units, 85 general fixture/UI cases and one editor
 cancellation case, using Chromium. Reports are in
 `data/derived/development-acceptance/`, uploaded as `development-evidence-<sha>`
 for one day. Pushes never deploy or start the release cold/warm campaign.
@@ -54,8 +54,8 @@ selected cases, limits and local commands. Each fresh release Linux runner:
 2. Runs `npm run hosting:reassess -- cold`: acquires pinned originals and prepares
    all production data without pre-existing generated/model caches. Release
    application acceptance requires data validation, both type checks, all units,
-   two representative real archive workflows, 70 general cases and one editor
-   cancellation at `/elezioni`, plus a root routing/worker smoke (74 browser
+   two representative real archive workflows, 89 general cases and one editor
+   cancellation at `/elezioni`, plus a root routing/worker smoke (93 browser
    checks). Firefox/M02 runs early. There is no duplicate preflight or full root
    matrix unless the extended profile was explicitly selected.
 3. Builds `/elezioni` again and stages only the production dependency graph:
