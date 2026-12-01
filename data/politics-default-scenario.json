@@ -8899,7 +8899,7 @@
       },
       {
         "id": "art1",
-        "name": "Partito Democratico",
+        "name": "Articolo 1",
         "support": "fitted"
       },
       {
@@ -9224,7 +9224,7 @@
       },
       {
         "id": "azione",
-        "name": "Azione – Partito Liberaldemocratico – Spazio Pubblico",
+        "name": "Azione",
         "support": "fitted"
       },
       {
@@ -9234,7 +9234,7 @@
       },
       {
         "id": "centro-democratico",
-        "name": "+ Europa - Più Uno - Centro Democratico",
+        "name": "Centro Democratico",
         "support": "fitted"
       },
       {
@@ -9304,7 +9304,7 @@
       },
       {
         "id": "italia-viva",
-        "name": "Italia Viva - Casa Riformista",
+        "name": "Italia Viva",
         "support": "fitted"
       },
       {
@@ -9334,12 +9334,12 @@
       },
       {
         "id": "noi-residual",
-        "name": "Noi Moderati",
+        "name": "Noi Moderati - residuo",
         "support": "fitted"
       },
       {
         "id": "pap-residual",
-        "name": "Potere al Popolo - Rifondazione Comunista",
+        "name": "Potere al Popolo - residuo",
         "support": "fitted"
       },
       {
@@ -9379,7 +9379,7 @@
       },
       {
         "id": "piu-europa",
-        "name": "+ Europa - Più Uno - Centro Democratico",
+        "name": "+ Europa",
         "support": "fitted"
       },
       {
@@ -9394,32 +9394,32 @@
       },
       {
         "id": "poll-only-italia-domani",
-        "name": "poll-only-italia-domani",
+        "name": "Italia domani",
         "support": "fitted"
       },
       {
         "id": "poll-only-libdem",
-        "name": "Azione – Partito Liberaldemocratico – Spazio Pubblico",
+        "name": "Partito Liberaldemocratico",
         "support": "fitted"
       },
       {
         "id": "poll-only-ora",
-        "name": "poll-only-ora",
+        "name": "Ora!",
         "support": "fitted"
       },
       {
         "id": "poll-only-piu-uno",
-        "name": "+ Europa - Più Uno - Centro Democratico",
+        "name": "Più Uno",
         "support": "fitted"
       },
       {
         "id": "poll-only-progetto-civico",
-        "name": "Progetto Civico Italia - Avanti PSI",
+        "name": "Progetto Civico Italia",
         "support": "fitted"
       },
       {
         "id": "poll-only-schierarsi",
-        "name": "poll-only-schierarsi",
+        "name": "Schierarsi",
         "support": "fitted"
       },
       {
@@ -9439,7 +9439,7 @@
       },
       {
         "id": "prc",
-        "name": "Potere al Popolo - Rifondazione Comunista",
+        "name": "Rifondazione Comunista",
         "support": "fitted"
       },
       {
@@ -9449,27 +9449,27 @@
       },
       {
         "id": "psi-civici",
-        "name": "Progetto Civico Italia - Avanti PSI",
+        "name": "Avanti PSI",
         "support": "fitted"
       },
       {
         "id": "ptd-residual",
-        "name": "ptd-residual",
+        "name": "Pace Terra Dignità - residuo",
         "support": "fitted"
       },
       {
         "id": "scelta-civica",
-        "name": "Noi Moderati",
+        "name": "Scelta civica",
         "support": "fitted"
       },
       {
         "id": "scr",
-        "name": "scr",
+        "name": "Sinistra Classe Rivoluzione",
         "support": "fitted"
       },
       {
         "id": "sel-si",
-        "name": "Alleanza Verdi Sinistra",
+        "name": "Sinistra italiana",
         "support": "fitted"
       },
       {
