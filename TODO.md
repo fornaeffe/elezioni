@@ -10,8 +10,6 @@ meantime, the linked file has been edited and the link has not been updated.
 ## Future work
 
 - [ ] **UI polishing**
-  - [ ] Rename different components with same name
-  - [ ] Review historical memberships
   - [ ] In "Ipotesi senza storico e riferimenti dei componenti" do not show
     controls for settings that are ignored, i.e. if a list has historical members,
     do not show controls for that list's new component without history. If 

@@ -59,9 +59,13 @@ matching and draft isolation. Browser editor/session integration remains CP-06/0
 - `history` retains selected/paired sources, all user poll metadata, exclusions
   with reasons, one membership row per named source/question/choice, and
   pools of at least two whole original components. The membership row also
-  stores M01 allocation fractions. The models use the row's members and allow
-  explicit M01 allocation alternatives for grouped special ballots. Poll
-  “Other” uses the offered complement.
+  stores M01 allocation fractions. Joint options, including special ballots,
+  have one observed count and can have several members. A component can
+  appear in distinct options if those options are never offered together.
+  Election choice sets come from the pinned observation catalogue. A poll
+  question has a single offered set, with “Other” as its complement.
+  Older explicit M01 allocations to identities outside the historical group
+  remain supported for special ballots.
   M01 selects its automatic historical baseline and retains partial observations.
   M02 uses its selected electoral history. Preparation checks source feasibility.
 - References use fractions of valid votes; non-valid references use fractions

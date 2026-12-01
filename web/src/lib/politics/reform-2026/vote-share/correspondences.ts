@@ -79,11 +79,9 @@ export function equalComposition(
 
 export type SourceMemberships = Record<string, { members: string[] }>;
 
-export function sourceMembers(table: SourceMemberships, choiceId: string, specialBallot = false): string[] {
+export function sourceMembers(table: SourceMemberships, choiceId: string): string[] {
   const members = Object.hasOwn(table, choiceId) ? table[choiceId].members : undefined;
   if (!members?.length || new Set(members).size !== members.length)
     throw new Error('Missing or invalid scenario membership: ' + choiceId);
-  if (specialBallot && members.length > 1)
-    throw new Error('Unsupported opaque split: ' + choiceId);
   return members;
 }

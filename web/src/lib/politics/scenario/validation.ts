@@ -9,16 +9,28 @@ import type { ValidationIssue } from '../../core/json-shape';
 import { OTHER_LIST_COLOR, OTHER_LIST_ID, OTHER_LIST_NAME } from '../../core/other-list';
 
 export interface DomainIssue { readonly code: string; readonly path: string; readonly message: string }
+type HistoricalQuestion = {
+  readonly id: string;
+  readonly questionId: string;
+  readonly choiceIds: readonly string[];
+  readonly availableDate: string;
+  readonly residualChoiceIds?: readonly string[];
+  readonly specialChoiceIds?: readonly string[];
+  readonly offeredChoiceSets?: readonly (readonly string[])[];
+};
 /** Catalogues contain identities/availability, not copies of historical vote tables. */
 export interface DomainContext {
-  readonly sources: readonly { readonly id: string; readonly questionId: string; readonly choiceIds: readonly string[];
-    readonly availableDate: string; readonly residualChoiceIds?: readonly string[]; readonly specialChoiceIds?: readonly string[] }[];
+  readonly sources: readonly HistoricalQuestion[];
   readonly pollIds: readonly string[];
   readonly referenceGeography: readonly { readonly kind: 'region' | 'province' | 'municipality'; readonly code: string }[];
   readonly locations: readonly Location[];
   readonly geographyRelations: readonly GeographyRelation[];
   readonly availableAssets: readonly Asset[];
 }
+export function historicalChoicesConflict(question: HistoricalQuestion | undefined, first: string, second: string): boolean {
+  return first !== second && (question?.offeredChoiceSets?.some(set => set.includes(first) && set.includes(second)) ?? true);
+}
+
 export function locationKey(l: Location): string {
   return JSON.stringify([l.law, l.geographyVersion, l.chamber, l.level, l.code]);
 }
@@ -189,7 +201,7 @@ export function validateScenario(value: unknown, context?: DomainContext): reado
       has(context.pollIds.includes(id) || s.history.polls.added.some(p => p.id === id), '$.history.polls', `Unknown poll ${id}`);
   }
   unique(s.history.sourceMemberships, r => r.choiceId, '$.history.sourceMemberships');
-  const sourceOwners = new Map<string, string>();
+  const sourceOwners = new Map<string, string[]>();
   for (const r of s.history.sourceMemberships) {
     unique(r.members, id => id, '$.history.sourceMemberships');
     const source = context?.sources.find(x => x.id === r.sourceId && x.questionId === r.questionId);
@@ -199,8 +211,6 @@ export function validateScenario(value: unknown, context?: DomainContext): reado
     if (option?.other || source?.residualChoiceIds?.includes(r.choiceId))
       error('INVALID_OTHER', '$.history.sourceMemberships', 'Other uses the offered complement');
     const special = source?.specialChoiceIds?.includes(r.choiceId);
-    if (special && r.members.length > 1)
-      error('MEMBERSHIP_CONFLICT', '$.history.sourceMemberships', 'A special ballot requires a single grouped identity');
     for (const id of Object.keys(r.m01Fractions ?? {})) {
       has(componentExists(id), '$.history.sourceMemberships', 'Unknown M01 allocation component');
       if ((option || context && !special) && !r.members.includes(id))
@@ -208,9 +218,14 @@ export function validateScenario(value: unknown, context?: DomainContext): reado
     }
     for (const id of r.members) {
       has(componentExists(id), '$.history.sourceMemberships', `Unknown member ${id}`);
+      // Election choice sets are checked when the pinned catalogue is available.
+      if (!context && !added) continue;
       const key = JSON.stringify([r.sourceId, r.questionId, id]);
-      if (sourceOwners.has(key) && sourceOwners.get(key) !== r.choiceId) error('MEMBERSHIP_CONFLICT', '$.history.sourceMemberships', 'Conflicting choices in one source/question');
-      sourceOwners.set(key, r.choiceId);
+      const owners = sourceOwners.get(key) ?? [];
+      if (owners.some(choice => historicalChoicesConflict(source, choice, r.choiceId)))
+        error('MEMBERSHIP_CONFLICT', '$.history.sourceMemberships', `Component ${id} appears in competing options: ${r.sourceId}/${r.questionId}`);
+      owners.push(r.choiceId);
+      sourceOwners.set(key, owners);
     }
   }
   unique(s.history.pooling, p => p.id, '$.history.pooling');

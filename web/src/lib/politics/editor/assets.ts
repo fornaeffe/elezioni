@@ -15,7 +15,7 @@ export interface ReferenceNode { scope: ReferenceScope; name: string; children: 
 export interface FilingNode { location: Location; name: string; children: FilingNode[]; slots: number; role: 'ordinary' | 'special' | 'plurinominal' | 'uninominal' | 'bonus' | null }
 export interface EditorAssets {
   context: CandidateContext;
-  sources: { sourceId: string; questionId: string; choiceId: string; name: string; other: boolean; specialBallot: boolean }[];
+  sources: { sourceId: string; questionId: string; choiceId: string; name: string; other: boolean }[];
   electionDates: Record<string, string>;
   polls: SourcePoll[];
   references: ReferenceNode[];
@@ -98,7 +98,7 @@ export async function loadEditorAssets(s: PoliticsScenario, signal: AbortSignal)
     const poll = historical.payload.polls.find(p => p.id === source.id);
     const option = poll?.normalized.find(o => choiceId === pollChoiceId(poll!.id, o.label));
     return { sourceId: source.id, questionId: source.questionId, choiceId,
-      name: choice?.label ?? option?.label ?? choiceId, other: option?.other ?? false, specialBallot: choice?.specialBallot ?? false };
+      name: choice?.label ?? option?.label ?? choiceId, other: option?.other ?? false };
   }));
   return { context,
     sources, electionDates: Object.fromEntries(historical.payload.events.map(event => [event.id, event.date])),

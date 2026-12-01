@@ -42,7 +42,7 @@ const read = (path: string) => readFile(resolve(directory, path)),
 const authored = await readAuthoredPolitics(resolve('..'));
 if (source.id !== authored.data.historical.version) throw new Error('Country check requires the exact historical pin of the authored scenario.');
 const sourceMemberships = Object.fromEntries(authored.history.sourceMemberships.map(row => [row.choiceId, { members: [...row.members] }]));
-const groups = source.payload.choices.map(c => sourceMembers(sourceMemberships, c.id, c.specialBallot));
+const groups = source.payload.choices.map(c => sourceMembers(sourceMemberships, c.id));
 const original = [...new Set(groups.flat())].sort(),
   parent = new Map(original.map((id) => [id, id]));
 const root = (id: string): string => (parent.get(id) === id ? id : root(parent.get(id)!));

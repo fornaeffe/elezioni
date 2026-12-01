@@ -11,8 +11,11 @@ review. The table in the scenario is maintained by hand.
 1. Prepare the observations and review the new source and catalogue pins.
 2. Locate the options by source ID, question ID and choice ID. Add a scenario
    row for each named option the models will use. Declare any new component
-   identities in `subjects.components`. Check that a component occurs only once
-   per question and that the source can distinguish the fitted or pooled basis.
+    identities in `subjects.components`. Check that a component occurs only once
+    among options offered together and that the source can distinguish the
+    fitted or pooled basis. In a poll this means all options of the question.
+    For elections, the pinned catalogue records the distinct original choice
+    sets checked by the compilers.
 3. Store each option's M01 fractions in that row. Use weight 1 for a singleton.
    Use equal fractions for an otherwise unresolved joint allocation when that
    assumption is appropriate. Keep every original reported count or share and
@@ -33,13 +36,24 @@ identity when the evidence supports continuity. Smaller unresolved partners
 stay within a group. These choices describe political support for modelling
 purposes. They imply no individual voter transfers.
 
-Special candidate or ticket ballots have a single grouped identity for M02.
-The 2022 Senate **Die Freiheitlichen** option keeps the reviewed scenario
-association with `freiheitlichen`, based on the exact reported label. The
-retired catalogue's unused anonymous atom is still declared for the existing
-`historical-rest` pooling list. Pooling merges whole identities for the fitted
-basis, so a lack of separately identifiable support never becomes an invented
-historical split.
+Special candidate or ticket ballots reuse the national list correspondences
+where applicable, with named local participants where documented. M02 keeps
+each original count as a joint observation over its members and applies the
+same observability and pooling rules as for ordinary lists. Identified local
+participants without a separate fitted trajectory are pooled in
+`historical-rest`. The standalone Team K observation keeps its historical
+identity and the explicit M01 link to the future Team K fallback.
+
+### Special ballots
+
+| Scope | Correspondence | Evidence or rationale |
+| --- | --- | --- |
+| 2008–2022, exact national labels | For example M5S → `m5s`, Lega → `lega`, PDL → `fi-pdl`, and SVP–PATT → `svp-patt` | Apply the same alias or election-specific joint membership as on ordinary ballots. The 2008 Azione Sociale candidacy has its own identity. [Camera candidate list](https://leg16.camera.it/application/xmanager/projects/camera/file/elezioni2008/CandidatiValledAosta.pdf) |
+| Valle d’Aosta 2008 and 2013 | Vallée d’Aoste uses UV, Stella Alpina and Fédération Autonomiste. Autonomie Liberté Démocratie uses PD and a grouped local component. | [Consiglio Valle XII](https://www.consiglio.vda.it/storia/le-legislature-dal-dopoguerra-a-oggi/legislatura-12), [Consiglio Valle XIII](https://www.consiglio.vda.it/storia/le-legislature-dal-dopoguerra-a-oggi/legislatura-13), [2013 ALD candidate](https://www.consiglio.vda.it/fr/app/consiglieri/curriculum?id=1078) |
+| Valle d’Aosta 2018 | Tradition et Progrès uses PD, UV, UVP and EPAV. The FI–FdI ticket also includes Movimento Nuova Valle d’Aosta. Pour Tous uses ALPE, Stella Alpina and Pour Notre Vallée. | [Regional ballot](https://www.regione.vda.it/amministrazione/Elezioni/Dati_e_risultati/elezioni/VotiLista_i.aspx?idele=134&ord=1&setcar=n), [Pour Tous candidates' statement](https://aostasera.it/notizie/politica/il-cambiamento-passa-attraverso-due-rappresentanti-indipendenti-e-non-vincolati-a-forze-nazionali/) |
+| Valle d’Aosta 2022 | Valle d’Aosta Aperta uses M5S, SI, Area Democratica–Gauche Autonomiste and ADU. Vallée d’Aoste–Autonomie Progrès Fédéralisme uses PD-IDP, Azione, Italia Viva, UV, Alliance Valdôtaine, VdA Unie and Stella Alpina. | [List filings](https://www.ansa.it/valledaosta/notizie/2022/08/23/elezioni-valle-daosta-ammesse-tutte-le-nove-liste-candidate_8eb2e43c-f972-4011-b201-8750df0ed1ba.html), [Area Democratica statement](https://www.regione.vda.it/notizie/details_i.asp?id=460628) |
+| Camera and Senate 2022, special centre-right ticket | FdI, FI, Lega and the ordinary 2022 Noi Moderati components | The exact same ticket uses the same members and M01 composition in both chambers. The 2024 inclusion of IdV does not extend to this 2022 ticket. [Original labels](https://elezionistorico.interno.gov.it/) |
+| Trentino-Alto Adige Senate 2022 | PD–+Europa–AVS uses the ordinary Senate memberships. Alleanza Democratica per l’Autonomia adds Azione, Italia Viva and the local Campobase component. | [Interior Ministry, Bolzano](https://dait.interno.gov.it/documenti/Politiche2022_Eletti_Senato_Italia.pdf#page=21), [Consiglio provinciale, Trento](https://www.consiglio.provincia.tn.it/news/pubblicazioni/periodici/Documents/0281%20CPC%20web.pdf#page=20), [campaign accounts](https://docs.publicnow.com/viewDoc?filename=36222%5CEXT%5C6288D463964FC27976042646A5509797FE1E35B3_1AD456113A838999FA99E6EF7F4FCD893B30753A.PDF#page=31) |
 
 ### Poll options
 
@@ -63,19 +77,14 @@ historical split.
 The default records the current fractions explicitly, including singleton
 allocations and equal splits. Ten reviewed nonuniform joint allocations come
 from [the legacy comparison policy](../data/legacy-comparison-policy.json).
-The four special Senate allocations below model how ticket support maps to
-future lists in M01. Their weights come from the reviewed
-[future-poll comparison](../data/legacy-comparison-future-polls.json) and the
-exact Team K identity. M02 observes each of these tickets as one group. Sharing
-its one-component set for M01 would remove the existing allocation to future
-lists. The different weights belong to the same scenario row.
-
-| Source option | M01 allocation |
-| --- | --- |
-| TEAM K (senato-2022) | `new:team-k` 100% |
-| PARTITO DEMOCRATICO - +EUROPA - ALLEANZA VERDI E SINISTRA (senato-2022) | `art1` 32.5%, `centro-democratico` 4%, `pd` 32.5%, `piu-europa` 4%, `poll-only-piu-uno` 4%, `sel-si` 11.5%, `verdi` 11.5% |
-| CAMPOBASE +EUROPA-ALL.VERDI E SIN.? PD-AZIONE-ITALIA VIVA (senato-2022) | `art1` 27.5%, `azione` 5%, `centro-democratico` 3%, `italia-viva` 8%, `pd` 27.5%, `piu-europa` 3%, `poll-only-libdem` 5%, `poll-only-piu-uno` 3%, `sel-si` 9%, `verdi` 9% |
-| LEGA PER SALVINI PREM.-FORZA IT.-NOI MODERATI-FRAT. D'ITALIA (senato-2022) | `fdi` 60%, `fi-pdl` 11%, `idv` 0.5%, `lega` 27%, `noi-residual` 0.5%, `scelta-civica` 0.5%, `udc` 0.5% |
+Special rows with the same composition as an ordinary list use that list's
+fractions. For the 2022 centre-right, Bolzano centre-left and Campobase
+tickets, the default adapts the previous
+[future-poll comparison](../data/legacy-comparison-future-polls.json) weights
+to the historical members and normalizes them. Campobase has an estimated
+relative weight of 10 before normalization. The other unresolved joint
+fractions are equal. These are M01 allocation assumptions. Team K retains its
+100% allocation to `new:team-k`.
 
 ## Election correspondence review
 

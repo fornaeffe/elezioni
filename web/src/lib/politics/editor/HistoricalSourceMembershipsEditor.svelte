@@ -3,6 +3,7 @@
   import { pollChoiceId } from '../reform-2026/vote-share/correspondences';
   import { Trash2 } from '@lucide/svelte';
   import type { PoliticsScenario } from '../scenario/schema';
+  import { historicalChoicesConflict } from '../scenario/validation';
   import { capabilities } from '../scenario/registry';
   import type { EditorAssets } from './assets';
   import { editScenario, type ApplyEdit } from './model';
@@ -19,7 +20,7 @@
     ...scenario.history.polls.added.map(poll => ({
       id: poll.id, date: poll.date, kind: 'poll', label: poll.surveyId,
       options: poll.normalized.map(option => ({ sourceId: poll.id, questionId: 'ballot',
-        choiceId: pollChoiceId(poll.id, option.label), name: option.label, other: option.other, specialBallot: false }))
+        choiceId: pollChoiceId(poll.id, option.label), name: option.label, other: option.other }))
     }))
   ].sort((a, b) => a.date.localeCompare(b.date) || a.kind.localeCompare(b.kind) || a.id.localeCompare(b.id)));
 
@@ -27,7 +28,9 @@
     return scenario.history.sourceMemberships.find(item => item.sourceId === row.sourceId && item.choiceId === row.choiceId);
   }
   function historicalConflict(row: (typeof assets.sources)[number], id: string) {
-    return scenario.history.sourceMemberships.some(item => item.sourceId === row.sourceId && item.questionId === row.questionId && item.choiceId !== row.choiceId && item.members.includes(id));
+    const question = assets.context.sources.find(source => source.id === row.sourceId && source.questionId === row.questionId);
+    return scenario.history.sourceMemberships.some(item => item.sourceId === row.sourceId && item.questionId === row.questionId
+      && item.members.includes(id) && historicalChoicesConflict(question, item.choiceId, row.choiceId));
   }
 
   function changeOption(row: (typeof assets.sources)[number],
@@ -82,10 +85,11 @@
               {@const name = historical.find(component => component.id === id)?.name ?? id}
               <div class="component-row"><span>{name}</span><button class="remove-component" type="button" data-variant="danger" aria-label={`Rimuovi membro ${name}`} title={`Rimuovi membro ${name}`} onclick={() => sourceMembers(row, members.filter(member => member !== id))}><Trash2 size={16} aria-hidden="true" /></button></div>
             {/each}
-            <label data-field>Aggiungi membro storico<select value="" disabled={row.specialBallot && members.length > 0} onchange={event => { if (event.currentTarget.value) sourceMembers(row, [...members, event.currentTarget.value]); }}>
+            <label data-field>Aggiungi membro storico<select value="" onchange={event => { if (event.currentTarget.value) sourceMembers(row, [...members, event.currentTarget.value]); }}>
               <option value="">Scegli componente</option>
               {#each historical.filter(component => !members.includes(component.id)) as component (component.id)}
-                <option value={component.id} disabled={historicalConflict(row, component.id)}>{component.name}{historicalConflict(row, component.id) ? ' — usato in altra opzione della fonte' : ''}</option>
+                {@const conflict = historicalConflict(row, component.id)}
+                <option value={component.id} disabled={conflict}>{component.name}{conflict ? ' — usato in un’opzione concorrente' : ''}</option>
               {/each}
             </select></label>
             {#if capabilities(scenario).generator.sourceCompositions && members.length}

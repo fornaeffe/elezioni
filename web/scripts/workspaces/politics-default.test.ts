@@ -31,7 +31,13 @@ describe('single authored politics default', () => {
     expect(s.modelSettings.M02.uncertaintyMultipliers).toHaveLength(48);
     expect(s.modelSettings.M02.uncertaintyMultipliers.every(m=>m.national===1&&m.local===1)).toBe(true);
     expect(s.history.pooling.some(p=>p.id==='historical-rest'&&p.members.length>0)).toBe(true);
-    expect(s.history.sourceMemberships.filter(row => Object.keys(row.m01Fractions ?? {}).some(id => !row.members.includes(id)))).toHaveLength(4);
+    const allocationProxies = s.history.sourceMemberships.filter(row => Object.keys(row.m01Fractions ?? {}).some(id => !row.members.includes(id)));
+    expect(allocationProxies.map(row => row.m01Fractions)).toEqual([{ 'new:team-k': 1 }]);
+    const membership = (id: string) => s.history.sourceMemberships.find(row => row.choiceId === id);
+    expect(membership('camera-2018:4ab230cc6793abc2')?.members).toEqual(['m5s']);
+    const centreRight = membership('senato-2022:e2cc7bf50cde4aae');
+    expect(centreRight?.members).toEqual(['fdi', 'fi-pdl', 'lega', 'noi-residual', 'scelta-civica', 'udc']);
+    expect(membership('camera-2022:e2cc7bf50cde4aae')?.m01Fractions).toEqual(centreRight?.m01Fractions);
     expect(s.modelSettings.M01.supplementalPolls.length).toBeGreaterThan(0);
     expect(s.candidates).toEqual([]); expect(s.lawSettings[REFORM].suppliedVotes).toEqual([]);
   });

@@ -17,8 +17,7 @@ export async function compilePairedHistory(
 ) {
   await validateSourceEnvelope(source);
   if (pair.electoratePolicy !== 'equal-only') throw new Error('PAIRED_ELECTORATE_POLICY_REQUIRED');
-  const choices = new Map(source.payload.choices.map((c) => [c.id, c])),
-    units = new Map(source.payload.units.map((u) => [u.id, u])),
+  const units = new Map(source.payload.units.map((u) => [u.id, u])),
     known = new Set(selection.components);
   if (!known.size || known.size !== selection.components.length)
     throw new Error('Invalid paired component basis');
@@ -52,7 +51,7 @@ export async function compilePairedHistory(
         });
         continue;
       }
-      const raw = row.choices.map(c => sourceMembers(selection.sourceMemberships, c.id, choices.get(c.id)?.specialBallot));
+      const raw = row.choices.map(c => sourceMembers(selection.sourceMemberships, c.id));
       if (new Set(raw.flat()).size !== raw.flat().length)
         throw new Error('Overlapping original paired source memberships');
       const groups = raw.map((g) => [...new Set(g.map((id) => selection.componentMap?.[id] ?? id))].sort());

@@ -342,6 +342,17 @@ describe('retained advanced declarations', () => {
     conflicting.history.sourceMemberships.push({ ...s.history.sourceMemberships[0], choiceId: 'b' });
     expect(validateScenario(conflicting, context).map(i => i.code)).toContain('MEMBERSHIP_CONFLICT');
   });
+  it('allows a special ticket to reuse components across separate historical ballots', () => {
+    const { scenario, context } = fixture(), s = mutable(scenario);
+    s.history.sourceMemberships.push({ ...s.history.sourceMemberships[0], choiceId: 'b',
+      members: ['ca', 'cb'], m01Fractions: { ca: 0.6, cb: 0.4 } });
+    const [election, ...sources] = context.sources;
+    const specialElection = { ...election, specialChoiceIds: ['b'] };
+    const separate = { ...context, sources: [{ ...specialElection, offeredChoiceSets: [['a'], ['b']] }, ...sources] };
+    expect(validateScenario(s, separate)).toEqual([]);
+    const competing = { ...context, sources: [{ ...specialElection, offeredChoiceSets: [['a', 'b']] }, ...sources] };
+    expect(validateScenario(s, competing).map(issue => issue.code)).toContain('MEMBERSHIP_CONFLICT');
+  });
   it('retains every supplied vote/preference representation, zero counts, validity evidence and runtime candidate keys', () => {
     const { scenario, context } = fixture();
     const provenance = { kind: 'supplied' as const, reference: 'Reviewed ballot totals' };

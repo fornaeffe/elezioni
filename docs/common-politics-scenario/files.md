@@ -123,25 +123,36 @@ Independent Emilia-Romagna file routing, formats and draft persistence remain
 unchanged. Frozen historical regression fixtures and their checksum manifests
 remain test evidence, never runtime import formats.
 
-## Upgrade v1 files offline
+## Upgrade files from the previous public release
 
-From `web/`, after preparing the v2 production assets, run:
+The converter targets exported national politics files from public
+`main` at commit `f6e634e` with scenario schema 1. In a checkout of the
+new release, install the dependencies in `web/` with Node 24 and run
+one command per file.
 
 ```powershell
-npx tsx --tsconfig tsconfig.node.json scripts/workspaces/migrate-politics-memberships.ts INPUT V1_HISTORICAL.json OUTPUT
+npm run migrate:politics -- scenario.json scenario-aggiornato.json
+npm run migrate:politics -- archivio.json.gz archivio-aggiornato.json.gz
+npm run migrate:politics -- --draft archivio.json.gz scenario-estratto.json
 ```
 
-Use an exported common v1 scenario, result or archive in JSON or JSON.gz with
-model blocks supported by the current app.
-Find the exact former historical JSON by the URI in `data.historical` of the
-draft or executed scenario. Keep a copy from the old build before switching to
-v2. The converter verifies its length and SHA-256. It creates a new output
-file and uses gzip for an output name ending in `.gz`.
+Input may be a scenario, archived run or standalone result in JSON or gzip.
+An output name ending in `.gz` selects gzip. The converter creates a
+separate file and refuses to overwrite an existing destination.
+Its [migration data](../../data/migrations/politics-main-f6e634e.json) contains
+the default option memberships extracted from the verified public source.
+The checkout supplies everything needed for conversion.
 
-A draft advances its historical and catalogue pins to the installed v2
-scenario if its observations match. Use `--target-scenario PATH` and
-`--asset-root DIR` for an equivalent v2 catalogue prepared elsewhere.
-The archive converter preserves the results, actual execution dependencies
-and fitted bytes. Converted archives open in the results viewer. The original
-dependencies and implementation still govern replay. This command loads the
-whole input into Node memory. Keep the original export for archival evidence.
+- **Scenarios.** The converter preserves edited and implicit historical
+  memberships, fractions and scenario settings. It advances the observation
+  and catalogue pins to the current release, whose original observations
+  match the public source.
+- **Archives and standalone results.** The converter upgrades the embedded
+  scenario for import in the current results viewer and preserves the
+  original execution identity and results. An M02 archive keeps its fitted
+  bytes and gets the fingerprint of the converted embedded scenario.
+  Viewing the results works with the current release. Restoring the archived
+  scenario as-is or replaying the run still requires its original exact
+  dependencies. Use `--draft` on the original archive or result to extract
+  an editable scenario with current pins. Large archive tables are streamed
+  through a temporary file in the output directory.

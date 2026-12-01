@@ -70,11 +70,11 @@ export async function compileSource(source: CompactSource, readChunk: (path: str
   if (selectedEvents.some(e => day(e.date) > cutoff || day(e.availableDate) > cutoff) || selectedPolls.some(q => day(q.date) > cutoff || day(q.availableDate) > cutoff || day(q.fieldworkEnd) > cutoff)) throw new Error('Source unavailable at reference cutoff');
   if (selectedPolls.some(q => q.status !== 'supported' || q.context === 'senato' || q.roundingWidth !== 0.001)) throw new Error('Unsupported/excluded poll treatment');
   if (new Set(selectedPolls.map(q => q.surveyId)).size !== selectedPolls.length) throw new Error('Duplicate survey evidence');
-  const choices = new Map(p.choices.map(c => [c.id, c])), units = new Map(p.units.map(u => [u.id, u]));
+  const units = new Map(p.units.map(u => [u.id, u]));
   if (Object.values(selection.componentMap ?? {}).some(target => !known.has(target))) throw new Error('Unknown component pooling target');
   if (!['camera', 'european'].includes(selection.targetContext)) throw new Error('Unsupported profile context');
   const remap = (ids: string[]) => [...new Set(ids.map(id => selection.componentMap?.[id] ?? id))].sort();
-  const rawMembersFor = (id: string) => sourceMembers(selection.sourceMemberships, id, choices.get(id)?.specialBallot);
+  const rawMembersFor = (id: string) => sourceMembers(selection.sourceMemberships, id);
   const pollMembers = (q: SourcePoll, label: string) => rawMembersFor(pollChoiceId(q.id, label));
   const membersFor = (id: string) => {
     const members = remap(rawMembersFor(id));

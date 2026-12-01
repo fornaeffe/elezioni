@@ -46,17 +46,26 @@ export async function buildPoliticsAssets(root: string, sources: string, inputs:
   for (const c of context.seats.geography.colleges) geographyRelations.push({
     parent: loc(REFORM, c.chamber, 'territory', c.territoryId, source.payload.geography.version),
     child: loc(REFORM, c.chamber, 'college', c.id, source.payload.geography.version) });
+  const camera = source.payload.events.find(e => e.id === 'camera-2022')!;
+  const rows = await decodeSourceRows(source, camera.id, await inputs.read(camera.chunk.path));
+  const elections: ExecutionCatalogue['sources'][number][] = [];
+  for (const event of source.payload.events) {
+    const choices = source.payload.choices.filter(choice => choice.eventId === event.id);
+    const observations = event.id === camera.id ? rows : await decodeSourceRows(source, event.id, await inputs.read(event.chunk.path));
+    const sets = new Map<string, string[]>();
+    for (const observation of observations) {
+      const offered = observation.choices.map(choice => choice.id).sort();
+      sets.set(JSON.stringify(offered), offered);
+    }
+    elections.push({ id: event.id, questionId: 'ballot', availableDate: event.availableDate,
+      choiceIds: choices.map(choice => choice.id), specialChoiceIds: choices.filter(choice => choice.specialBallot).map(choice => choice.id),
+      offeredChoiceSets: [...sets.keys()].sort().map(key => sets.get(key)!) });
+  }
   const catalogue: ExecutionCatalogue = {
-    sources: [...source.payload.events.map(e => {
-      const choices = source.payload.choices.filter(c => c.eventId === e.id);
-      return { id: e.id, questionId: 'ballot', availableDate: e.availableDate,
-        choiceIds: choices.map(c => c.id), specialChoiceIds: choices.filter(c => c.specialBallot).map(c => c.id) };
-    }), ...source.payload.polls.map(p => ({ id: p.id, questionId: 'ballot', availableDate: p.availableDate,
+    sources: [...elections, ...source.payload.polls.map(p => ({ id: p.id, questionId: 'ballot', availableDate: p.availableDate,
       choiceIds: p.normalized.map(g => pollChoiceId(p.id, g.label)),
       residualChoiceIds: p.normalized.filter(g => g.other).map(g => pollChoiceId(p.id, g.label)) }))],
     pollIds: source.payload.polls.map(p => p.id), locations, geographyRelations };
-  const camera = source.payload.events.find(e => e.id === 'camera-2022')!;
-  const rows = await decodeSourceRows(source, camera.id, await inputs.read(camera.chunk.path));
   const units = new Map(source.payload.units.map(u => [u.id, u]));
   const byCode = new Map(rows.map(r => [units.get(r.unit)!.targetCode, r.electors]));
   const electorate = { schemaVersion: 1, kind: 'politics-electorate', minimumAge: 18,
@@ -66,7 +75,7 @@ export async function buildPoliticsAssets(root: string, sources: string, inputs:
     }) };
   const values: Record<string, { version: string; value: unknown }> = {
     historical: { version: source.id, value: source },
-    catalogue: { version: 'politics-catalogue-v2', value: catalogue },
+    catalogue: { version: 'politics-catalogue-v2-offered-choices', value: catalogue },
     'reference-geography': { version: 'istat-census-2021-v1', value: [
       ...[...new Set(geo.municipalities.map(m => m.regionId))].map(code => ({ kind: 'region', code })),
       ...[...new Set(geo.municipalities.map(m => m.provinceId))].map(code => ({ kind: 'province', code })),

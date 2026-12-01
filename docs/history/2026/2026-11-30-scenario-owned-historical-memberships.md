@@ -13,7 +13,7 @@ allocations alongside their grouped M02 identities. The new
 [membership guide](../../politics-default-memberships.md) records the rationale
 and citations. Future sources require authored memberships before use.
 
-The [offline converter](../../common-politics-scenario/files.md#upgrade-v1-files-offline)
+The [offline conversion workflow](../../common-politics-scenario/files.md#upgrade-files-from-the-previous-public-release)
 verifies the prior historical pin. It migrates supported v1 drafts against
 equivalent v2 observations and preserves recorded execution identities and
 numeric state in converted archives. One original M01 archive and one original

@@ -33,11 +33,11 @@
     },
     "catalogue": {
       "id": "catalogue",
-      "version": "politics-catalogue-v2",
+      "version": "politics-catalogue-v2-offered-choices",
       "schemaVersion": 2,
-      "bytes": 204378,
-      "sha256": "d37e93d4382d3c3efc2ec76418c70738d3f88d35e4832cae030efd2bd7c33c65",
-      "uri": "data/politics/catalogue-d37e93d4382d.json"
+      "bytes": 294524,
+      "sha256": "e70d2244d4860874324e07c1af0bf008abd45d3f3bf720b82e907807a7839046",
+      "uri": "data/politics/catalogue-e70d2244d486.json"
     },
     "referenceGeography": {
       "id": "reference-geography",
@@ -270,10 +270,12 @@
         "questionId": "ballot",
         "choiceId": "camera-2008:39accd930cb5f4c4",
         "members": [
-          "special-4ebc1f9a90c604ac"
+          "pd",
+          "vda-ald-local"
         ],
         "m01Fractions": {
-          "special-4ebc1f9a90c604ac": 1
+          "pd": 0.5,
+          "vda-ald-local": 0.5
         }
       },
       {
@@ -336,10 +338,14 @@
         "questionId": "ballot",
         "choiceId": "camera-2008:591b6d1a6e839150",
         "members": [
-          "special-8aa48479a6cadf89"
+          "union-valdotaine",
+          "stella-alpina",
+          "federation-autonomiste"
         ],
         "m01Fractions": {
-          "special-8aa48479a6cadf89": 1
+          "union-valdotaine": 0.3333333333333333,
+          "stella-alpina": 0.3333333333333333,
+          "federation-autonomiste": 0.3333333333333333
         }
       },
       {
@@ -463,10 +469,10 @@
         "questionId": "ballot",
         "choiceId": "camera-2008:a9ee4898261b3510",
         "members": [
-          "special-ab1be92f10521852"
+          "lega"
         ],
         "m01Fractions": {
-          "special-ab1be92f10521852": 1
+          "lega": 1
         }
       },
       {
@@ -531,10 +537,10 @@
         "questionId": "ballot",
         "choiceId": "camera-2008:bf136466f7dcbd92",
         "members": [
-          "special-4ab7d4d99226aaa1"
+          "azione-sociale"
         ],
         "m01Fractions": {
-          "special-4ab7d4d99226aaa1": 1
+          "azione-sociale": 1
         }
       },
       {
@@ -564,10 +570,10 @@
         "questionId": "ballot",
         "choiceId": "camera-2008:e199ad51fb080099",
         "members": [
-          "special-32a594109c6fed22"
+          "fi-pdl"
         ],
         "m01Fractions": {
-          "special-32a594109c6fed22": 1
+          "fi-pdl": 1
         }
       },
       {
@@ -696,10 +702,10 @@
         "questionId": "ballot",
         "choiceId": "camera-2013:2e9bb63714bc76c5",
         "members": [
-          "special-3b3d75dfce0c1778"
+          "fdi"
         ],
         "m01Fractions": {
-          "special-3b3d75dfce0c1778": 1
+          "fdi": 1
         }
       },
       {
@@ -718,10 +724,10 @@
         "questionId": "ballot",
         "choiceId": "camera-2013:3922b2b7de6d43ba",
         "members": [
-          "special-eefe529a12b04aaf"
+          "m5s"
         ],
         "m01Fractions": {
-          "special-eefe529a12b04aaf": 1
+          "m5s": 1
         }
       },
       {
@@ -729,10 +735,10 @@
         "questionId": "ballot",
         "choiceId": "camera-2013:3cdb05da0244606f",
         "members": [
-          "special-7c02934e33a09214"
+          "fare"
         ],
         "m01Fractions": {
-          "special-7c02934e33a09214": 1
+          "fare": 1
         }
       },
       {
@@ -841,10 +847,14 @@
         "questionId": "ballot",
         "choiceId": "camera-2013:591b6d1a6e839150",
         "members": [
-          "special-8aa48479a6cadf89"
+          "union-valdotaine",
+          "stella-alpina",
+          "federation-autonomiste"
         ],
         "m01Fractions": {
-          "special-8aa48479a6cadf89": 1
+          "union-valdotaine": 0.3333333333333333,
+          "stella-alpina": 0.3333333333333333,
+          "federation-autonomiste": 0.3333333333333333
         }
       },
       {
@@ -852,10 +862,12 @@
         "questionId": "ballot",
         "choiceId": "camera-2013:5aa392a3d4d92040",
         "members": [
-          "special-73d319c9cdf1fd9b"
+          "pd",
+          "vda-ald-local"
         ],
         "m01Fractions": {
-          "special-73d319c9cdf1fd9b": 1
+          "pd": 0.5,
+          "vda-ald-local": 0.5
         }
       },
       {
@@ -1017,10 +1029,10 @@
         "questionId": "ballot",
         "choiceId": "camera-2013:8eec3556e9a90765",
         "members": [
-          "special-71a592ddeaf87fa2"
+          "casapound"
         ],
         "m01Fractions": {
-          "special-71a592ddeaf87fa2": 1
+          "casapound": 1
         }
       },
       {
@@ -1083,10 +1095,10 @@
         "questionId": "ballot",
         "choiceId": "camera-2013:a9ee4898261b3510",
         "members": [
-          "special-ab1be92f10521852"
+          "lega"
         ],
         "m01Fractions": {
-          "special-ab1be92f10521852": 1
+          "lega": 1
         }
       },
       {
@@ -1188,10 +1200,10 @@
         "questionId": "ballot",
         "choiceId": "camera-2013:d9d4d0bf94abc640",
         "members": [
-          "special-36105f98f814f285"
+          "udc"
         ],
         "m01Fractions": {
-          "special-36105f98f814f285": 1
+          "udc": 1
         }
       },
       {
@@ -1210,10 +1222,10 @@
         "questionId": "ballot",
         "choiceId": "camera-2013:e9b231ccf4af04ac",
         "members": [
-          "special-1541caed7b79dc88"
+          "union-valdotaine-progressiste"
         ],
         "m01Fractions": {
-          "special-1541caed7b79dc88": 1
+          "union-valdotaine-progressiste": 1
         }
       },
       {
@@ -1332,10 +1344,16 @@
         "questionId": "ballot",
         "choiceId": "camera-2018:459b49b2b15935fc",
         "members": [
-          "special-15be3110294aac69"
+          "pd",
+          "union-valdotaine",
+          "union-valdotaine-progressiste",
+          "edelweiss-popolare-autonomista"
         ],
         "m01Fractions": {
-          "special-15be3110294aac69": 1
+          "pd": 0.25,
+          "union-valdotaine": 0.25,
+          "union-valdotaine-progressiste": 0.25,
+          "edelweiss-popolare-autonomista": 0.25
         }
       },
       {
@@ -1343,10 +1361,10 @@
         "questionId": "ballot",
         "choiceId": "camera-2018:48f24a9fb8e0dc22",
         "members": [
-          "special-2a201c59c068f523"
+          "atomic-2a201c59c0"
         ],
         "m01Fractions": {
-          "special-2a201c59c068f523": 1
+          "atomic-2a201c59c0": 1
         }
       },
       {
@@ -1354,10 +1372,10 @@
         "questionId": "ballot",
         "choiceId": "camera-2018:4ab230cc6793abc2",
         "members": [
-          "special-5f4c452c77cc07db"
+          "m5s"
         ],
         "m01Fractions": {
-          "special-5f4c452c77cc07db": 1
+          "m5s": 1
         }
       },
       {
@@ -1387,10 +1405,14 @@
         "questionId": "ballot",
         "choiceId": "camera-2018:4f13186ce8277ee4",
         "members": [
-          "special-7bcaa94be241b91d"
+          "pap-residual",
+          "pci-pdci",
+          "prc"
         ],
         "m01Fractions": {
-          "special-7bcaa94be241b91d": 1
+          "pap-residual": 0.3333333333333333,
+          "pci-pdci": 0.3333333333333333,
+          "prc": 0.3333333333333333
         }
       },
       {
@@ -1398,10 +1420,14 @@
         "questionId": "ballot",
         "choiceId": "camera-2018:5abe8d0f42a577a5",
         "members": [
-          "special-94e5962186e77a08"
+          "alpe",
+          "stella-alpina",
+          "pour-notre-vallee"
         ],
         "m01Fractions": {
-          "special-94e5962186e77a08": 1
+          "alpe": 0.3333333333333333,
+          "stella-alpina": 0.3333333333333333,
+          "pour-notre-vallee": 0.3333333333333333
         }
       },
       {
@@ -1492,10 +1518,10 @@
         "questionId": "ballot",
         "choiceId": "camera-2018:79fa6ff443b667e1",
         "members": [
-          "special-7671e936cde48411"
+          "lega"
         ],
         "m01Fractions": {
-          "special-7671e936cde48411": 1
+          "lega": 1
         }
       },
       {
@@ -1529,10 +1555,10 @@
         "questionId": "ballot",
         "choiceId": "camera-2018:8eec3556e9a90765",
         "members": [
-          "special-71a592ddeaf87fa2"
+          "casapound"
         ],
         "m01Fractions": {
-          "special-71a592ddeaf87fa2": 1
+          "casapound": 1
         }
       },
       {
@@ -1595,10 +1621,14 @@
         "questionId": "ballot",
         "choiceId": "camera-2018:c0d98ed451f3b859",
         "members": [
-          "special-bb89dc9388d26d2a"
+          "fi-pdl",
+          "fdi",
+          "nuova-valle-daosta"
         ],
         "m01Fractions": {
-          "special-bb89dc9388d26d2a": 1
+          "fi-pdl": 0.3333333333333333,
+          "fdi": 0.3333333333333333,
+          "nuova-valle-daosta": 0.3333333333333333
         }
       },
       {
@@ -1672,10 +1702,16 @@
         "questionId": "ballot",
         "choiceId": "camera-2022:08bf193138b41fe2",
         "members": [
-          "special-3e91e98ebe38c80f"
+          "m5s",
+          "sel-si",
+          "area-democratica-gauche-autonomiste",
+          "ambiente-diritti-uguaglianza"
         ],
         "m01Fractions": {
-          "special-3e91e98ebe38c80f": 1
+          "m5s": 0.25,
+          "sel-si": 0.25,
+          "area-democratica-gauche-autonomiste": 0.25,
+          "ambiente-diritti-uguaglianza": 0.25
         }
       },
       {
@@ -1716,10 +1752,12 @@
         "questionId": "ballot",
         "choiceId": "camera-2022:34554c0ea85f071b",
         "members": [
-          "special-3481ee7eda619a67"
+          "pap-residual",
+          "prc"
         ],
         "m01Fractions": {
-          "special-3481ee7eda619a67": 1
+          "pap-residual": 0.5,
+          "prc": 0.5
         }
       },
       {
@@ -1810,10 +1848,10 @@
         "questionId": "ballot",
         "choiceId": "camera-2022:641b15ad9cdc7135",
         "members": [
-          "special-edca6f4eb1309561"
+          "pci-pdci"
         ],
         "m01Fractions": {
-          "special-edca6f4eb1309561": 1
+          "pci-pdci": 1
         }
       },
       {
@@ -1878,10 +1916,24 @@
         "questionId": "ballot",
         "choiceId": "camera-2022:bdd5410ef0e1d8d3",
         "members": [
-          "special-3f304312f6ca0d5b"
+          "pd",
+          "art1",
+          "azione",
+          "italia-viva",
+          "union-valdotaine",
+          "alliance-valdotaine",
+          "vallee-daoste-unie",
+          "stella-alpina"
         ],
         "m01Fractions": {
-          "special-3f304312f6ca0d5b": 1
+          "pd": 0.125,
+          "art1": 0.125,
+          "azione": 0.125,
+          "italia-viva": 0.125,
+          "union-valdotaine": 0.125,
+          "alliance-valdotaine": 0.125,
+          "vallee-daoste-unie": 0.125,
+          "stella-alpina": 0.125
         }
       },
       {
@@ -1948,10 +2000,20 @@
         "questionId": "ballot",
         "choiceId": "camera-2022:e2cc7bf50cde4aae",
         "members": [
-          "special-223c891e9c62849e"
+          "fdi",
+          "fi-pdl",
+          "lega",
+          "noi-residual",
+          "scelta-civica",
+          "udc"
         ],
         "m01Fractions": {
-          "special-223c891e9c62849e": 1
+          "fdi": 0.6030150753768844,
+          "fi-pdl": 0.11055276381909548,
+          "lega": 0.271356783919598,
+          "noi-residual": 0.005025125628140704,
+          "scelta-civica": 0.005025125628140704,
+          "udc": 0.005025125628140704
         }
       },
       {
@@ -1987,10 +2049,10 @@
         "questionId": "ballot",
         "choiceId": "camera-2022:f05eb836d5ff6daa",
         "members": [
-          "special-03951d120bd081c2"
+          "isp-dsp"
         ],
         "m01Fractions": {
-          "special-03951d120bd081c2": 1
+          "isp-dsp": 1
         }
       },
       {
@@ -2826,10 +2888,16 @@
         "questionId": "ballot",
         "choiceId": "senato-2018:459b49b2b15935fc",
         "members": [
-          "special-15be3110294aac69"
+          "pd",
+          "union-valdotaine",
+          "union-valdotaine-progressiste",
+          "edelweiss-popolare-autonomista"
         ],
         "m01Fractions": {
-          "special-15be3110294aac69": 1
+          "pd": 0.25,
+          "union-valdotaine": 0.25,
+          "union-valdotaine-progressiste": 0.25,
+          "edelweiss-popolare-autonomista": 0.25
         }
       },
       {
@@ -2837,10 +2905,10 @@
         "questionId": "ballot",
         "choiceId": "senato-2018:48f24a9fb8e0dc22",
         "members": [
-          "special-2a201c59c068f523"
+          "atomic-2a201c59c0"
         ],
         "m01Fractions": {
-          "special-2a201c59c068f523": 1
+          "atomic-2a201c59c0": 1
         }
       },
       {
@@ -2848,10 +2916,10 @@
         "questionId": "ballot",
         "choiceId": "senato-2018:4ab230cc6793abc2",
         "members": [
-          "special-5f4c452c77cc07db"
+          "m5s"
         ],
         "m01Fractions": {
-          "special-5f4c452c77cc07db": 1
+          "m5s": 1
         }
       },
       {
@@ -2870,10 +2938,14 @@
         "questionId": "ballot",
         "choiceId": "senato-2018:4f13186ce8277ee4",
         "members": [
-          "special-7bcaa94be241b91d"
+          "pap-residual",
+          "pci-pdci",
+          "prc"
         ],
         "m01Fractions": {
-          "special-7bcaa94be241b91d": 1
+          "pap-residual": 0.3333333333333333,
+          "pci-pdci": 0.3333333333333333,
+          "prc": 0.3333333333333333
         }
       },
       {
@@ -2881,10 +2953,14 @@
         "questionId": "ballot",
         "choiceId": "senato-2018:5abe8d0f42a577a5",
         "members": [
-          "special-94e5962186e77a08"
+          "alpe",
+          "stella-alpina",
+          "pour-notre-vallee"
         ],
         "m01Fractions": {
-          "special-94e5962186e77a08": 1
+          "alpe": 0.3333333333333333,
+          "stella-alpina": 0.3333333333333333,
+          "pour-notre-vallee": 0.3333333333333333
         }
       },
       {
@@ -2986,10 +3062,10 @@
         "questionId": "ballot",
         "choiceId": "senato-2018:79fa6ff443b667e1",
         "members": [
-          "special-7671e936cde48411"
+          "lega"
         ],
         "m01Fractions": {
-          "special-7671e936cde48411": 1
+          "lega": 1
         }
       },
       {
@@ -3012,10 +3088,10 @@
         "questionId": "ballot",
         "choiceId": "senato-2018:8eec3556e9a90765",
         "members": [
-          "special-71a592ddeaf87fa2"
+          "casapound"
         ],
         "m01Fractions": {
-          "special-71a592ddeaf87fa2": 1
+          "casapound": 1
         }
       },
       {
@@ -3078,10 +3154,14 @@
         "questionId": "ballot",
         "choiceId": "senato-2018:c0d98ed451f3b859",
         "members": [
-          "special-bb89dc9388d26d2a"
+          "fi-pdl",
+          "fdi",
+          "nuova-valle-daosta"
         ],
         "m01Fractions": {
-          "special-bb89dc9388d26d2a": 1
+          "fi-pdl": 0.3333333333333333,
+          "fdi": 0.3333333333333333,
+          "nuova-valle-daosta": 0.3333333333333333
         }
       },
       {
@@ -3166,10 +3246,16 @@
         "questionId": "ballot",
         "choiceId": "senato-2022:08bf193138b41fe2",
         "members": [
-          "special-3e91e98ebe38c80f"
+          "m5s",
+          "sel-si",
+          "area-democratica-gauche-autonomiste",
+          "ambiente-diritti-uguaglianza"
         ],
         "m01Fractions": {
-          "special-3e91e98ebe38c80f": 1
+          "m5s": 0.25,
+          "sel-si": 0.25,
+          "area-democratica-gauche-autonomiste": 0.25,
+          "ambiente-diritti-uguaglianza": 0.25
         }
       },
       {
@@ -3199,10 +3285,12 @@
         "questionId": "ballot",
         "choiceId": "senato-2022:21b7f356fe48e4bd",
         "members": [
-          "special-d4e9f25a53984e86"
+          "azione",
+          "italia-viva"
         ],
         "m01Fractions": {
-          "special-d4e9f25a53984e86": 1
+          "azione": 0.56,
+          "italia-viva": 0.44
         }
       },
       {
@@ -3232,10 +3320,12 @@
         "questionId": "ballot",
         "choiceId": "senato-2022:34554c0ea85f071b",
         "members": [
-          "special-3481ee7eda619a67"
+          "pap-residual",
+          "prc"
         ],
         "m01Fractions": {
-          "special-3481ee7eda619a67": 1
+          "pap-residual": 0.5,
+          "prc": 0.5
         }
       },
       {
@@ -3269,10 +3359,10 @@
         "questionId": "ballot",
         "choiceId": "senato-2022:4ab230cc6793abc2",
         "members": [
-          "special-5f4c452c77cc07db"
+          "m5s"
         ],
         "m01Fractions": {
-          "special-5f4c452c77cc07db": 1
+          "m5s": 1
         }
       },
       {
@@ -3291,16 +3381,16 @@
         "questionId": "ballot",
         "choiceId": "senato-2022:50afa62d31ab9eb0",
         "members": [
-          "special-c85d7c30644a4638"
+          "pd",
+          "piu-europa",
+          "sel-si",
+          "verdi"
         ],
         "m01Fractions": {
-          "art1": 0.325,
-          "centro-democratico": 0.04,
-          "pd": 0.325,
-          "piu-europa": 0.04,
-          "poll-only-piu-uno": 0.04,
-          "sel-si": 0.115,
-          "verdi": 0.115
+          "pd": 0.7065217391304348,
+          "piu-europa": 0.043478260869565216,
+          "sel-si": 0.125,
+          "verdi": 0.125
         }
       },
       {
@@ -3341,19 +3431,22 @@
         "questionId": "ballot",
         "choiceId": "senato-2022:59553122817fe578",
         "members": [
-          "special-5e2fd56feb349281"
+          "campobase",
+          "pd",
+          "piu-europa",
+          "sel-si",
+          "verdi",
+          "azione",
+          "italia-viva"
         ],
         "m01Fractions": {
-          "art1": 0.275,
-          "azione": 0.05,
-          "centro-democratico": 0.03,
-          "italia-viva": 0.08,
-          "pd": 0.275,
-          "piu-europa": 0.03,
-          "poll-only-libdem": 0.05,
-          "poll-only-piu-uno": 0.03,
-          "sel-si": 0.09,
-          "verdi": 0.09
+          "campobase": 0.10101010101010101,
+          "pd": 0.5555555555555556,
+          "piu-europa": 0.030303030303030304,
+          "sel-si": 0.09090909090909091,
+          "verdi": 0.09090909090909091,
+          "azione": 0.050505050505050504,
+          "italia-viva": 0.08080808080808081
         }
       },
       {
@@ -3372,10 +3465,10 @@
         "questionId": "ballot",
         "choiceId": "senato-2022:641b15ad9cdc7135",
         "members": [
-          "special-edca6f4eb1309561"
+          "pci-pdci"
         ],
         "m01Fractions": {
-          "special-edca6f4eb1309561": 1
+          "pci-pdci": 1
         }
       },
       {
@@ -3427,10 +3520,12 @@
         "questionId": "ballot",
         "choiceId": "senato-2022:8e0549130428cb26",
         "members": [
-          "special-ca10f0ad1d46bc42"
+          "sel-si",
+          "verdi"
         ],
         "m01Fractions": {
-          "special-ca10f0ad1d46bc42": 1
+          "sel-si": 0.5,
+          "verdi": 0.5
         }
       },
       {
@@ -3449,10 +3544,10 @@
         "questionId": "ballot",
         "choiceId": "senato-2022:a5cada0758daf5d9",
         "members": [
-          "special-2b71fc0cc3e4c28d"
+          "svp-patt"
         ],
         "m01Fractions": {
-          "special-2b71fc0cc3e4c28d": 1
+          "svp-patt": 1
         }
       },
       {
@@ -3460,10 +3555,10 @@
         "questionId": "ballot",
         "choiceId": "senato-2022:b1b1891fefb8c88e",
         "members": [
-          "special-0431501957fefa14"
+          "atomic-0431501957"
         ],
         "m01Fractions": {
-          "special-0431501957fefa14": 1
+          "atomic-0431501957": 1
         }
       },
       {
@@ -3506,10 +3601,24 @@
         "questionId": "ballot",
         "choiceId": "senato-2022:bdd5410ef0e1d8d3",
         "members": [
-          "special-3f304312f6ca0d5b"
+          "pd",
+          "art1",
+          "azione",
+          "italia-viva",
+          "union-valdotaine",
+          "alliance-valdotaine",
+          "vallee-daoste-unie",
+          "stella-alpina"
         ],
         "m01Fractions": {
-          "special-3f304312f6ca0d5b": 1
+          "pd": 0.125,
+          "art1": 0.125,
+          "azione": 0.125,
+          "italia-viva": 0.125,
+          "union-valdotaine": 0.125,
+          "alliance-valdotaine": 0.125,
+          "vallee-daoste-unie": 0.125,
+          "stella-alpina": 0.125
         }
       },
       {
@@ -3552,10 +3661,10 @@
         "questionId": "ballot",
         "choiceId": "senato-2022:dc23c9e9c58fddb6",
         "members": [
-          "special-f64e5130dd228df2"
+          "pd"
         ],
         "m01Fractions": {
-          "special-f64e5130dd228df2": 1
+          "pd": 1
         }
       },
       {
@@ -3563,16 +3672,20 @@
         "questionId": "ballot",
         "choiceId": "senato-2022:e2cc7bf50cde4aae",
         "members": [
-          "special-223c891e9c62849e"
+          "fdi",
+          "fi-pdl",
+          "lega",
+          "noi-residual",
+          "scelta-civica",
+          "udc"
         ],
         "m01Fractions": {
-          "fdi": 0.6,
-          "fi-pdl": 0.11,
-          "idv": 0.005,
-          "lega": 0.27,
-          "noi-residual": 0.005,
-          "scelta-civica": 0.005,
-          "udc": 0.005
+          "fdi": 0.6030150753768844,
+          "fi-pdl": 0.11055276381909548,
+          "lega": 0.271356783919598,
+          "noi-residual": 0.005025125628140704,
+          "scelta-civica": 0.005025125628140704,
+          "udc": 0.005025125628140704
         }
       },
       {
@@ -3608,10 +3721,10 @@
         "questionId": "ballot",
         "choiceId": "senato-2022:f05eb836d5ff6daa",
         "members": [
-          "special-03951d120bd081c2"
+          "isp-dsp"
         ],
         "m01Fractions": {
-          "special-03951d120bd081c2": 1
+          "isp-dsp": 1
         }
       },
       {
@@ -8739,7 +8852,11 @@
       {
         "id": "historical-rest",
         "members": [
+          "alliance-valdotaine",
+          "alpe",
+          "ambiente-diritti-uguaglianza",
           "animalisti",
+          "area-democratica-gauche-autonomiste",
           "atomic-000e45c0d0",
           "atomic-0431501957",
           "atomic-0580e086f2",
@@ -8803,9 +8920,13 @@
           "atomic-e9975d36b5",
           "atomic-ea5ae8a380",
           "atomic-f7d5666505",
+          "azione-sociale",
+          "campobase",
           "casapound",
           "dieci-vm",
+          "edelweiss-popolare-autonomista",
           "fare",
+          "federation-autonomiste",
           "fiamma",
           "forza-nuova",
           "grande-sud",
@@ -8814,6 +8935,7 @@
           "la-destra",
           "mpa",
           "ncd-ap",
+          "nuova-valle-daosta",
           "pc-rizzo",
           "pci-pdci",
           "pcl",
@@ -8824,48 +8946,21 @@
           "poll-only-ora",
           "popolo-famiglia",
           "possible",
+          "pour-notre-vallee",
           "ppa",
           "pri",
           "ptd-residual",
           "scr",
-          "special-01a5c8f145417270",
-          "special-03951d120bd081c2",
-          "special-0431501957fefa14",
-          "special-1541caed7b79dc88",
-          "special-15be3110294aac69",
           "special-18c325a166a01154",
-          "special-223c891e9c62849e",
-          "special-2a201c59c068f523",
-          "special-2b71fc0cc3e4c28d",
-          "special-32a594109c6fed22",
-          "special-3481ee7eda619a67",
-          "special-36105f98f814f285",
           "special-39d2a45f26544030",
           "special-3abb7b670c847f42",
-          "special-3b3d75dfce0c1778",
-          "special-3e91e98ebe38c80f",
-          "special-3f304312f6ca0d5b",
-          "special-4ab7d4d99226aaa1",
-          "special-4ebc1f9a90c604ac",
-          "special-5e2fd56feb349281",
-          "special-5f4c452c77cc07db",
-          "special-71a592ddeaf87fa2",
-          "special-73d319c9cdf1fd9b",
-          "special-7671e936cde48411",
-          "special-7bcaa94be241b91d",
-          "special-7c02934e33a09214",
-          "special-8aa48479a6cadf89",
           "special-936af5f312a14b2a",
           "special-93905ea80e2f8e1e",
-          "special-94e5962186e77a08",
-          "special-ab1be92f10521852",
-          "special-bb89dc9388d26d2a",
-          "special-c85d7c30644a4638",
-          "special-ca10f0ad1d46bc42",
-          "special-d4e9f25a53984e86",
-          "special-edca6f4eb1309561",
-          "special-eefe529a12b04aaf",
-          "special-f64e5130dd228df2"
+          "stella-alpina",
+          "union-valdotaine",
+          "union-valdotaine-progressiste",
+          "vallee-daoste-unie",
+          "vda-ald-local"
         ]
       }
     ]
@@ -9473,63 +9568,8 @@
         "support": "fitted"
       },
       {
-        "id": "special-01a5c8f145417270",
-        "name": "DIE FREIHEITLICHEN",
-        "support": "fitted"
-      },
-      {
-        "id": "special-03951d120bd081c2",
-        "name": "ITALIA SOVRANA E POPOLARE",
-        "support": "fitted"
-      },
-      {
-        "id": "special-0431501957fefa14",
-        "name": "VITA",
-        "support": "fitted"
-      },
-      {
-        "id": "special-1541caed7b79dc88",
-        "name": "UNION VALDOTAINE PROGRESSISTE",
-        "support": "fitted"
-      },
-      {
-        "id": "special-15be3110294aac69",
-        "name": "PD-UV-UVP-EPAV",
-        "support": "fitted"
-      },
-      {
         "id": "special-18c325a166a01154",
         "name": "POUR L?AUTONOMIE ? PER L?AUTONOMIA",
-        "support": "fitted"
-      },
-      {
-        "id": "special-223c891e9c62849e",
-        "name": "LEGA PER SALVINI PREM.-FORZA IT.-NOI MODERATI-FRAT. D'ITALIA",
-        "support": "fitted"
-      },
-      {
-        "id": "special-2a201c59c068f523",
-        "name": "PARTITO VALORE UMANO",
-        "support": "fitted"
-      },
-      {
-        "id": "special-2b71fc0cc3e4c28d",
-        "name": "SUDTIROLER VOLKSPARTEI (SVP) - PATT",
-        "support": "fitted"
-      },
-      {
-        "id": "special-32a594109c6fed22",
-        "name": "IL POPOLO DELLA LIBERTA'",
-        "support": "fitted"
-      },
-      {
-        "id": "special-3481ee7eda619a67",
-        "name": "UNIONE POPOLARE CON DE MAGISTRIS",
-        "support": "fitted"
-      },
-      {
-        "id": "special-36105f98f814f285",
-        "name": "UNIONE DI CENTRO",
         "support": "fitted"
       },
       {
@@ -9543,71 +9583,6 @@
         "support": "fitted"
       },
       {
-        "id": "special-3b3d75dfce0c1778",
-        "name": "FRATELLI D'ITALIA",
-        "support": "fitted"
-      },
-      {
-        "id": "special-3e91e98ebe38c80f",
-        "name": "VALLE D'AOSTA APERTA",
-        "support": "fitted"
-      },
-      {
-        "id": "special-3f304312f6ca0d5b",
-        "name": "VALLEE D?AOSTE ? AUTONOMIE PROGRES FEDERALISME",
-        "support": "fitted"
-      },
-      {
-        "id": "special-4ab7d4d99226aaa1",
-        "name": "AZ.SOCIALE MUSSOLINI",
-        "support": "fitted"
-      },
-      {
-        "id": "special-4ebc1f9a90c604ac",
-        "name": "AUT.LIB. DEMOCRATIE",
-        "support": "fitted"
-      },
-      {
-        "id": "special-5e2fd56feb349281",
-        "name": "CAMPOBASE +EUROPA-ALL.VERDI E SIN.? PD-AZIONE-ITALIA VIVA",
-        "support": "fitted"
-      },
-      {
-        "id": "special-5f4c452c77cc07db",
-        "name": "MOVIMENTO 5 STELLE",
-        "support": "fitted"
-      },
-      {
-        "id": "special-71a592ddeaf87fa2",
-        "name": "CASAPOUND ITALIA",
-        "support": "fitted"
-      },
-      {
-        "id": "special-73d319c9cdf1fd9b",
-        "name": "AUTONOMIE LIBERTE' DEMOCRATIE",
-        "support": "fitted"
-      },
-      {
-        "id": "special-7671e936cde48411",
-        "name": "LEGA",
-        "support": "fitted"
-      },
-      {
-        "id": "special-7bcaa94be241b91d",
-        "name": "POTERE AL POPOLO!",
-        "support": "fitted"
-      },
-      {
-        "id": "special-7c02934e33a09214",
-        "name": "FARE PER FERMARE IL DECLINO",
-        "support": "fitted"
-      },
-      {
-        "id": "special-8aa48479a6cadf89",
-        "name": "VALLEE D'AOSTE",
-        "support": "fitted"
-      },
-      {
         "id": "special-936af5f312a14b2a",
         "name": "RISPOSTA CIVICA",
         "support": "fitted"
@@ -9615,51 +9590,6 @@
       {
         "id": "special-93905ea80e2f8e1e",
         "name": "NATION VAL D'OUTA",
-        "support": "fitted"
-      },
-      {
-        "id": "special-94e5962186e77a08",
-        "name": "POUR TOUS PER TUTTI PE TCHEUT",
-        "support": "fitted"
-      },
-      {
-        "id": "special-ab1be92f10521852",
-        "name": "LEGA NORD",
-        "support": "fitted"
-      },
-      {
-        "id": "special-bb89dc9388d26d2a",
-        "name": "FI -FRAT. D'IT. -MOV.NUOVA VALLE D'AOSTA",
-        "support": "fitted"
-      },
-      {
-        "id": "special-c85d7c30644a4638",
-        "name": "PARTITO DEMOCRATICO - +EUROPA - ALLEANZA VERDI E SINISTRA",
-        "support": "fitted"
-      },
-      {
-        "id": "special-ca10f0ad1d46bc42",
-        "name": "ALLEANZA VERDI E SINISTRA",
-        "support": "fitted"
-      },
-      {
-        "id": "special-d4e9f25a53984e86",
-        "name": "AZIONE - ITALIA VIVA - CALENDA",
-        "support": "fitted"
-      },
-      {
-        "id": "special-edca6f4eb1309561",
-        "name": "PARTITO COMUNISTA ITALIANO",
-        "support": "fitted"
-      },
-      {
-        "id": "special-eefe529a12b04aaf",
-        "name": "MOVIMENTO 5 STELLE BEPPEGRILLO.IT",
-        "support": "fitted"
-      },
-      {
-        "id": "special-f64e5130dd228df2",
-        "name": "PARTITO DEMOCRATICO - ITALIA DEMOCRATICA E PROGRESSISTA",
         "support": "fitted"
       },
       {
@@ -9675,6 +9605,81 @@
       {
         "id": "verdi",
         "name": "Alleanza Verdi Sinistra",
+        "support": "fitted"
+      },
+      {
+        "id": "vda-ald-local",
+        "name": "Autonomisti e sinistra locale (Valle d’Aosta, 2008–2013)",
+        "support": "fitted"
+      },
+      {
+        "id": "union-valdotaine",
+        "name": "Union Valdôtaine (storico)",
+        "support": "fitted"
+      },
+      {
+        "id": "stella-alpina",
+        "name": "Stella Alpina",
+        "support": "fitted"
+      },
+      {
+        "id": "federation-autonomiste",
+        "name": "Fédération Autonomiste",
+        "support": "fitted"
+      },
+      {
+        "id": "azione-sociale",
+        "name": "Azione Sociale",
+        "support": "fitted"
+      },
+      {
+        "id": "union-valdotaine-progressiste",
+        "name": "Union Valdôtaine Progressiste",
+        "support": "fitted"
+      },
+      {
+        "id": "edelweiss-popolare-autonomista",
+        "name": "Edelweiss Popolare Autonomista Valdostano",
+        "support": "fitted"
+      },
+      {
+        "id": "alpe",
+        "name": "Autonomie Liberté Participation Écologie",
+        "support": "fitted"
+      },
+      {
+        "id": "pour-notre-vallee",
+        "name": "Pour Notre Vallée",
+        "support": "fitted"
+      },
+      {
+        "id": "nuova-valle-daosta",
+        "name": "Movimento Nuova Valle d’Aosta",
+        "support": "fitted"
+      },
+      {
+        "id": "area-democratica-gauche-autonomiste",
+        "name": "Area Democratica – Gauche Autonomiste",
+        "support": "fitted"
+      },
+      {
+        "id": "ambiente-diritti-uguaglianza",
+        "name": "Ambiente Diritti Uguaglianza",
+        "support": "fitted"
+      },
+      {
+        "id": "alliance-valdotaine",
+        "name": "Alliance Valdôtaine",
+        "support": "fitted"
+      },
+      {
+        "id": "vallee-daoste-unie",
+        "name": "Vallée d’Aoste Unie",
+        "support": "fitted"
+      },
+      {
+        "id": "campobase",
+        "name": "Campobase",
         "support": "fitted"
       }
     ],

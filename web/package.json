@@ -10,6 +10,7 @@
     "data:check": "tsx --tsconfig tsconfig.node.json scripts/data-preparation/pipeline-cli.ts check",
     "data:workspaces:generate": "tsx --tsconfig tsconfig.node.json scripts/workspaces/generate.ts",
     "data:workspaces:check": "tsx --tsconfig tsconfig.node.json scripts/workspaces/generate.ts --check",
+    "migrate:politics": "tsx --tsconfig tsconfig.node.json scripts/workspaces/migrate-politics.ts",
     "test:reform:shares:unified": "playwright test --config playwright.unified-share.config.ts",
     "test:reform:shares:resources": "playwright test --config playwright.unified-resources.config.ts",
     "test:reform:shares:ui": "playwright test --config playwright.fast-share-ui.config.ts",

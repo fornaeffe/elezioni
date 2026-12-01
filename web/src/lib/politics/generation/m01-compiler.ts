@@ -70,7 +70,7 @@ export async function compileM01(
     for (const row of rows) {
       const unit = units.get(row.unit)!;
       const members = row.choices.flatMap(
-        (c) => sourceMembers(s.sourceMemberships, c.id, choices.get(c.id)!.specialBallot),
+        (c) => sourceMembers(s.sourceMemberships, c.id),
       );
       if (new Set(members).size !== members.length)
         throw new Error(
@@ -134,7 +134,7 @@ export async function compileM01(
     for (const choice of choices.values())
       if (choice.eventId === event.id) {
         const members =
-            sourceMembers(s.sourceMemberships, choice.id, choice.specialBallot),
+            sourceMembers(s.sourceMemberships, choice.id),
           composition = s.generation.compositions[choice.id];
         for (const link of correspondenceRow(
           members,

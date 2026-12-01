@@ -62,14 +62,14 @@ describe('FV-03 original compact sources and editable fitting boundary', () => {
     const b = await encodeSource(original), x = await compileSource(a.envelope, a.read, sourceSelection()), y = await compileSource(b.envelope, async p => b.assets.get(p)!, sourceSelection());
     expect(y.nationalInputKey).toBe(x.nationalInputKey); expect(y.profileInputKey).toBe(x.profileInputKey); expect(y.provenanceId).not.toBe(x.provenanceId);
   });
-  it('rejects unavailable/unknown/duplicate/unsupported observations and opaque splits', async () => {
+  it('rejects unavailable, unknown, duplicate and overlapping observations', async () => {
     const a = await prepare(), s = sourceSelection();
     await expect(compileSource(a.envelope, a.read, { ...s, referenceDate: '2016-01-02' })).rejects.toThrow('unavailable');
     await expect(compileSource(a.envelope, a.read, { ...s, electionIds: ['missing'] })).rejects.toThrow('Unknown');
     await expect(compileSource(a.envelope, a.read, { ...s, pollIds: ['q1','q1'] })).rejects.toThrow('Duplicate');
     const { ['poll:q1:A']: _missing, ...incompleteMemberships } = s.sourceMemberships;
     await expect(compileSource(a.envelope, a.read, { ...s, sourceMemberships: incompleteMemberships })).rejects.toThrow('Missing or invalid scenario membership: poll:q1:A');
-    await expect(compileSource(a.envelope, a.read, { ...s, sourceMemberships: { ...s.sourceMemberships, '0-c': { members: ['a','c'] } } })).rejects.toThrow('opaque split');
+    await expect(compileSource(a.envelope, a.read, { ...s, sourceMemberships: { ...s.sourceMemberships, '0-c': { members: ['a','c'] } } })).rejects.toThrow('competes');
     await expect(compileSource(a.envelope, a.read, { ...s, sourceMemberships: { ...s.sourceMemberships, '0-a': { members: ['a','b'] } } })).rejects.toThrow('competes');
     const input = originalShareFixture(); input.events[0].context = 'senato'; input.events[0].minimumAge = 25; input.events[0].role = 'age-audit';
     const older = await encodeSource(input);
