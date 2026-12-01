@@ -17,8 +17,9 @@ export function editScenario(s: PoliticsScenario, change: (draft: Mutable<Politi
 export const scopeKey = (scope: ReferenceScope) => scope.kind === 'national' ? 'national' : `${scope.kind}:${scope.namespace}:${scope.code}`;
 export type ReferenceTarget = Reference['subject'] | null;
 const sameReferenceTarget = (a: NonNullable<ReferenceTarget>, b: NonNullable<ReferenceTarget>) => a.kind === b.kind && a.id === b.id;
-export function referenceRows(s: PoliticsScenario, target: ReferenceTarget): readonly (Reference | NonValidReference)[] {
-  return target ? s.references.filter(r => sameReferenceTarget(r.subject, target)) : s.nonValidReferences;
+export function referenceRows(s: PoliticsScenario, target: ReferenceTarget, channels?: readonly Reference['channel'][]): readonly (Reference | NonValidReference)[] {
+  const rows = target ? s.references.filter(r => sameReferenceTarget(r.subject, target)) : s.nonValidReferences;
+  return channels ? rows.filter(r => channels.includes(r.channel) && r.appliesTo.includes(activeGenerator(s).id)) : rows;
 }
 export function setReference(s: PoliticsScenario, target: ReferenceTarget, scope: ReferenceScope,
   channel: Reference['channel'], percent: string, sd?: string) {
@@ -27,6 +28,7 @@ export function setReference(s: PoliticsScenario, target: ReferenceTarget, scope
     const sameAddress = (r: Reference | NonValidReference) => scopeKey(r.scope) === scopeKey(scope) && r.channel === channel &&
       (!target || 'subject' in r && sameReferenceTarget(r.subject, target));
     const model = activeGenerator(s).id;
+    const historicalComponent = target?.kind === 'component' && !n.newComponents.some(c => c.id === target.id);
     const matches = (r: Reference | NonValidReference) => sameAddress(r) && r.appliesTo.includes(model);
     const old = rows.find(matches);
     if (percent.trim() === '') {
@@ -35,18 +37,19 @@ export function setReference(s: PoliticsScenario, target: ReferenceTarget, scope
       return;
     }
     const row = withReferenceDefault({ id: old?.id ?? `reference:${target ? `${target.kind}:${target.id}` : 'non-valid'}:${scopeKey(scope)}:${channel}:${model}`, scope, channel,
-      mean: Number(percent) / 100, appliesTo: old?.appliesTo ?? (rows.some(sameAddress) ? [model] : ['M01', 'M02']), uncertainty: sd === undefined ? old?.uncertainty :
+      mean: Number(percent) / 100, appliesTo: historicalComponent ? ['M01'] : old?.appliesTo ?? (rows.some(sameAddress) ? [model] : ['M01', 'M02']), uncertainty: sd === undefined ? old?.uncertainty :
         sd.trim() === '' ? null : { sdPercentagePoints: Number(sd), origin: 'explicit', policyVersion: null },
       ...(target ? { subject: target, denominator: 'valid-votes' as const } : { denominator: 'electors' as const }) });
     if (target) n.references = [...n.references.filter(r => !matches(r)), row as Reference] as Mutable<Reference[]>;
     else n.nonValidReferences = [...n.nonValidReferences.filter(r => !matches(r)), row as NonValidReference] as Mutable<NonValidReference[]>;
   });
 }
-export function removeReferences(s: PoliticsScenario, target: ReferenceTarget, scopes: readonly ReferenceScope[]) {
+export function removeReferences(s: PoliticsScenario, target: ReferenceTarget, scopes: readonly ReferenceScope[], channels?: readonly Reference['channel'][]) {
   const keys = new Set(scopes.map(scopeKey));
+  const ids = new Set(referenceRows(s, target, channels).filter(r => keys.has(scopeKey(r.scope))).map(r => r.id));
   return editScenario(s, n => {
-    if (target) n.references = n.references.filter(r => !(sameReferenceTarget(r.subject, target) && keys.has(scopeKey(r.scope))));
-    else n.nonValidReferences = n.nonValidReferences.filter(r => !keys.has(scopeKey(r.scope)));
+    if (target) n.references = n.references.filter(r => !ids.has(r.id));
+    else n.nonValidReferences = n.nonValidReferences.filter(r => !ids.has(r.id));
   });
 }
 /** Candidate options explain incompatibilities before the user pins a slot. Adapter validation remains authoritative. */

@@ -2,7 +2,6 @@
   import { Trash2 } from '@lucide/svelte';
   import { tick } from 'svelte';
   import { historicalComponents } from '../scenario/effective';
-  import FieldWithHelp from '$lib/ui/FieldWithHelp.svelte';
   import Dialog from '$lib/ui/Dialog.svelte';
   import { MIN_POOL_MEMBERS, type PoliticsScenario } from '../scenario/schema';
   import { capabilities } from '../scenario/registry';
@@ -12,21 +11,9 @@
   import FutureListsMembershipsEditor from './FutureListsMembershipsEditor.svelte';
   import HistoricalSourceMembershipsEditor from './HistoricalSourceMembershipsEditor.svelte';
   import PoolMembersEditor from './PoolMembersEditor.svelte';
-  import ReferencesEditor from './ReferencesEditor.svelte';
-
-  const fallbackFields = [
-    { key: 'geographicLogProfile', label: 'Profilo geografico (log-rapporto)',
-      help: 'Correzione al peso del componente in ciascun comune rispetto al suo peso nazionale, espressa come log-rapporto. Per un componente senza storico si usa lo stesso valore in tutti i comuni. Zero lascia invariato il peso prima della normalizzazione locale.' },
-    { key: 'profileSd', label: 'SD profilo (log-rapporto)',
-      help: 'Deviazione standard che esprime l’incertezza sul profilo geografico del componente alla data di riferimento. Valori più alti permettono maggiore variabilità tra i profili di partenza simulati.' },
-    { key: 'localInnovationSd', label: 'SD innovazione locale (log-rapporto)',
-      help: 'Deviazione standard delle variazioni comunali del sostegno al componente dalla data di riferimento all’elezione. Valori più alti consentono ai comuni di discostarsi maggiormente dall’andamento nazionale.' },
-    { key: 'nationalInnovationSd', label: 'SD innovazione nazionale (log-rapporto)',
-      help: 'Deviazione standard delle variazioni nazionali del sostegno al componente dalla data di riferimento all’elezione. Valori più alti consentono uno spostamento comune a tutti i comuni più ampio.' }
-  ] as const;
+  import ComponentsEditor from './ComponentsEditor.svelte';
   let { scenario, assets, edit }: { scenario: PoliticsScenario; assets: EditorAssets; edit: ApplyEdit } = $props();
-  const fallbackId = $props.id();
-  const poolFormId = `${fallbackId}-pool-form`;
+  const poolFormId = $props.id();
   let historical = $derived(historicalComponents(scenario));
   let historicalNames = $derived(new Map(historical.map(c => [c.id, c.name])));
   let pooledMembers = $derived(new Set(scenario.history.pooling.flatMap(p => p.members)));
@@ -35,15 +22,6 @@
   let canCreatePool = $derived(!!poolDraft?.name.trim() && poolDraft.members.length >= MIN_POOL_MEMBERS);
   let openPools = $state<Record<string, boolean>>({});
   let createPoolDialog = $state<HTMLDialogElement>();
-  let componentId = $state('');
-  let components = $derived(capabilities(scenario).generator.id === 'M02' ? scenario.newComponents : [...new Map([
-    ...scenario.subjects.components, ...scenario.history.pooling.map(p => ({ id: p.id, name: p.id })), ...scenario.newComponents
-  ].map(c => [c.id, c])).values()]);
-  let selectedComponent = $derived(components.find(c => c.id === componentId));
-  let component = $derived(scenario.newComponents.find(c => c.id === componentId));
-  function fallback(key: 'geographicLogProfile' | 'profileSd' | 'localInnovationSd' | 'nationalInnovationSd' | 'provenance', value: string) {
-    edit(s => editScenario(s, n => { const row = n.newComponents.find(c => c.id === componentId)!; if (key === 'provenance') row.fallback.M02[key] = value; else row.fallback.M02[key] = Number(value); }));
-  }
   async function openPoolForm() {
     poolDraft = { name: '', members: [] };
     await tick();
@@ -113,28 +91,7 @@
     {/snippet}
   </Dialog>
 {/if}
-<LazySection title="Ipotesi senza storico e riferimenti dei componenti">
-  <label data-field>Componente<select value={selectedComponent?.id ?? ''} onchange={e => componentId = e.currentTarget.value}><option value="">Scegli componente</option>{#each components as c (c.id)}<option value={c.id}>{c.name}</option>{/each}</select></label>
-  {#if component}
-    <p>Componente proprio: attivo solo nelle camere dove la lista non ha membri storici. Le ipotesi restano salvate quando inattivo.</p>
-    {#if capabilities(scenario).generator.id === 'M02'}
-      {#each fallbackFields as { key, label, help } (key)}
-        {@const id = `${fallbackId}-${key}`}
-        <FieldWithHelp {id} {label} {help}>
-          <input {id} type="number" min={key === 'geographicLogProfile' ? undefined : 0} step="any" value={component.fallback.M02[key]} onchange={e => fallback(key, e.currentTarget.value)} />
-        </FieldWithHelp>
-      {/each}
-      <label data-field>Provenienza ipotesi M02<input value={component.fallback.M02.provenance} onchange={e => fallback('provenance', e.currentTarget.value)} /></label>
-    {:else}<p>M01 usa il profilo regionale o, in assenza, l’allocazione uguale tra liste. I parametri M02 salvati non hanno effetto su M01. Provenienza: {component.fallback.M01.provenance}</p>{/if}
-    <label data-field>Assunzioni di supporto<input value={component.support} onchange={e => edit(s => editScenario(s, n => { n.newComponents.find(c => c.id === componentId)!.support = e.currentTarget.value; }))} /></label>
-  {/if}
-  {#if selectedComponent}<ReferencesEditor {scenario} target={{ kind: 'component', id: selectedComponent.id }} label="Riferimento componente" {assets} {edit} />{/if}
-</LazySection>
-
-<style>
-  input[type=number] { inline-size: 8rem; }
-  @media (width <= 650px) { input[type=number] { inline-size: 100%; } }
-</style>
+<ComponentsEditor {scenario} {assets} {edit} />
 <LazySection title="Elettorato · dati in sola lettura">
   <p>Fonte vincolata: {scenario.data.electorate.version}. Data: {assets.electorate.targets[0]?.date} · età minima {assets.electorate.minimumAge} anni.</p>
   <p>Camera: {assets.electorate.targets.reduce((n, t) => n + t.camera, 0).toLocaleString('it')}; Senato: {assets.electorate.targets.reduce((n, t) => n + t.senato, 0).toLocaleString('it')}.</p>

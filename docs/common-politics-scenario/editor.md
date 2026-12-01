@@ -37,7 +37,8 @@ All implementation paths below are relative to `web/src/lib/politics/editor/`.
 | Law-specific tri-state filings and lazy candidate trees | `FilingTree.svelte`, `CandidateSlots.svelte` |
 | Shared candidate biography/availability, explicit gender, assumed birth date | `CandidateForm.svelte` |
 | Future chamber locks, source/option memberships, M01 compositions | `MembershipsEditor.svelte` |
-| Whole-component pooling, fallback/component references, read-only electorate | `AdvancedEditor.svelte` |
+| Whole-component pooling and read-only electorate | `AdvancedEditor.svelte` |
+| Effective components and model-specific controls | `ComponentsEditor.svelte`, `components.ts` |
 | Run settings, separate visible seed buttons, candidate-generation policies and execution port | `RunControls.svelte` |
 | Verified editor assets, labels and tree indexes | `assets.ts` |
 | Detached validated form edits and candidate-option explanations | `model.ts` |
@@ -59,6 +60,10 @@ All implementation paths below are relative to `web/src/lib/politics/editor/`.
 - New lists initialize both laws' eligible filings, both chamber sets and a
   stable owned fallback component. The latter is activated by absent historical
   members, rather than inserted as a fictitious historical option.
+- The **Componenti** section uses effective filings and memberships for the
+  selected law and renewed chambers. M01 exposes direct references for sole
+  list members in the applicable chambers. M02 exposes direct references for
+  active automatic components and applies them before filing constraints.
 - A native modal confirms coalition deletion, list deletion and deactivation
   of Altre liste. Deleting a coalition makes its lists autonomous. Deleting a
   list also removes its owned fallback and its references. A source or model

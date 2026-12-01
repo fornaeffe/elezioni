@@ -10,11 +10,6 @@ meantime, the linked file has been edited and the link has not been updated.
 ## Future work
 
 - [ ] **UI polishing**
-  - [ ] In "Ipotesi senza storico e riferimenti dei componenti" do not show
-    controls for settings that are ignored, i.e. if a list has historical members,
-    do not show controls for that list's new component without history. If 
-    even component's references are ignored when a list has historical members,
-    do not list that list in this section's selector at all.
   - [ ] Remove the collapsible "Dettagli" section from general warnings, that 
     currently contains only the warning code. Move the warning code at the end 
     of the warning description, in parentheses.

@@ -6,7 +6,7 @@ import authored from '../../../data/politics-default-scenario.json' with { type:
 import { decodeScenario, encodeScenario } from '../../src/lib/politics/scenario/serialization';
 import { createDefaultCommonPoliticsScenario } from '../../src/lib/politics/scenario/defaults';
 import { politicsDraftKey } from '../../src/lib/politics/files/draft';
-import { createCandidate, selectLaw, setCoalitionScope, setFilings, setRenewal, upsertPlacement } from '../../src/lib/politics/scenario/edits';
+import { createCandidate, selectLaw, setCoalitionScope, setFilings, setMembers, setMembershipLock, setRenewal, upsertPlacement } from '../../src/lib/politics/scenario/edits';
 import type { Location } from '../../src/lib/politics/scenario/schema';
 import { waitForPoliticsReady } from '../fixtures/politics-readiness';
 
@@ -367,8 +367,8 @@ test('field toggletips explain scenario settings and work with keyboard and narr
   await expect(panel).toContainText(/indica il motivo.*candidature già fissate/);
   await expect(page.getByRole('checkbox', { name: 'Disponibile', exact: true })).toBeChecked();
 
-  await open(page, /^Ipotesi senza storico/);
-  await page.getByRole('combobox', { name: 'Componente', exact: true }).selectOption('new:fdi');
+  await open(page, /^Componenti$/);
+  await open(page, /^Ora! · Componente automatico$/);
   for (const [label, content] of [
     ['Profilo geografico', 'stesso valore in tutti i comuni'],
     ['SD profilo', 'incertezza sul profilo geografico'],
@@ -493,7 +493,7 @@ test('bonus declarations remain visible when inactive, reactivate, disclose repl
   await expect(senato.getByRole('button', { name: /^Opzioni coalizione/ })).toBeFocused();
 });
 
-test('list deletion discloses fallback references, respects cancellation and clears the removed component selection', async ({ page }) => {
+test('list deletion discloses fallback references, respects cancellation and removes the component disclosure', async ({ page }) => {
   await page.goto(`${base}/politics/editor`); await ready(page);
   const name = 'Lista da eliminare';
   const addInput = page.getByLabel('Nuova lista', { exact: true });
@@ -504,9 +504,10 @@ test('list deletion discloses fallback references, respects cancellation and cle
   const fallbackId = (await draft(page)).memberships.find((row: { listId: string }) => row.listId === listId).newComponentId;
 
   await open(page, /^Impostazioni avanzate dello scenario$/);
-  await open(page, /^Ipotesi senza storico/);
-  const component = page.getByRole('combobox', { name: 'Componente', exact: true });
-  await component.selectOption(fallbackId);
+  await open(page, /^Componenti$/);
+  const componentTitle = /^Lista da eliminare · Componente automatico$/;
+  await open(page, componentTitle);
+  const component = page.locator('summary').filter({ hasText: componentTitle });
   const reference = page.getByLabel('Riferimento componente (%)', { exact: true });
   await reference.fill('10');
   await reference.blur();
@@ -526,7 +527,7 @@ test('list deletion discloses fallback references, respects cancellation and cle
   await remove.click();
   await confirmation.getByRole('button', { name: 'Elimina lista', exact: true }).click();
   await expect(list).toHaveCount(0);
-  await expect(component).toHaveValue('');
+  await expect(component).toHaveCount(0);
   await expect(reference).toHaveCount(0);
   await expect(addInput).toBeFocused();
   const after = await draft(page);
@@ -807,6 +808,34 @@ test('pools require at least two members when created and edited', async ({ page
   expect((await draft(page)).history.pooling).toEqual(authored.history.pooling);
 });
 
+test('component disclosures follow effective filings and the renewed chamber', async ({ page }) => {
+  let scenario = createDefaultCommonPoliticsScenario();
+  scenario = setMembershipLock(scenario, 'fdi', false);
+  scenario = setMembers(scenario, 'fdi', 'senato', []);
+  scenario = setFilings(scenario, scenario.selection.scrutiny.id, 'ora', []);
+  scenario = setRenewal(scenario, 'senato');
+  scenario = { ...scenario, modelSettings: { ...scenario.modelSettings,
+    M02: { ...scenario.modelSettings.M02, forecastScale: 0 } } };
+  await page.addInitScript(({ key, scenario }) => localStorage.setItem(key, JSON.stringify(scenario)), { key: politicsDraftKey, scenario });
+  await page.goto(`${base}/politics/editor`); await ready(page);
+  await open(page, /^Impostazioni avanzate dello scenario$/);
+  await open(page, /^Componenti$/);
+  const automatic = page.locator('summary').filter({ hasText: /^Fratelli d'Italia · Componente automatico$/ });
+  const historical = page.locator('summary').filter({ hasText: /^Fratelli d'Italia$/ });
+  await expect(historical).toHaveCount(0);
+  await expect(page.locator('summary').filter({ hasText: /^Ora! · Componente automatico$/ })).toHaveCount(0);
+  await automatic.click();
+  const component = automatic.locator('..');
+  await expect(component.getByLabel('SD profilo (log-rapporto)', { exact: true })).toBeVisible();
+  await expect(component.getByLabel(/SD innovazione/)).toHaveCount(0);
+  await component.locator('summary').filter({ hasText: /^Riferimenti avanzati/ }).click();
+  await expect(component.getByLabel('Riferimento componente Senato (%)', { exact: true })).toBeVisible();
+  await expect(component.getByLabel('Riferimento componente Camera (%)', { exact: true })).toHaveCount(0);
+  await page.getByRole('combobox', { name: 'Camere da rinnovare', exact: true }).selectOption('camera');
+  await expect(historical).toBeVisible();
+  await expect(automatic).toHaveCount(0);
+});
+
 test('advanced controls edit source membership and model-specific fallback without losing inactive values', async ({ page }) => {
   await page.goto(`${base}/politics/editor`); await ready(page);
   await open(page, /^Impostazioni avanzate dello scenario$/);
@@ -818,14 +847,29 @@ test('advanced controls edit source membership and model-specific fallback witho
   await expect(poolSummary.locator('..').getByRole('button', {
     name: `Rimuovi ${firstPoolMemberName} dal raggruppamento`, exact: true
   })).toBeVisible();
-  await open(page, /^Ipotesi senza storico/);
-  await page.getByRole('combobox', { name: 'Componente', exact: true }).selectOption('new:fdi');
+  await open(page, /^Componenti$/);
+  const componentTitle = /^Ora! · Componente automatico$/;
+  await expect(page.locator('summary').filter({ hasText: /^Fratelli d'Italia · Componente automatico$/ })).toHaveCount(0);
+  await open(page, /^Fratelli d'Italia$/);
+  const historicalComponent = page.locator('summary').filter({ hasText: /^Fratelli d'Italia$/ }).locator('..');
+  await expect(historicalComponent.getByLabel('Riferimento componente (%)', { exact: true })).toHaveCount(0);
+  await open(page, componentTitle);
   await page.getByLabel('SD profilo (log-rapporto)', { exact: true }).fill('0.7'); await page.getByLabel('SD profilo (log-rapporto)', { exact: true }).blur();
-  expect((await draft(page)).newComponents.find((c: { id: string }) => c.id === 'new:fdi').fallback.M02.profileSd).toBe(0.7);
+  expect((await draft(page)).newComponents.find((c: { id: string }) => c.id === 'new:ora').fallback.M02.profileSd).toBe(0.7);
   await page.getByLabel('Generatore dei voti', { exact: true }).selectOption('M01'); await ready(page);
-  await open(page, /^Ipotesi senza storico/); await page.getByRole('combobox', { name: 'Componente', exact: true }).selectOption('new:fdi');
+  await open(page, /^Componenti$/); await open(page, componentTitle);
   await expect(page.getByText(/M01 usa il profilo regionale/)).toBeVisible();
-  expect((await draft(page)).newComponents.find((c: { id: string }) => c.id === 'new:fdi').fallback.M02.profileSd).toBe(0.7);
+  await expect(page.getByLabel('SD profilo (log-rapporto)', { exact: true })).toHaveCount(0);
+  expect((await draft(page)).newComponents.find((c: { id: string }) => c.id === 'new:ora').fallback.M02.profileSd).toBe(0.7);
+  await open(page, /^Fratelli d'Italia$/);
+  const historyReference = historicalComponent.getByLabel('Riferimento componente (%)', { exact: true });
+  await historyReference.fill('25'); await historyReference.blur();
+  expect((await draft(page)).references).toContainEqual(expect.objectContaining({
+    subject: { kind: 'component', id: 'fdi' }, mean: 0.25, appliesTo: ['M01']
+  }));
+  await open(page, /^Articolo 1$/);
+  await expect(page.locator('summary').filter({ hasText: /^Articolo 1$/ }).locator('..')
+    .getByLabel('Riferimento componente (%)', { exact: true })).toHaveCount(0);
   await open(page, /^Componenti delle fonti storiche$/);
   const historical = JSON.parse(await readFile(`static/${authored.data.historical.uri}`, 'utf8')) as {
     payload: {
