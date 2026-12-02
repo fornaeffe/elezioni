@@ -127,9 +127,10 @@
             {#each summary.groups as group (group.severity + group.code)}<tr>
                 <td>{diagnosticSeverityLabel(group.severity)}</td>
                 <td>
-                  {group.title}
-                  <br />
-                  <code>{group.code}</code>
+                  <details>
+                    <summary>{group.title}</summary>
+                    <p>{group.description} (<code>{group.code}</code>)</p>
+                  </details>
                   {#if !summary.exact}<br />
                     <button
                       onclick={() => select(group.code, group.severity)}

@@ -41,6 +41,7 @@ export function diagnosticTitle(code: string): string {
     I08_PROVISIONAL_SEATS: 'Dotazioni territoriali provvisorie',
     I10_COALITION_RECOVERY_PRIORITY: 'Priorità di recupero nella coalizione',
     I12_TERRITORIAL_ELIGIBILITY: 'Ammissibilità territoriale dei candidati',
+    COMMON_CONTRAST_FALLBACK: 'Contrasto Camera-Senato stimato',
     NORMALIZED_SHARES: 'Quote dei voti normalizzate',
     RESULT_CANCELLED: 'Calcolo annullato', RESULT_INTERRUPTED: 'Calcolo interrotto',
     RESULT_EXECUTION_ERROR: 'Errore di esecuzione', RESULT_STORAGE_ERROR: 'Errore di salvataggio', WORKER_ERROR: 'Errore di esecuzione'
@@ -67,7 +68,7 @@ export function diagnosticMatches(w: ScrutinyWarning, filter: DiagnosticFilter):
     (!filter.text || `${diagnosticTitle(w.code)}\n${w.code}\n${w.message}`.toLocaleLowerCase('it').includes(filter.text.toLocaleLowerCase('it')));
 }
 export interface DiagnosticCount { occurrences: number; simulations: number; lastSimulation: number }
-export interface DiagnosticGroup extends DiagnosticCount { code: string; severity: DiagnosticSeverity; title: string }
+export interface DiagnosticGroup extends DiagnosticCount { code: string; severity: DiagnosticSeverity; title: string; description: string }
 export type DiagnosticGroupCounts = Record<DiagnosticSeverity, number>;
 export function diagnosticGroupCounts(warnings: Iterable<ScrutinyWarning>): DiagnosticGroupCounts {
   const groups = new Set<string>();
@@ -104,7 +105,7 @@ export function createMessageSummary(requested: number, processed: number, exact
       const severity = w.severity ?? 'warning', key = JSON.stringify([severity, w.code]);
       allGroups.set(key, severity);
       if (!diagnosticMatches(w, filter)) return;
-      const group = groups.get(key) ?? { ...empty(), code: w.code, severity, title: diagnosticTitle(w.code) };
+      const group = groups.get(key) ?? { ...empty(), code: w.code, severity, title: diagnosticTitle(w.code), description: w.message };
       count(group, w); count(totals[severity], w); groups.set(key, group);
     },
     finish(offset = 0) {

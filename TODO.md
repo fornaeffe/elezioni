@@ -20,11 +20,11 @@ meantime, the linked file has been edited and the link has not been updated.
     of the warning description, in parentheses.
   - [x] Do not make information messages collapsible. Move the info code at the
     end of the warning description, in parentheses, like warnings.
-  - [ ] In "Riepilogo dei messaggi", under "Messaggio" column, 
+  - [x] In "Riepilogo dei messaggi", under "Messaggio" column,
     show only the error/warning/info title, with a collapsible (default collapsed)
-    description of the message. The code should be at the end of the description,
-    in parentheses.
-  - [ ] Replace "COMMON_CONTRAST_FALLBACK" label with a more meaningful label.
+    description of the message. The message code should be at the end of the
+    description, in parentheses.
+  - [x] Replace "COMMON_CONTRAST_FALLBACK" label with a more meaningful label.
   - [ ] Assess if "Dotazioni territoriali provvisorie" (`I08_PROVISIONAL_SEATS`)
     warning shoud stay both
     in general warnings and in per-simulation warnings, as currently implemented,
