@@ -118,7 +118,7 @@ test('position probabilities and the last-position spinogram use local ranked ev
   await expect(conditional.nth(3)).toHaveText('≥ 60%');
   await metric.selectOption('all');
   await expect(cells.nth(0)).toHaveText('≥ 66,7%');
-  const local = statistics.locator('details').filter({ has: page.locator('summary', { hasText: /^Eletti per collegio o circoscrizione$/ }) });
+  const local = statistics.getByRole('region', { name: 'Eletti per collegio o circoscrizione', exact: true });
   await local.locator(':scope > summary').click();
   await local.getByLabel('Misura del collegio').selectOption('last-position');
   const panel = local.locator('.series-panel');
@@ -169,7 +169,7 @@ test('college spinogram filters joint bonus decisions and reports plotted simula
   await page.getByLabel('Legge elettorale').selectOption(scenario.algorithmId);
   await seedPresentationSession(page, currentArchive(archive, await currentBrowserSession()));
   const statistics = page.getByLabel('Statistiche riforma', { exact: true });
-  const local = statistics.locator('details').filter({ has: page.locator('summary', { hasText: /^Eletti per collegio o circoscrizione$/ }) });
+  const local = statistics.getByRole('region', { name: 'Eletti per collegio o circoscrizione', exact: true });
   await local.locator(':scope > summary').click();
   const filter = local.getByRole('combobox', { name: 'Simulazioni del collegio', exact: true });
   const panel = local.locator('.series-panel');
@@ -222,7 +222,7 @@ test('territorial spinogram switches geography, measures, categories and groupin
   await page.goto(`${process.env.BASE_PATH ?? ''}/politics`);
   await page.getByLabel('Legge elettorale').selectOption(scenario.algorithmId);
   await seedPresentationSession(page, currentArchive(constituencyResult(scenario), await currentBrowserSession()));
-  const local = page.getByLabel('Statistiche riforma', { exact: true }).locator('details').filter({ has: page.locator('summary', { hasText: /^Eletti per collegio o circoscrizione$/ }) });
+  const local = page.getByLabel('Statistiche riforma', { exact: true }).getByRole('region', { name: 'Eletti per collegio o circoscrizione', exact: true });
   await local.locator(':scope > summary').click();
   const panel = local.locator('.series-panel');
   await local.getByLabel('Lista del collegio').selectOption('list:constructed-2');
@@ -293,7 +293,7 @@ test('sparse result tables reconstruct constituency observations solely from sav
   const archive = archivedConstituencyResult(scenario);
   await page.goto(`${process.env.BASE_PATH ?? ''}/politics`);
   await page.getByLabel('Legge elettorale').selectOption(scenario.algorithmId);
-  const local = page.getByLabel('Statistiche riforma', { exact: true }).locator('details').filter({ has: page.locator('summary', { hasText: /^Eletti per collegio o circoscrizione$/ }) });
+  const local = page.getByLabel('Statistiche riforma', { exact: true }).getByRole('region', { name: 'Eletti per collegio o circoscrizione', exact: true });
   for (const sufficient of [true, false]) {
     if (!sufficient) archive.result.tables = archive.result.tables.filter(t => t.name !== 'Candidate outcomes (conditional)');
     const results = page.getByRole('combobox', { name: 'Sessione dei risultati', exact: true });
@@ -490,7 +490,7 @@ test('refinements preserve probabilities, coalition data, bonus decisions, local
   await expect(table.locator('tbody tr')).toHaveCount(3);
   await probabilities.getByLabel('Ramo delle probabilità').selectOption('senato');
   await expect(table.locator('tbody tr').first()).toContainText('100%');
-  const local = statistics.locator('details').filter({ has: page.locator('summary', { hasText: /^Eletti per collegio o circoscrizione$/ }) });
+  const local = statistics.getByRole('region', { name: 'Eletti per collegio o circoscrizione', exact: true });
   await local.locator(':scope > summary').click();
   const list = local.getByLabel('Lista del collegio');
   await list.selectOption('list:constructed-2');

@@ -25,7 +25,7 @@ test('global context precedes exact frequencies and bounded ID inspection, filte
     })));
   for (const style of sectionStyles) expect(style).toEqual(sectionStyles[0]);
   await general.locator(':scope > summary').click();
-  await summary.locator(':scope > summary').click();
+  await expect(summary).toHaveJSProperty('open', true);
   await expect(summary.getByRole('table')).toContainText('1201/1500', { timeout: 30000 });
   await expect(general).toContainText('Model note 25'); // beyond the old 20-note preview
   await expect(general).toContainText('Calcolo interrotto: 1201/1500');
@@ -105,7 +105,7 @@ test('global context precedes exact frequencies and bounded ID inspection, filte
   const previous = await page.getByRole('combobox', { name: 'Sessione dei risultati', exact: true }).inputValue();
   await seedPresentationSession(page, currentArchive(old, await currentBrowserSession()));
   await expect(page.getByRole('combobox', { name: 'Sessione dei risultati', exact: true })).not.toHaveValue(previous, {timeout:30000});
-  await summary.locator(':scope > summary').click();
+  await expect(summary).toHaveJSProperty('open', true);
   await expect(summary).toContainText('Frequenze e ID esatti non ricostruibili', { timeout: 30000 });
   await expect(summary.getByRole('combobox', { name: 'Ramo dei messaggi', exact: true })).toBeDisabled();
   await expect(summary.getByRole('table')).toContainText('6005');
@@ -118,7 +118,7 @@ test('global context precedes exact frequencies and bounded ID inspection, filte
   const beforeZero = await page.getByRole('combobox', { name: 'Sessione dei risultati', exact: true }).inputValue();
   await seedPresentationSession(page, currentArchive(zero, await currentBrowserSession()));
   await expect(page.getByRole('combobox', { name: 'Sessione dei risultati', exact: true })).not.toHaveValue(beforeZero, {timeout:30000});
-  await general.locator(':scope > summary').click();
+  await expect(general).toHaveJSProperty('open', true);
   await summary.locator(':scope > summary').click();
   await expect(general).toContainText('Calcolo interrotto: 0/1500', { timeout: 30000 });
   await expect(summary.locator('.totals')).toContainText('Errore: 0/1500');
@@ -180,7 +180,7 @@ test('diagnostic queries preserve pagination, recover from failures and ignore a
   })));
   diagnostics.rows.push(...Array.from({ length: 51 }, (_, index) => diagnosticCells({
     code: `TEST_GENERAL_${index}`, electionKind: 'politiche', scope: 'global',
-    severity: 'info', message: `General pagination sample ${index}`,
+    severity: index === 0 ? 'error' : 'info', message: `General pagination sample ${index}`,
   })));
 
   await page.goto(`${process.env.BASE_PATH ?? ''}/politics`);
@@ -188,37 +188,44 @@ test('diagnostic queries preserve pagination, recover from failures and ignore a
   await seedPresentationSession(page, currentArchive(archive, fitFile));
 
   const general = page.getByRole('region', { name: 'Informazioni e avvisi generali', exact: true });
-  await general.locator(':scope > summary').click();
+  const summary = page.getByRole('region', { name: 'Messaggi delle simulazioni', exact: true });
+  await expect(general).toHaveJSProperty('open', true);
+  await expect(summary).toHaveJSProperty('open', true);
+  const generalBadge = general.getByLabel('1 errori', { exact: true });
+  const summaryBadge = summary.getByLabel('2 errori', { exact: true });
   const generalPages = general.getByRole('navigation', { name: 'Pagine messaggi generali' });
   const generalLoading = general.getByText('Caricamento messaggi generali…', { exact: true });
+  const loading = summary.getByText('Caricamento riepilogo messaggi…', { exact: true });
+  const pagination = summary.getByRole('navigation', { name: 'Pagine riepilogo' });
   await expect(generalPages).toContainText('1–50 di 79');
+  await expect(pagination).toContainText('1–50 di 55');
   await general.getByRole('button', { name: 'Generali successivi' }).click();
   await expect(generalLoading).toBeVisible();
   await expect(generalPages).toContainText('1–50 di 79');
+  await expect(pagination).toBeVisible();
+  await expect(loading).toBeHidden();
   await page.evaluate(() => document.dispatchEvent(new Event('fail-general-page')));
   await expect(general.getByText('Pagina generale non caricata.')).toBeVisible();
   await expect(generalLoading).toBeHidden();
+  await expect(generalPages).toContainText('1–50 di 79');
+  await expect(generalBadge).toBeVisible();
   await general.getByRole('button', { name: 'Riprova a caricare i messaggi generali' }).click();
   await expect(generalPages).toContainText('51–79 di 79');
-  await general.locator(':scope > summary').click();
 
-  const summary = page.getByRole('region', { name: 'Messaggi delle simulazioni', exact: true });
-  await summary.locator(':scope > summary').click();
-  const pagination = summary.getByRole('navigation', { name: 'Pagine riepilogo' });
-  await expect(pagination).toContainText('1–50 di 55');
   await summary.getByRole('button', { name: 'Riepilogo successivo' }).click();
   await expect(pagination).toContainText('51–55 di 55');
   await expect(summary.getByRole('table').locator('tbody tr')).toHaveCount(5);
 
   const search = summary.getByRole('searchbox', { name: 'Cerca nei messaggi' });
   const apply = summary.getByRole('button', { name: 'Filtra messaggi' });
-  const loading = summary.getByText('Caricamento riepilogo messaggi…', { exact: true });
   const probe = page.locator('html');
   await search.fill('TEST_INFO');
   await expect(pagination).toContainText('51–55 di 55');
   await apply.click();
   await expect(probe).toHaveAttribute('data-summary-probe', 'held');
   await expect(loading).toBeVisible();
+  await expect(generalLoading).toBeHidden();
+  await expect(generalPages).toContainText('51–79 di 79');
   await search.fill('TEST_OTHER');
   await apply.click();
   const table = summary.getByRole('table');
@@ -233,6 +240,7 @@ test('diagnostic queries preserve pagination, recover from failures and ignore a
   await apply.click();
   const error = summary.getByText('Richiesta di prova non riuscita.', { exact: true });
   await expect(error).toBeVisible();
+  await expect(summaryBadge).toBeVisible();
   await expect(loading).toBeHidden();
   await expect(search).toHaveValue('fail summary');
   await search.fill('');

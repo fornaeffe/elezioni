@@ -12,6 +12,9 @@ meantime, the linked file has been edited and the link has not been updated.
 - [ ] **UI polishing**
   - [x] Show severity badges with distinct message-group counts in the general
     and simulation message sections; open a section on load when it has errors.
+  - [x] Keep the current general-message page visible while paging. Isolate
+    loading states and preserve disclosure state and badges on query failures.
+    [Reform browser test diagnosis](docs/history/2026/2026-12-02-reform-e2e-triage.md)
   - [x] Remove the collapsible "Dettagli" section from general warnings, that
     currently contains only the warning code. Move the warning code at the end 
     of the warning description, in parentheses.

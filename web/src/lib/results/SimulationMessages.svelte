@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { onMount } from 'svelte';
   import Notice from '$lib/ui/Notice.svelte';
   import type { ResultServiceClient } from '../core/result-service-client';
   import type { SimulationResult } from '../core/types';
@@ -9,6 +10,7 @@
   } from '../core/diagnostic-messages';
   import ResultSection from './ResultSection.svelte';
   import AffectedSimulations from './AffectedSimulations.svelte';
+  import { createMessageQuery } from './message-query.svelte';
   let {
     client,
     result,
@@ -21,6 +23,7 @@
     onInspect: (simulation: number, chamber?: string) => void;
   } = $props();
   let summaryOffset = $state(0);
+  let open = $state<boolean>();
   let severity = $state(''),
     chamber = $state(''),
     text = $state('');
@@ -32,46 +35,40 @@
     denominator
       ? `${((100 * n) / denominator).toLocaleString('it-IT', { maximumFractionDigits: 2 })}%`
       : 'Non disponibile';
-  async function loadSummary(
-    service: ResultServiceClient,
-    resultId: string | undefined,
-    resultOwner: string,
-    appliedFilter: DiagnosticFilter,
-    offset: number,
-  ) {
+  const query = createMessageQuery((resultId: string, appliedFilter: DiagnosticFilter, offset: number) =>
+    client.call<MessageSummary>('messages-summary', { resultId, owner, filter: appliedFilter, offset }),
+  );
+  const summary = $derived(query.error === undefined ? query.data : undefined);
+  const counts = $derived(query.severityCounts);
+
+  function loadSummary(offset: number) {
+    const resultId = result.storage?.id;
     if (!resultId) return;
-    try {
-      const summary = await service.call<MessageSummary>('messages-summary', {
-        resultId, owner: resultOwner, filter: appliedFilter, offset,
-      });
-      return { summary };
-    } catch (error) {
-      return { error: error instanceof Error ? error.message : String(error) };
-    }
+    summaryOffset = offset;
+    void query.run(resultId, filter, offset);
   }
-  const response = $derived(await loadSummary(client, result.storage?.id, owner, filter, summaryOffset));
-  const summary = $derived(response?.summary);
-  const loading = $derived($effect.pending() > 0);
+
+  onMount(() => { loadSummary(0); });
+
   function applyFilter(event: SubmitEvent) {
     event.preventDefault();
     filter = { severity, chamber, text };
-    summaryOffset = 0;
     selected = undefined;
+    loadSummary(0);
   }
   function select(code: string, severity: string) {
     selected = { code, severity };
   }
 </script>
 
-{#snippet loadingSummary()}<p role="status">Caricamento riepilogo messaggi…</p>{/snippet}
-
 <ResultSection
   title="Messaggi delle simulazioni"
-  open={(summary?.severityCounts.error ?? 0) > 0}
+  open={open ?? ((counts?.error ?? 0) > 0)}
+  onToggle={(value) => { open = value; }}
   badges={[
-    { severity: 'error', count: summary?.severityCounts.error ?? 0 },
-    { severity: 'warning', count: summary?.severityCounts.warning ?? 0 },
-    { severity: 'info', count: summary?.severityCounts.info ?? 0 },
+    { severity: 'error', count: counts?.error ?? 0 },
+    { severity: 'warning', count: counts?.warning ?? 0 },
+    { severity: 'info', count: counts?.info ?? 0 },
   ]}
 >
     <form onsubmit={applyFilter}>
@@ -86,7 +83,7 @@
       </label>
       <label>
         Ramo dei messaggi
-        <select bind:value={chamber} disabled={!summary || summary.contextAvailable === false}>
+        <select bind:value={chamber} disabled={!query.data || query.data.contextAvailable === false}>
           <option value="">Tutti</option>
           <option value="camera">Camera</option>
           <option value="senato">Senato</option>
@@ -98,7 +95,7 @@
       </label>
       <button>Filtra messaggi</button>
     </form>
-    {#if loading}{@render loadingSummary()}
+    {#if query.loading}<p role="status">Caricamento riepilogo messaggi…</p>
     {:else if summary}
       {#if !summary.exact}<p>
           Frequenze e ID esatti non ricostruibili da questo archivio. Sono mostrate solo le occorrenze
@@ -160,9 +157,7 @@
       {#if summary.groupCount > 50}<nav aria-label="Pagine riepilogo">
           <button
             disabled={summaryOffset === 0}
-            onclick={() => {
-              summaryOffset -= 50;
-            }}
+            onclick={() => loadSummary(summaryOffset - 50)}
           >
             Riepilogo precedente
           </button>
@@ -171,18 +166,16 @@
           </span>
           <button
             disabled={summaryOffset + 50 >= summary.groupCount}
-            onclick={() => {
-              summaryOffset += 50;
-            }}
+            onclick={() => loadSummary(summaryOffset + 50)}
           >
             Riepilogo successivo
           </button>
         </nav>{/if}
-    {:else if response?.error !== undefined}<Notice as="p" severity="error" role="status">{response.error}</Notice>
-    {:else}<p>
+    {:else if query.error !== undefined}<Notice as="p" severity="error" role="status">{query.error}</Notice>
+    {:else if !result.storage?.id}<p>
         Riepilogo delle simulazioni non disponibile: esecuzione non avviata.
       </p>{/if}
-    {#if !loading && selected && summary}
+    {#if !query.loading && selected && summary}
       {#key selected}
         <AffectedSimulations
           {client}
