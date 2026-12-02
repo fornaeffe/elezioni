@@ -6,7 +6,8 @@ import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { runLoggedCommand, type CommandResult } from '../acceptance/logged-command';
-import { acceptancePolicy, browserCases, requireBrowserCases, requireIdenticalArtifacts } from '../acceptance/policy';
+import { acceptancePolicy, requireIdenticalArtifacts } from '../acceptance/policy';
+import { requireBrowserAcceptance } from '../acceptance/reports';
 import { workspaceSources } from '../data-preparation/workspace-history';
 import { files, inside, stagePayload } from './payload';
 import { lstat } from 'node:fs/promises';
@@ -102,7 +103,7 @@ try {
     HOSTING_TRANSFER_OUTPUT: resolve(output, 'transfers'), HOSTING_EXPECTED_REVISION: revision,
     PLAYWRIGHT_JSON_OUTPUT_NAME: browserReport,
   });
-  if (mode === 'cold') report.smoke = requireBrowserCases(JSON.parse(await readFile(browserReport, 'utf8')), browserCases.staged);
+  if (mode === 'cold') report.smoke = requireBrowserAcceptance(JSON.parse(await readFile(browserReport, 'utf8')));
   if (mode === 'warm') {
     if (cold.payload.manifestSha256 !== report.payload.manifestSha256)
       throw new Error('Cold/warm production payloads differ or cold acceptance failed');

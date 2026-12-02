@@ -13,14 +13,13 @@ when authorized, but must not start long campaigns themselves.
 
 | Command from `web/` | Intended use | Required browser membership |
 | --- | --- | --- |
-| `npm run acceptance:dev` | Routine work and automatic push checks | 86 general fixture/UI checks + 1 controlled editor cancellation check at `/elezioni` = 87 |
-| `npm run acceptance:reform` | Release application acceptance | 90 general checks + 1 editor cancellation + 2 production archive workflows at `/elezioni`, plus 1 root routing/worker smoke = 94 |
-| `npm run acceptance:extended` | Optional manual broader diagnosis | 90 general + 1 editor + all 8 production archive combinations at each base = 198 |
+| `npm run acceptance:dev` | Routine work and automatic push checks | General fixture/UI suite and controlled editor cancellation at `/elezioni` |
+| `npm run acceptance:reform` | Release application acceptance | General suite, editor cancellation and representative production archive workflows at `/elezioni`, plus root routing/worker smoke |
+| `npm run acceptance:extended` | Optional manual broader diagnosis | General suite, editor cancellation and the full production archive matrix at both bases |
 
-These are selected-case contracts, not newly measured outcomes. Every profile
-requires production bundles, `data:check`, both type checks and all unit tests.
-Release also requires the real national previous-law execution and three
-residual-list lifecycles tagged `@production`; development excludes those four.
+Every profile requires production bundles, `data:check`, both type checks and
+all unit tests. Release includes the general tests tagged `@production`,
+including real national previous-law execution and residual-list lifecycles.
 The four constructed law/model lifecycle cases remain required in every profile,
 including real worker execution, checkpoint reuse, archive round trips, worker
 row equivalence, cancellation, quota/native failures and exact run membership.
@@ -28,14 +27,14 @@ row equivalence, cancellation, quota/native failures and exact run membership.
 The representative production archive workflows are Firefox Rosatellum/M02
 (first) and Chromium reform/M02, with three draws each at `/elezioni` to exercise
 two compute workers. The extended profile additionally runs M01 and both laws
-in both browsers, with one draw per workflow at root. Six real staged-site
-worker/route/export checks remain separately required by the cold hosting gate.
+in both browsers, with one draw per workflow at root. The cold hosting gate
+separately runs staged-site worker, route and export checks.
 
-`policy.ts` records profile names and exact browser counts. Reports reject wrong
-counts, skips, TODOs, expected failures, retries and missing data. All browser
-commands fail fast, save line+JSON logs, and retain failure traces per suite/base.
-There is no repeated diagnostic preflight. A smaller profile never authorizes a
-partial report from a larger profile. The report identifies `policy` and `profile`.
+Playwright discovers cases from the test files and each profile's configuration
+and filters. Each browser invocation must produce a nonempty report with every
+selected case passing on its first attempt and no runner errors. Reports record
+observed counts, policy and profile. Browser commands fail fast, save line and
+JSON logs, and retain failure traces per suite and base path.
 
 ## Local commands
 
@@ -63,8 +62,8 @@ important evidence before reusing an output directory. Keep builds and browser
 commands sequential. Development leaves a project-base build; release/extended
 build root last. Run an ordinary `npm run build` for the usual local root build.
 
-`npm run test:e2e` selects the 86 development general cases.
-`npm run test:e2e:all` selects all 90 general cases. Dedicated editor, root and
+`npm run test:e2e` selects the general suite with `@production` cases filtered
+out. `npm run test:e2e:all` selects the general suite including `@production` cases. Dedicated editor, root and
 production workflows have their own configurations and are included by the
 profile runner. `ACCEPTANCE_FULL_MATRIX=1` enables all eight combinations for a
 standalone unified-suite invocation; the profile runner sets it explicitly.

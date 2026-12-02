@@ -187,12 +187,6 @@ test('1/2/4 compute workers preserve all exported rows, warnings and shared occu
           const native = await service('diagnostics', { resultId: result.storage!.id });
           if (!diagnostics.ok || !native.ok || JSON.stringify(diagnostics.data) !== JSON.stringify(native.data)) throw new Error('Versioned import lost diagnostic membership');
           await service('delete');
-          const legacyId = crypto.randomUUID();
-          const legacy = structuredClone(payload);
-          const events = legacy.result.tables.find((table: { name: string }) => table.name === 'Diagnostic events v2');
-          events.name = 'Diagnostic events v1';
-          const oldImport = await service('import', { resultId: legacyId, file: new File([JSON.stringify(legacy)], 'legacy.json') });
-          if (oldImport.ok || !oldImport.error.message.includes('migrate:politics')) throw new Error('Legacy message version was accepted');
         }
         payload.exportedAt = 'fixed';
         delete payload.result.benchmark.startedAt; delete payload.result.benchmark.elapsedMs; delete payload.result.benchmark.execution;

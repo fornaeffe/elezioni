@@ -23,3 +23,14 @@ standalone-result check recovered an injected released-format I07 occurrence.
 Production preparation regenerated the bundles after the code change
 invalidated the previous implementation fingerprint. The subsequent
 `npm run data:check` verified all 19 artifacts.
+
+## Browser acceptance follow-up
+
+The project-base acceptance run stopped at the worker-count regression test.
+Its v1 rejection assertion exercised the retired fixture importer. The
+common archive browser test now submits the v1 ledger to the production
+import service and checks for migration guidance and an absent saved session.
+The worker-count test still compares native and imported v2 membership and
+checks export equality across one, two and four compute workers.
+Both focused specs passed all six Chromium tests under `/elezioni`.
+`npm run check` passed with zero diagnostics.

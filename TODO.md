@@ -92,6 +92,12 @@ meantime, the linked file has been edited and the link has not been updated.
   failure any more. Make regional result storage follow Common Politics' behavior.
   Then reassess the `resultId` guard in `GeneralMessages`; if no problems
   arise, keep only the `messages-general` path.
+- [ ] Move the content of `web` to the project's root, correcting paths 
+  accordingly.
+- [ ] Review the codebase and search for possible simplifications and cleaning.
+  Simplify where a simpler code still provides the desired result. If runtime
+  checks cover cases that can be fully covered by better type definitions and
+  typecheck at compile time, move that coverage to better type definitions.
 - [ ] Add a majority result section: where the user could compose a majority 
   grouping lists, and the app should show the percentage of simulations in which
   that group owns the majority of seats, and what is the median seat count for 
@@ -198,9 +204,4 @@ meantime, the linked file has been edited and the link has not been updated.
   electors/votes without double counting, and test geographic and joint-bonus
   sensitivity. Distinguish voting-population movement from legal census data
   used for seat apportionment.
-- [ ] Formalize a stable process for legacy archive compatibility. My proposal is
-  a module, loaded only in case of loading of a legacy archive, that converts
-  legacy archives to current format. The only compatibility that the rest of the
-  app should bear is allowing for missing data, when the migration module cannot
-  retrieve or translate data from legacy to current archive.
 

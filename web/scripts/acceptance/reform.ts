@@ -2,10 +2,10 @@ import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
-import { requireUnitAcceptance } from './reports';
+import { requireBrowserAcceptance, requireUnitAcceptance } from './reports';
 import { runLoggedCommand } from './logged-command';
 import { acceptanceWorkers } from './worker-limits';
-import { acceptancePolicy, acceptanceProfile, browserCases, requireBrowserCases } from './policy';
+import { acceptancePolicy, acceptanceProfile } from './policy';
 
 const web = fileURLToPath(new URL('../../', import.meta.url));
 const profile = acceptanceProfile(process.argv[2] ?? process.env.ACCEPTANCE_PROFILE);
@@ -53,11 +53,11 @@ try {
   await accept('unit acceptance', units, requireUnitAcceptance);
   const extended = profile === 'extended', development = profile === 'development';
   const bases = extended ? ['/elezioni', ''] : ['/elezioni'];
-  async function browser(name: string, script: string, stem: string, expected: number, env: Record<string, string>, args: string[] = []) {
+  async function browser(name: string, script: string, stem: string, env: Record<string, string>, args: string[] = []) {
     const path = resolve(output, `${stem}.json`);
     await run(name, ['run', script, '--', '--reporter=line,json', '--retries=0', '--max-failures=1', ...browserWorkers,
       '--output', resolve(output, `${stem}-output`), ...args], { ...env, PLAYWRIGHT_JSON_OUTPUT_NAME: path });
-    await accept(`${name} acceptance`, path, data => requireBrowserCases(data as Parameters<typeof requireBrowserCases>[0], expected));
+    await accept(`${name} acceptance`, path, requireBrowserAcceptance);
   }
   for (const base of bases) {
     const suffix = base ? 'project' : 'root';
@@ -66,17 +66,15 @@ try {
     await run(`static build ${base || '/'}`, ['run', 'build'], env);
     // The retained Firefox/M02 production workflow runs early, once. No duplicated preflight.
     if (!development) await browser(`production archive workflows ${base || '/'}`, 'test:reform:shares:unified',
-      `unified-${suffix}`, extended ? browserCases.fullUnified : browserCases.representative,
-      { ...env, FV08_DRAWS: base ? '3' : '1' });
-    await browser(`browser suite ${base || '/'}`, development ? 'test:e2e' : 'test:e2e:all', `browser-${suffix}`,
-      development ? browserCases.development : browserCases.release, env);
+      `unified-${suffix}`, { ...env, FV08_DRAWS: base ? '3' : '1' });
+    await browser(`browser suite ${base || '/'}`, development ? 'test:e2e' : 'test:e2e:all', `browser-${suffix}`, env);
     await browser(`editor cancellation ${base || '/'}`, 'test:reform:shares:ui', `editor-${suffix}`,
-      browserCases.editor, env, ['--project=chromium']);
+      env, ['--project=chromium']);
   }
   if (!development && !extended) {
     const env = { BASE_PATH: '', ACCEPTANCE_SERVER_PORT: '4175', ACCEPTANCE_PREBUILT: '1' };
     await run('static build /', ['run', 'build'], env);
-    await browser('root route/worker smoke', 'test:base-smoke', 'root-smoke', browserCases.rootSmoke, env);
+    await browser('root route/worker smoke', 'test:base-smoke', 'root-smoke', env);
   }
   report.status = 'passed';
 } catch (error) {

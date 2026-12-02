@@ -27,5 +27,7 @@ test('common archive codecs stream gzip and commit validated sessions in an actu
   expect(result.committed).toBe(true); expect(result.aborted).toBe(true); expect(result.rejected).toBe(true);
   expect(result.currentAccepted).toBe(true); expect(result.oldRejected).toBe(true);
   expect(result.resultOnlyAccepted).toBe(true);
+  expect(result.v1Import).toMatchObject({ ok: false, error: { message: expect.stringContaining('migrate:politics') } });
+  expect(result.v1Manifest).toMatchObject({ ok: false, error: { message: 'Local result session is unavailable' } });
   expect(result.progress.map((p: { phase: string }) => p.phase)).toEqual(['reading', 'validating', 'saving', 'complete']);
 });
