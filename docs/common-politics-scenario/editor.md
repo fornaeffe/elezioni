@@ -61,9 +61,11 @@ All implementation paths below are relative to `web/src/lib/politics/editor/`.
   stable owned fallback component. The latter is activated by absent historical
   members, rather than inserted as a fictitious historical option.
 - The **Componenti** section uses effective filings and memberships for the
-  selected law and renewed chambers. M01 exposes direct references for sole
-  list members in the applicable chambers. M02 exposes direct references for
-  active automatic components and applies them before filing constraints.
+  selected law and renewed chambers. M01 exposes direct references for
+  components that are sole list members in at least one effective filing.
+  M02 exposes them for active automatic components and applies them before
+  filing constraints. Where direct references are available, the editor shows
+  common, Camera and Senato fields for every renewal.
 - A native modal confirms coalition deletion, list deletion and deactivation
   of Altre liste. Deleting a coalition makes its lists autonomous. Deleting a
   list also removes its owned fallback and its references. A source or model

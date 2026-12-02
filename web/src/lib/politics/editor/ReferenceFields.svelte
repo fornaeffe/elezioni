@@ -9,15 +9,15 @@
   type Row = Reference | NonValidReference;
   type Channel = Reference['channel'];
 
-  const channelOptions = [
+  const channels = [
     { id: 'common', heading: 'Entrambe' },
     { id: 'camera', heading: 'Camera' },
     { id: 'senato', heading: 'Senato' }
   ] as const;
 
-  let { scenario, target, scope, label, edit, layout = 'basic', hideCaptionOnWide = false, showCommonRemove = true, channels }: {
+  let { scenario, target, scope, label, edit, layout = 'basic', hideCaptionOnWide = false, showCommonRemove = true }: {
     scenario: PoliticsScenario; target: ReferenceTarget; scope: ReferenceScope; label: string; edit: ApplyEdit;
-    layout?: 'basic' | 'grid'; hideCaptionOnWide?: boolean; showCommonRemove?: boolean; channels?: readonly Channel[];
+    layout?: 'basic' | 'grid'; hideCaptionOnWide?: boolean; showCommonRemove?: boolean;
   } = $props();
 
   const id = $props.id();
@@ -26,7 +26,6 @@
   const nonValid = $derived(target === null);
   const quotaHelp = $derived(referenceQuotaHelp(generator.id, target?.kind ?? 'non-valid', scope.kind));
   const scopeAddress = $derived(scopeKey(scope));
-  const visibleChannels = $derived(channelOptions.filter(option => !channels || channels.includes(option.id)));
   const rows = $derived(referenceRows(scenario, target).filter(row =>
     scopeKey(row.scope) === scopeAddress && row.appliesTo.includes(generator.id)));
 
@@ -62,19 +61,19 @@
   </div>
 {:else}
   <div class="reference-scope" role="group" aria-label={national ? 'Riferimenti nazionali' : `Riferimenti per ${label}`}>
-    <div class="reference-grid" data-sd={generator.referenceSd || undefined} style:--channel-count={visibleChannels.length}>
+    <div class="reference-grid" data-sd={generator.referenceSd || undefined}>
       <div class="heading quota-heading">Quota (%) <Toggletip label="Quota (%)" text={quotaHelp} /></div>
       {#if generator.referenceSd}
         <div class="heading sd-heading">SD (p.p.) <Toggletip label="SD (p.p.)" text={referenceSdHelp} /></div>
       {/if}
-      {#each visibleChannels as { id: channel, heading }, index (channel)}
+      {#each channels as { id: channel, heading } (channel)}
         {@const common = channel === 'common'}
         {@const row = rows.find(row => row.channel === channel)}
         {@const name = national && common ? label : `${label} ${common ? 'comune' : heading}`}
         {@const inputId = `${id}-${channel}-quota`}
-        <div class="channel" data-channel={channel} style:--channel-column={index + 2}>
+        <div class="channel" data-channel={channel}>
           <div class="heading channel-heading">
-            {common && channels && scenario.renewal !== 'joint' ? 'Comune' : heading}
+            {heading}
             {#if common}
               <Toggletip label={heading} text={commonReferenceHelp(national)} />
             {/if}
@@ -85,7 +84,7 @@
             {@render quota(inputId, `${name} (%)`, channel, row)}
           {/if}
           {#if generator.referenceSd}
-            {#if row && !(channels && (row.mean === 0 || row.mean === 1))}
+            {#if row && !(target?.kind === 'component' && (row.mean === 0 || row.mean === 1))}
               {@const boundary = row.mean === 0 || row.mean === 1}
               {@const explicit = row.uncertainty?.origin === 'explicit'}
               {@const sdId = `${id}-${channel}-sd`}
@@ -130,7 +129,7 @@
   .reference-scope { container-type: inline-size; }
   .reference-grid {
     display: grid;
-    grid-template-columns: minmax(max-content, .7fr) repeat(var(--channel-count), minmax(0, 1fr));
+    grid-template-columns: minmax(max-content, .7fr) repeat(3, minmax(0, 1fr));
     grid-template-rows: [heading] auto [quota] auto [actions] auto;
     gap: var(--space-1) var(--space-2);
     margin-block: var(--space-2);
@@ -141,11 +140,13 @@
   }
   .channel {
     display: grid;
-    grid-column: var(--channel-column);
     grid-template-rows: subgrid;
     grid-row: 1 / -1;
     min-inline-size: 0;
   }
+  .channel[data-channel='common'] { grid-column: 2; }
+  .channel[data-channel='camera'] { grid-column: 3; }
+  .channel[data-channel='senato'] { grid-column: 4; }
 
   .heading {
     display: flex;
@@ -199,7 +200,7 @@
     }
     .quota-heading { grid-area: 1 / 2; }
     .sd-heading { grid-area: 1 / 3; }
-    .channel {
+    .channel[data-channel] {
       grid-area: auto / 1 / auto / -1;
       grid-template-columns: subgrid;
       grid-template-rows: auto;

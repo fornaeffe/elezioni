@@ -17,3 +17,10 @@ five focused Chromium editor tests passed. Browser coverage includes component
 visibility, chamber renewal, model switches, saved values, list deletion and
 the shared reference grid. The browser fixture checks the editor without
 executing election simulations.
+
+The follow-up removed channel-level visibility rules. When a component
+supports direct references, the editor uses the shared common, Camera and
+Senato fields for every renewal. M02 execution still rejects chamber-specific
+references outside the renewal. Svelte checks, eight editor model unit tests
+and three focused Chromium tests passed, including visibility of all three
+fields under a Senate-only renewal.

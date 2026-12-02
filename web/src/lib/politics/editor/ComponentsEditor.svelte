@@ -49,9 +49,9 @@
       {:else if component}
         <p>M01 usa il profilo regionale o, in assenza, l’allocazione uguale tra liste.</p>
       {/if}
-      {#if entry.referenceChannels.length}
+      {#if entry.canEditReferences}
         <ReferencesEditor {scenario} target={{ kind: 'component', id: entry.id }} label="Riferimento componente"
-          {assets} {edit} channels={entry.referenceChannels} />
+          {assets} {edit} />
       {:else if model === 'M02'}
         <p>Imposta le quote nelle liste che includono il componente.</p>
       {:else}

@@ -17,9 +17,11 @@ export function editScenario(s: PoliticsScenario, change: (draft: Mutable<Politi
 export const scopeKey = (scope: ReferenceScope) => scope.kind === 'national' ? 'national' : `${scope.kind}:${scope.namespace}:${scope.code}`;
 export type ReferenceTarget = Reference['subject'] | null;
 const sameReferenceTarget = (a: NonNullable<ReferenceTarget>, b: NonNullable<ReferenceTarget>) => a.kind === b.kind && a.id === b.id;
-export function referenceRows(s: PoliticsScenario, target: ReferenceTarget, channels?: readonly Reference['channel'][]): readonly (Reference | NonValidReference)[] {
-  const rows = target ? s.references.filter(r => sameReferenceTarget(r.subject, target)) : s.nonValidReferences;
-  return channels ? rows.filter(r => channels.includes(r.channel) && r.appliesTo.includes(activeGenerator(s).id)) : rows;
+export function referenceRows(s: PoliticsScenario, target: ReferenceTarget): readonly (Reference | NonValidReference)[] {
+  if (!target) return s.nonValidReferences;
+  const model = activeGenerator(s).id;
+  return s.references.filter(r => sameReferenceTarget(r.subject, target) &&
+    (target.kind !== 'component' || r.appliesTo.includes(model)));
 }
 export function setReference(s: PoliticsScenario, target: ReferenceTarget, scope: ReferenceScope,
   channel: Reference['channel'], percent: string, sd?: string) {
@@ -44,9 +46,9 @@ export function setReference(s: PoliticsScenario, target: ReferenceTarget, scope
     else n.nonValidReferences = [...n.nonValidReferences.filter(r => !matches(r)), row as NonValidReference] as Mutable<NonValidReference[]>;
   });
 }
-export function removeReferences(s: PoliticsScenario, target: ReferenceTarget, scopes: readonly ReferenceScope[], channels?: readonly Reference['channel'][]) {
+export function removeReferences(s: PoliticsScenario, target: ReferenceTarget, scopes: readonly ReferenceScope[]) {
   const keys = new Set(scopes.map(scopeKey));
-  const ids = new Set(referenceRows(s, target, channels).filter(r => keys.has(scopeKey(r.scope))).map(r => r.id));
+  const ids = new Set(referenceRows(s, target).filter(r => keys.has(scopeKey(r.scope))).map(r => r.id));
   return editScenario(s, n => {
     if (target) n.references = n.references.filter(r => !ids.has(r.id));
     else n.nonValidReferences = n.nonValidReferences.filter(r => !ids.has(r.id));

@@ -828,9 +828,10 @@ test('component disclosures follow effective filings and the renewed chamber', a
   const component = automatic.locator('..');
   await expect(component.getByLabel('SD profilo (log-rapporto)', { exact: true })).toBeVisible();
   await expect(component.getByLabel(/SD innovazione/)).toHaveCount(0);
+  await expect(component.getByLabel('Riferimento componente (%)', { exact: true })).toBeEditable();
   await component.locator('summary').filter({ hasText: /^Riferimenti avanzati/ }).click();
-  await expect(component.getByLabel('Riferimento componente Senato (%)', { exact: true })).toBeVisible();
-  await expect(component.getByLabel('Riferimento componente Camera (%)', { exact: true })).toHaveCount(0);
+  await expect(component.getByLabel('Riferimento componente Senato (%)', { exact: true })).toBeEditable();
+  await expect(component.getByLabel('Riferimento componente Camera (%)', { exact: true })).toBeEditable();
   await page.getByRole('combobox', { name: 'Camere da rinnovare', exact: true }).selectOption('camera');
   await expect(historical).toBeVisible();
   await expect(automatic).toHaveCount(0);
