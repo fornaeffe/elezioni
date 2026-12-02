@@ -96,23 +96,6 @@ test('global context precedes exact frequencies and bounded ID inspection, filte
   await page.getByLabel('Avvisi riforma', { exact: true }).screenshot({ path: 'test-results/reform-messages-mobile.png' });
   expect(await general.evaluate(e => e.scrollWidth)).toBeLessThanOrEqual(await general.evaluate(e => e.clientWidth));
 
-  // Legacy aggregates only know their first simulation, not exact membership.
-  const legacy = structuredClone(archive);
-  const { completedSimulations: _coverage, ...oldResult } = legacy.result;
-  const old = { ...legacy, result: oldResult };
-  old.result.tables = old.result.tables.filter(t => t.name !== diagnosticTableName);
-  old.result.tables.push({ name: 'Warnings and errors', columns: ['Code', 'Severity', 'First simulation', 'Message', 'Occurrences'], rows: [['TEST_ERROR', 'error', 1, 'Saved aggregate', 6005]] });
-  const previous = await page.getByRole('combobox', { name: 'Sessione dei risultati', exact: true }).inputValue();
-  await seedPresentationSession(page, currentArchive(old, await currentBrowserSession()));
-  await expect(page.getByRole('combobox', { name: 'Sessione dei risultati', exact: true })).not.toHaveValue(previous, {timeout:30000});
-  await expect(summary).toHaveJSProperty('open', true);
-  await expect(summary).toContainText('Frequenze e ID esatti non ricostruibili', { timeout: 30000 });
-  await expect(summary.getByRole('combobox', { name: 'Ramo dei messaggi', exact: true })).toBeDisabled();
-  await expect(summary.getByRole('table')).toContainText('6005');
-  await expect(summary.getByRole('button', { name: /Simulazioni per/ })).toHaveCount(0);
-  await summary.getByRole('button', { name: 'Testi per TEST_ERROR (error)', exact: true }).click();
-  await expect(page.getByRole('region', { name: 'Dettagli messaggio', exact: true })).toContainText('Saved aggregate');
-
   const zero = structuredClone(archive); zero.result.tables = []; zero.result.completedSimulations = 0;
   zero.result.warnings = [{ code: 'RESULT_STORAGE_ERROR', electionKind: 'politiche', severity: 'error', scope: 'execution', message: 'Failure before the first saved run.' }];
   const beforeZero = await page.getByRole('combobox', { name: 'Sessione dei risultati', exact: true }).inputValue();
@@ -250,7 +233,7 @@ test('diagnostic queries preserve pagination, recover from failures and ignore a
 
   await summary.getByRole('button', { name: 'Simulazioni per TEST_ERROR (error)', exact: true }).click();
   const affected = summary.getByRole('region', { name: 'Simulazioni interessate', exact: true });
-  const contextLoading = affected.getByText('Caricamento messaggi originali…', { exact: true });
+  const contextLoading = affected.getByText('Caricamento messaggi…', { exact: true });
   await affected.getByRole('button', { name: 'Messaggi di 1', exact: true }).click();
   await expect(contextLoading).toBeVisible();
   await affected.getByRole('button', { name: 'ID successivi', exact: true }).click();

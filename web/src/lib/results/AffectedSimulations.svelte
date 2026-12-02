@@ -3,18 +3,14 @@
   import { errorMessage } from '../core/operation-error';
   import type { ResultServiceClient } from '../core/result-service-client';
   import type { ScrutinyWarning, SimulationResult } from '../core/types';
-  import {
-    diagnosticTitle,
-    diagnosticSeverityLabel,
-    type DiagnosticFilter,
-  } from '../core/diagnostic-messages';
+  import { diagnosticChamber, diagnosticCopy, diagnosticOccurrence, diagnosticSeatLabel, diagnosticSeverityLabel } from './diagnostic-copy';
+  import type { DiagnosticFilter } from '../core/diagnostic-messages';
   let {
     client,
     result,
     owner,
     filter,
     selected,
-    exact,
     onInspect,
     onClose,
   }: {
@@ -23,7 +19,6 @@
     owner: string;
     filter: DiagnosticFilter;
     selected: { code: string; severity: string };
-    exact: boolean;
     onInspect: (simulation: number, chamber?: string) => void;
     onClose: () => void;
   } = $props();
@@ -82,82 +77,77 @@
 </script>
 
 {#snippet loadingIds()}<p role="status">Caricamento ID…</p>{/snippet}
-{#snippet loadingContext()}<p role="status">Caricamento messaggi originali…</p>{/snippet}
+{#snippet loadingContext()}<p role="status">Caricamento messaggi…</p>{/snippet}
 
-<section aria-label={exact ? 'Simulazioni interessate' : 'Dettagli messaggio'}>
-  <h3>{exact ? 'Simulazioni interessate' : 'Dettagli messaggio'}</h3>
-  {#if exact}<button onclick={onClose}>Chiudi elenco delle simulazioni</button>{/if}
+<section aria-label="Simulazioni interessate">
+  <h3>Simulazioni interessate</h3>
+  <button onclick={onClose}>Chiudi elenco delle simulazioni</button>
   <p>
-    {diagnosticTitle(selected.code)} ·
+    {diagnosticCopy(selected.code).title} ·
     <code>{selected.code}</code>
     · {diagnosticSeverityLabel(selected.severity)}
   </p>
-  {#if exact}
-    <form onsubmit={applyDetails}>
-      <label>
-        Cerca ID simulazione
-        <input type="number" min="1" max={processed} step="1" bind:value={idSearch} />
-      </label>
-      <label>
-        Filtra motivo originale
-        <input type="search" bind:value={reason} />
-      </label>
-      <button>Filtra simulazioni</button>
-    </form>
-    {#if resultId}
-      <svelte:boundary pending={loadingIds}>
-        {@const response = await readPage(client.call<IdPage>('messages-ids', {
-          resultId, owner, filter: selectedFilter, offset: idOffset,
-        }))}
-        {@const ids = response.data}
-        {@const loading = $effect.pending() > 0}
-        <button onclick={exportIds} disabled={exporting || loading || !ids}>
-          {exporting ? 'Preparazione CSV…' : 'Scarica tutti gli ID filtrati CSV'}
-        </button>
-        {#if loading}{@render loadingIds()}
-        {:else if ids}<p>{ids.total} simulazioni interessate</p>
-          <ul class="ids">
-            {#each ids.ids as id (id)}<li>
-                <strong>{id}</strong>
-                <button
-                  onclick={() => {
-                    inspecting = id;
-                    contextOffset = 0;
-                  }}
-                >
-                  Messaggi di {id}
-                </button>
-                <button onclick={() => onInspect(id, filter.chamber)}>Risultato di {id}</button>
-              </li>{:else}<li>Nessuna simulazione corrisponde ai filtri.</li>{/each}
-          </ul>
-          {#if ids.total > 50}<nav aria-label="Pagine ID">
+  <form onsubmit={applyDetails}>
+    <label>
+      Cerca ID simulazione
+      <input type="number" min="1" max={processed} step="1" bind:value={idSearch} />
+    </label>
+    <label>
+      Filtra motivo originale
+      <input type="search" bind:value={reason} />
+    </label>
+    <button>Filtra simulazioni</button>
+  </form>
+  {#if resultId}
+    <svelte:boundary pending={loadingIds}>
+      {@const response = await readPage(client.call<IdPage>('messages-ids', {
+        resultId, owner, filter: selectedFilter, offset: idOffset,
+      }))}
+      {@const ids = response.data}
+      {@const loading = $effect.pending() > 0}
+      <button onclick={exportIds} disabled={exporting || loading || !ids}>
+        {exporting ? 'Preparazione CSV…' : 'Scarica tutti gli ID filtrati CSV'}
+      </button>
+      {#if loading}{@render loadingIds()}
+      {:else if ids}<p>{ids.total} simulazioni interessate</p>
+        <ul class="ids">
+          {#each ids.ids as id (id)}<li>
+              <strong>{id}</strong>
               <button
-                disabled={idOffset === 0}
                 onclick={() => {
-                  idOffset -= 50;
+                  inspecting = id;
+                  contextOffset = 0;
                 }}
               >
-                ID precedenti
+                Messaggi di {id}
               </button>
-              <span>{idOffset + 1}–{Math.min(idOffset + 50, ids.total)} di {ids.total}</span>
-              <button
-                disabled={idOffset + 50 >= ids.total}
-                onclick={() => {
-                  idOffset += 50;
-                }}
-              >
-                ID successivi
-              </button>
-            </nav>{/if}
-        {:else}<Notice as="p" severity="error" role="status">{response.error}</Notice>{/if}
-      </svelte:boundary>
-    {/if}
+              <button onclick={() => onInspect(id, filter.chamber)}>Risultato di {id}</button>
+            </li>{:else}<li>Nessuna simulazione corrisponde ai filtri.</li>{/each}
+        </ul>
+        {#if ids.total > 50}<nav aria-label="Pagine ID">
+            <button
+              disabled={idOffset === 0}
+              onclick={() => {
+                idOffset -= 50;
+              }}
+            >
+              ID precedenti
+            </button>
+            <span>{idOffset + 1}–{Math.min(idOffset + 50, ids.total)} di {ids.total}</span>
+            <button
+              disabled={idOffset + 50 >= ids.total}
+              onclick={() => {
+                idOffset += 50;
+              }}
+            >
+              ID successivi
+            </button>
+          </nav>{/if}
+      {:else}<Notice as="p" severity="error" role="status">{response.error}</Notice>{/if}
+    </svelte:boundary>
   {/if}
-  {#if resultId && (inspecting !== undefined || !exact)}<h4>
-      {inspecting !== undefined
-        ? `Messaggi originali della simulazione ${inspecting}`
-        : 'Testi originali salvati (ID esatti non disponibili)'}
-    </h4>
+  {#if resultId && inspecting !== undefined}
+    <h4>Messaggi della simulazione {inspecting}</h4>
     <svelte:boundary pending={loadingContext}>
       {@const response = await readPage(client.call<ContextPage>('messages-context', {
         resultId, owner, filter: { ...selectedFilter, simulation: inspecting }, offset: contextOffset,
@@ -165,18 +155,22 @@
       {@const context = response.data}
       {#if $effect.pending()}{@render loadingContext()}
       {:else if context}<div class="contexts">{#each context.rows as w, i (contextOffset + i)}<Notice as="article" severity={w.severity ?? 'warning'}>
-            <p>{w.message}</p>
+            {@const detail = diagnosticOccurrence(w)}
+            <p>{detail}</p>
+            {#if detail !== w.message}
+              <details><summary>Testo originale</summary><p>{w.message}</p></details>
+            {/if}
             <p>
               {w.occurrences ?? 1} occorrenze ·
               <code>{w.code}</code>
               {#if w.chamber}
-                · {w.chamber}{/if}
+                · {diagnosticChamber(w.chamber)}{/if}
             </p>
             {#if w.reason}<p>Motivo: {w.reason}</p>{/if}{#if w.lawReference}<p>
                 Riferimento: {w.lawReference}
               </p>{/if}{#if w.interpretationId}<p>Interpretazione: {w.interpretationId}</p>{/if}{#if w.seatId}<p
               >
-                Seggio: {w.seatId}
+                {diagnosticSeatLabel(w.seatId)}
               </p>{/if}{#if w.drawContextId}<p>Sorteggio: {w.drawContextId}</p>{/if}{#if w.todoReference}<p>
                 {w.todoReference}
               </p>{/if}

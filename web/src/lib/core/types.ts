@@ -141,6 +141,7 @@ export interface ScrutinyWarning {
   scope?: 'global' | 'simulation' | 'execution';
   occurrences?: number;
   reason?: string;
+  details?: import('./diagnostic-details').DiagnosticDetails;
 }
 
 export interface ResultTable {

@@ -16,6 +16,9 @@ import type { SourcePoll } from '../../src/lib/politics/reform-2026/vote-share/s
 import { importPoliticsArchiveStream, parsePoliticsResult } from '../../src/lib/politics/files/results';
 import { parsePoliticsCheckpoint, scenarioFingerprint } from '../../src/lib/politics/files/checkpoint';
 import { record } from '../../src/lib/politics/files/validation';
+import { diagnosticCells, diagnosticColumns, diagnosticEvent, diagnosticTableName, validateDiagnosticTable } from '../../src/lib/core/diagnostic-messages';
+import type { ScrutinyWarning } from '../../src/lib/core/types';
+import type { Cell } from '../../src/lib/core/result-store';
 
 type Row = PoliticsScenario['history']['sourceMemberships'][number];
 type V1Poll = Omit<SourcePoll, 'normalized'> & {
@@ -142,6 +145,55 @@ async function extractDraft(reader: JsonStreamReader, archive: boolean) {
   throw new Error('Il file non contiene lo scenario eseguito.');
 }
 
+const releasedDiagnosticTable = 'Diagnostic events v1';
+
+function convertWarning(w: ScrutinyWarning): ScrutinyWarning {
+  const code = w.code === 'R26_SEAT_TABLE_1' ? 'R26_SEAT_SOURCE'
+    : /^R26_SEAT_TABLE_\d+$/.test(w.code) ? 'R26_POPULATION_NOTICE' : w.code;
+  const scope = w.scope ?? (w.simulationId !== undefined ? 'simulation'
+    : /^RESULT_/.test(w.code) || w.code === 'WORKER_ERROR' ? 'execution'
+    : ['R26_CONDITIONAL_CANDIDATES', 'R26_PAIRED_MEAN_MODE', 'R26_FAST_SHARE_REFERENCE', 'R26_SEAT_SOURCE', 'R26_POPULATION_NOTICE'].includes(code)
+      ? 'global' : undefined);
+  const migrated = { ...w, code, ...(scope ? { scope } : {}) };
+  if (code === 'I07_CROSS_REGION_RECOVERY') {
+    const match = /^Provisional I07 ([^:]+): (\S+) -> (\S+); (retained|released|unresolved)\. Original entitlement preserved\.$/.exec(w.message);
+    if (match) {
+      const [, route, origin, destination, disposition] = match;
+      migrated.details = { kind: code, route, origin, destination,
+        outcome: disposition === 'retained' ? 'filled' : disposition === 'released' ? 'unfilled' : 'unresolved' };
+    }
+  } else if (code === 'R26_SEAT_SOURCE') {
+    const censusDate = /^Dotazioni provvisorie I08 basate sul censimento del (\d{4}-\d{2}-\d{2});/.exec(w.message)?.[1];
+    if (censusDate) migrated.details = { kind: code, method: 'census', censusDate };
+    else if (w.message === 'Dotazioni tratte dal decreto di assegnazione indicato nella fonte.')
+      migrated.details = { kind: code, method: 'decree' };
+  }
+  return migrated;
+}
+
+function convertedDiagnosticColumns(columns: string[]) {
+  const withDetails = [...columns, 'Details'];
+  validateDiagnosticTable(diagnosticTableName, withDetails);
+  return withDetails;
+}
+
+function convertDiagnosticRow(cells: Cell[], columns: string[]) {
+  if (cells.length + 1 !== columns.length) throw new Error('Riga del registro diagnostico di origine non valida.');
+  return diagnosticCells(convertWarning(diagnosticEvent([...cells, null], columns)));
+}
+
+function convertCompactResult(document: Record<string, unknown>, executedScenario: PoliticsScenario) {
+  const result = record(document.result) as unknown as ReturnType<typeof parsePoliticsResult>['result'];
+  const tables = result.tables.map(table => {
+    if (table.name !== releasedDiagnosticTable) return table;
+    const columns = convertedDiagnosticColumns([...table.columns]);
+    return { name: diagnosticTableName, columns: diagnosticColumns,
+      rows: table.rows.map(row => convertDiagnosticRow([...row], columns)) };
+  });
+  return parsePoliticsResult({ ...document, executedScenario,
+    result: { ...result, tables, warnings: result.warnings.map(convertWarning) } });
+}
+
 /** Result tables can exceed the size of one V8 string. Copy them one row at a time. */
 async function writeArchive(reader: JsonStreamReader, write: Write) {
   let oldScenario: unknown, executedScenario: PoliticsScenario | undefined, checkpoint: unknown;
@@ -164,10 +216,28 @@ async function writeArchive(reader: JsonStreamReader, write: Write) {
     });
     await write(']');
   };
-  const table = () => object(key => key === 'rows'
-    ? array(async () => write(JSON.stringify(await reader.scalarArray())))
+  const table = () => {
+    let name: unknown, columns: string[] | undefined;
+    return object(async key => {
+      if (key === 'name') {
+        name = await reader.value();
+        await write(JSON.stringify(name === releasedDiagnosticTable ? diagnosticTableName : name));
+      } else if (key === 'columns' && name === releasedDiagnosticTable) {
+        columns = convertedDiagnosticColumns(await reader.value() as string[]);
+        await write(JSON.stringify(diagnosticColumns));
+      } else if (key === 'rows') {
+        if (typeof name !== 'string' || name === releasedDiagnosticTable && !columns)
+          throw new Error('Ordine dei campi della tabella diverso da quello esportato dalla release.');
+        await array(async () => {
+          const row = await reader.scalarArray();
+          await write(JSON.stringify(columns ? convertDiagnosticRow(row, columns) : row));
+        });
+      } else await value();
+    });
+  };
+  const result = () => object(key => key === 'tables' ? array(table)
+    : key === 'warnings' ? array(async () => write(JSON.stringify(convertWarning(await reader.value() as ScrutinyWarning))))
     : value());
-  const result = () => object(key => key === 'tables' ? array(table) : key === 'warnings' ? array(value) : value());
   const run = () => object(async key => {
     if (key === 'result') await result();
     else if (key === 'executedScenario') {
@@ -240,7 +310,7 @@ try {
       else {
         const document = record(await reader.value());
         const converted = kind === 'politics-scenario' ? convertScenario(document, true)
-          : parsePoliticsResult({ ...document, executedScenario: convertScenario(document.executedScenario, false) });
+          : convertCompactResult(document, convertScenario(document.executedScenario, false));
         await write(JSON.stringify(converted) + '\n');
       }
       await reader.finish();

@@ -1,3 +1,5 @@
+import { diagnosticEvent, diagnosticTableIndex, validateDiagnosticTable } from '../../core/diagnostic-messages';
+import { readDiagnosticDetails } from '../../core/diagnostic-details';
 import { array } from '../../core/json-shape';
 import { JsonStreamReader, jsonFileStream } from '../../core/json-stream';
 import { canonicalJson, requiredAssets } from '../scenario/dependencies';
@@ -40,13 +42,21 @@ export function parsePoliticsResult(value: unknown): PoliticsResultEnvelope {
     throw new Error('INVALID_POLITICS_SESSION_COVERAGE');
   for (const warning of run.result.warnings) validateWarningMembership(warning, ids);
   for (const table of run.result.tables) validateTable(table);
+  const diagnosticTable = run.result.tables[diagnosticTableIndex(run.result.tables)];
+  if (diagnosticTable) for (const row of diagnosticTable.rows) {
+    const event = diagnosticEvent(row, diagnosticTable.columns);
+    if (event.simulationId !== undefined && !ids.has(event.simulationId))
+      throw new Error('INVALID_POLITICS_DIAGNOSTIC_MEMBERSHIP');
+  }
   return structuredClone(run);
 }
 function validateWarningMembership(warning: Warning, ids: Set<number>) {
+  if (warning.details) readDiagnosticDetails(warning.details, warning.code);
   if (warning.simulationId !== undefined && !ids.has(warning.simulationId) || warning.scope === 'simulation' && warning.simulationId === undefined)
     throw new Error('INVALID_POLITICS_DIAGNOSTIC_MEMBERSHIP');
 }
 function validateTable(table: PoliticsResultEnvelope['result']['tables'][number]) {
+  validateDiagnosticTable(table.name, table.columns);
   if (new Set(table.columns).size !== table.columns.length || !table.columns.length || table.columns.length > 4096 ||
     table.rows.some(row => row.length !== table.columns.length)) throw new Error('INVALID_POLITICS_RESULT_TABLE');
 }
@@ -112,6 +122,7 @@ export async function importPoliticsArchiveStream(stream: ReadableStream<Uint8Ar
             result.warnings = [];
             await reader.array(async () => {
               const warning = checkShape(warningShape, await reader.value());
+              if (warning.details) readDiagnosticDetails(warning.details, warning.code);
               if (warning.scope === 'simulation' && warning.simulationId === undefined) throw new Error('INVALID_POLITICS_DIAGNOSTIC_MEMBERSHIP');
               if (warning.simulationId !== undefined) warningIds.add(warning.simulationId);
               await sink.warning(warning);

@@ -175,8 +175,7 @@ test('1/2/4 compute workers preserve all exported rows, warnings and shared occu
         });
         const payload = await new Response(file.stream().pipeThrough(new DecompressionStream('gzip'))).json();
         if (computeWorkers === 1) {
-          // Versioned events prove exact membership after import. The legacy
-          // ledger alone may only retain the first affected simulation.
+          // Versioned events prove exact membership after import.
           const resultId = crypto.randomUUID();
           const service = (action: string, fields = {}) => new Promise<any>(resolve => {
             worker.onmessage = event => resolve(event.data);
@@ -190,12 +189,10 @@ test('1/2/4 compute workers preserve all exported rows, warnings and shared occu
           await service('delete');
           const legacyId = crypto.randomUUID();
           const legacy = structuredClone(payload);
-          legacy.result.tables = legacy.result.tables.filter((table: { name: string }) => table.name !== 'Diagnostic events v1');
+          const events = legacy.result.tables.find((table: { name: string }) => table.name === 'Diagnostic events v2');
+          events.name = 'Diagnostic events v1';
           const oldImport = await service('import', { resultId: legacyId, file: new File([JSON.stringify(legacy)], 'legacy.json') });
-          if (!oldImport.ok) throw new Error(oldImport.error.message);
-          const unknown = await service('diagnostics', { resultId: legacyId });
-          if (unknown.ok || !unknown.error.message.includes('Per-simulation diagnostic ledger')) throw new Error('Imported aggregation invented diagnostic frequencies');
-          await service('delete', { resultId: legacyId });
+          if (oldImport.ok || !oldImport.error.message.includes('migrate:politics')) throw new Error('Legacy message version was accepted');
         }
         payload.exportedAt = 'fixed';
         delete payload.result.benchmark.startedAt; delete payload.result.benchmark.elapsedMs; delete payload.result.benchmark.execution;

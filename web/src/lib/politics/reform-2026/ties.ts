@@ -97,6 +97,7 @@ export function resolveTie(
     ...(request.chamber === null ? {} : { chamber: request.chamber }),
     interpretationId: 'I03', drawContextId: request.contextId,
     lawReference: request.lawReference,
+    details: { kind: 'I03_DRAW', stage: request.norm, chosen: draw.chosenId },
     message: 'Final tie resolved by the provisional I03 seeded draw after all express legal criteria.'
   }] : [];
   return { chosenId: draw.chosenId, steps, draws: [draw], warnings };

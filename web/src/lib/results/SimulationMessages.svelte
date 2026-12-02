@@ -3,11 +3,9 @@
   import Notice from '$lib/ui/Notice.svelte';
   import type { ResultServiceClient } from '../core/result-service-client';
   import type { SimulationResult } from '../core/types';
-  import {
-    diagnosticSeverityLabel,
-    type DiagnosticFilter,
-    type MessageSummary,
-  } from '../core/diagnostic-messages';
+  import { diagnosticSeverityLabel } from './diagnostic-copy';
+  import type { DiagnosticFilter } from '../core/diagnostic-messages';
+  import type { MessageSummary } from '../core/stored-diagnostics';
   import ResultSection from './ResultSection.svelte';
   import AffectedSimulations from './AffectedSimulations.svelte';
   import { createMessageQuery } from './message-query.svelte';
@@ -83,7 +81,7 @@
       </label>
       <label>
         Ramo dei messaggi
-        <select bind:value={chamber} disabled={!query.data || query.data.contextAvailable === false}>
+        <select bind:value={chamber} disabled={!query.data}>
           <option value="">Tutti</option>
           <option value="camera">Camera</option>
           <option value="senato">Senato</option>
@@ -97,19 +95,9 @@
     </form>
     {#if query.loading}<p role="status">Caricamento riepilogo messaggi…</p>
     {:else if summary}
-      {#if !summary.exact}<p>
-          Frequenze e ID esatti non ricostruibili da questo archivio. Sono mostrate solo le occorrenze
-          registrate; nessuna simulazione viene rieseguita.
-        </p>{/if}
-      {#if summary.contextAvailable === false}<p>
-          Contesto strutturato non disponibile: ramo, seggio e sorteggio non sono ricostruibili dal vecchio
-          riepilogo. Il filtro del ramo è disattivato.
-        </p>{/if}
       <p class="totals">
         {#each ['error', 'warning', 'info'] as s (s)}<span>
-            {diagnosticSeverityLabel(s)}: {summary.exact
-              ? `${summary.totals[s as keyof typeof summary.totals].simulations}/${requested}`
-              : 'frequenza non disponibile'} · {summary.totals[s as keyof typeof summary.totals].occurrences} occorrenze
+            {diagnosticSeverityLabel(s)}: {summary.totals[s as keyof typeof summary.totals].simulations}/{requested} · {summary.totals[s as keyof typeof summary.totals].occurrences} occorrenze
           </span>{/each}
       </p>
       <div class="scroll">
@@ -131,16 +119,9 @@
                     <summary>{group.title}</summary>
                     <p>{group.description} (<code>{group.code}</code>)</p>
                   </details>
-                  {#if !summary.exact}<br />
-                    <button
-                      onclick={() => select(group.code, group.severity)}
-                      aria-label={`Testi per ${group.code} (${group.severity})`}
-                    >
-                      Testi originali
-                    </button>{/if}
                 </td>
                 <td>
-                  {#if summary.exact}<button
+                  <button
                       onclick={() => select(group.code, group.severity)}
                       aria-label={`Simulazioni per ${group.code} (${group.severity})`}
                     >
@@ -148,7 +129,7 @@
                     </button>
                     {#if processed < requested}<small>
                         {pct(group.simulations, processed)} delle conservate
-                      </small>{/if}{:else}Non disponibile{/if}
+                      </small>{/if}
                 </td>
                 <td>{group.occurrences}</td>
               </tr>{:else}<tr><td colspan="4">Nessun messaggio corrisponde ai filtri.</td></tr>{/each}
@@ -184,7 +165,6 @@
           {owner}
           {filter}
           {selected}
-          exact={summary.exact}
           {onInspect}
           onClose={() => {
             selected = undefined;

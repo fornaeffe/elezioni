@@ -149,8 +149,12 @@ The checkout supplies everything needed for conversion.
   match the public source.
 - **Archives and standalone results.** The converter upgrades the embedded
   scenario for import in the current results viewer and preserves the
-  original execution identity and results. An M02 archive keeps its fitted
-  bytes and gets the fingerprint of the converted embedded scenario.
+  original execution identity and electoral results. It converts the released
+  `Diagnostic events v1` ledger to v2, retaining recorded IDs, occurrences and
+  original text. It recovers structured I07 recovery and seat-source details
+  when the released wording supplies them. Other missing details stay
+  unavailable. An M02 archive keeps its fitted bytes and gets the fingerprint
+  of the converted embedded scenario.
   Viewing the results works with the current release. Restoring the archived
   scenario as-is or replaying the run still requires its original exact
   dependencies. Use `--draft` on the original archive or result to extract

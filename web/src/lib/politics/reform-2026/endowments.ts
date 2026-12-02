@@ -162,8 +162,15 @@ export function chamberGeography(bundle: SeatTableBundle, chamber: Chamber): Cha
   return structuredClone(bundle.chambers.find(c => c.chamber === chamber)!);
 }
 
-export function seatTableMessages(bundle: SeatTableBundle): readonly { severity: 'info' | 'warning'; message: string }[] {
-  return [{ severity: 'info', message: bundle.method === 'I08-v1'
+export function seatTableMessages(bundle: SeatTableBundle): Pick<import('../../core/types').ScrutinyWarning, 'code' | 'severity' | 'message' | 'details'>[] {
+  const census = bundle.method === 'I08-v1';
+  return [{ code: 'R26_SEAT_SOURCE', severity: 'info',
+    details: { kind: 'R26_SEAT_SOURCE', method: census ? 'census' : 'decree', ...(census ? { censusDate: bundle.geography.censusDate } : {}) },
+    message: census
     ? `Dotazioni provvisorie I08 basate sul censimento del ${bundle.geography.censusDate}; non sono tabelle di un decreto di assegnazione.`
-    : 'Dotazioni tratte dal decreto di assegnazione indicato nella fonte.' }, ...bundle.geography.notices.map(({ severity, message }) => ({ severity, message }))];
+    : 'Dotazioni tratte dal decreto di assegnazione indicato nella fonte.' }, ...bundle.geography.notices.map(notice => ({
+      code: 'R26_POPULATION_NOTICE', severity: notice.severity, message: notice.message,
+      details: { kind: 'R26_POPULATION_NOTICE' as const, noticeId: notice.id, method: notice.method,
+        municipalities: notice.municipalityCodes, colleges: notice.collegeIds },
+    }))];
 }

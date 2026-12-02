@@ -1,3 +1,4 @@
+import { diagnosticDetailsShape } from '../../core/diagnostic-details';
 /** File schemas are independent of authored scenarios, models and fitted-state codecs. */
 import { array, boolean, count, isCalendarDate, literal, nullable, object, optional, positive, scalar, text, union, type Infer } from '../../core/json-shape';
 import { assetShape, nonnegative, scenarioShape } from './schema';
@@ -22,7 +23,7 @@ export const warningShape = object({ code: text, electionKind: literal('politich
   severity: literal('info', 'warning', 'error'), simulationId: optional(positive),
   lawReference: optional(text), todoReference: optional(text), chamber: optional(literal('camera', 'senato')),
   interpretationId: optional(text), seatId: optional(text), drawContextId: optional(text),
-  scope: optional(literal('global', 'simulation', 'execution')), occurrences: optional(positive), reason: optional(text) });
+  scope: optional(literal('global', 'simulation', 'execution')), occurrences: optional(positive), reason: optional(text), details: optional(diagnosticDetailsShape) });
 export const cellShape = union(nullable(scalar<string>(v => typeof v === 'string', 'a string')),
   scalar<number>(v => typeof v === 'number' && Number.isFinite(v), 'a finite number'), boolean);
 export const tableShape = object({ name: text, columns: array(text), rows: array(array(cellShape)) });

@@ -3,7 +3,8 @@
   import Notice from '$lib/ui/Notice.svelte';
   import type { ResultServiceClient } from '../core/result-service-client';
   import type { ScrutinyWarning, SimulationResult } from '../core/types';
-  import { diagnosticGroupCounts, diagnosticScope, diagnosticTitle, diagnosticSeverityLabel, type DiagnosticGroupCounts } from '../core/diagnostic-messages';
+  import { diagnosticGroupCounts, diagnosticScope, type DiagnosticGroupCounts } from '../core/diagnostic-messages';
+  import { diagnosticChamber, diagnosticCopy, diagnosticSeverityLabel } from './diagnostic-copy';
   import { createMessageQuery } from './message-query.svelte';
   import ResultSection from './ResultSection.svelte';
   let { client, result, owner }: { client: ResultServiceClient; result: SimulationResult; owner: string } =
@@ -42,6 +43,8 @@
 
 {#snippet messagePage(general: MessagePage)}
   {#each general.rows as w, i (general.offset + i)}
+    {@const copy = diagnosticCopy(w.code)}
+    {@const detail = copy.formatDetails?.(w) ?? (diagnosticScope(w) === 'execution' || copy.title === w.code ? w.message : copy.description)}
     <Notice as="article" severity={w.severity ?? 'warning'}>
       <p class="scope">
         {diagnosticSeverityLabel(w.severity)} · {diagnosticScope(w) === 'global'
@@ -50,9 +53,9 @@
             ? 'Esecuzione'
             : 'Ambito non documentato nell’archivio'}
       </p>
-      <h4>{diagnosticTitle(w.code)}</h4>
-      <p>{w.message} (<code>{w.code}</code>)</p>
-      {#if w.chamber}<p>· {w.chamber}</p>{/if}
+      <h4>{copy.title}</h4>
+      <p>{detail} (<code>{w.code}</code>)</p>
+      {#if w.chamber}<p>· {diagnosticChamber(w.chamber)}</p>{/if}
       {#if w.lawReference}<p>Riferimento: {w.lawReference}</p>{/if}
       {#if w.todoReference}<p>{w.todoReference}</p>{/if}
     </Notice>

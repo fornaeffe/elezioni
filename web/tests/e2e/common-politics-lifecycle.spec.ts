@@ -38,7 +38,7 @@ async function observations(page: Page, id: string) {
       const record = await get(db.transaction('results').objectStore('results').get(id));
       const result: unknown[] = [];
       for (const [index, table] of record.result.storage.tables.entries()) {
-        if (!['Reform vote shares', 'List seat-vote plot data', 'Reform statistical series v1', 'Diagnostic events v1'].includes(table.name)) continue;
+        if (!['Reform vote shares', 'List seat-vote plot data', 'Reform statistical series v1', 'Diagnostic events v2'].includes(table.name)) continue;
         const chunks = await get(db.transaction('chunks').objectStore('chunks').getAll(IDBKeyRange.bound([id, index, 0], [id, index, Number.MAX_SAFE_INTEGER])));
         const rows = [];
         for (const chunk of chunks.slice(0, table.chunks)) {

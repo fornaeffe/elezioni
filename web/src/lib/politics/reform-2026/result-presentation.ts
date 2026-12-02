@@ -85,7 +85,7 @@ export function createReformPresentation(scenario: ReformGenerationScenario|Rele
   const warn = (w: ScrutinyWarning) => {
     const { occurrences = 1, ...context } = w;
     const key = json([context.code, context.severity, context.message, context.simulationId, context.chamber,
-      context.lawReference, context.todoReference, context.interpretationId, context.seatId, context.drawContextId, context.scope, context.reason]), existing = warnings.get(key);
+      context.lawReference, context.todoReference, context.interpretationId, context.seatId, context.drawContextId, context.scope, context.reason, context.details]), existing = warnings.get(key);
     if (existing) existing.occurrences += occurrences;
     else warnings.set(key, { ...context, scope: context.scope ?? (context.simulationId ? 'simulation' : undefined), occurrences });
   };
@@ -101,7 +101,7 @@ export function createReformPresentation(scenario: ReformGenerationScenario|Rele
     meta('Chamber covariance profile (sensitivity assumption)', snapshot.models.chambers.profiles.find(p => p.id === scenario.chamberProfileId));
     meta('Source versions', [...snapshot.sourceVersions, ...snapshot.models.sourceVersions]);
     meta('Model and geography assumptions', [...snapshot.assumptions, ...snapshot.models.assumptions]);
-    seatTableMessages(snapshot.seats).forEach((notice, i) => warn({ code: `R26_SEAT_TABLE_${i + 1}`, electionKind: 'politiche', ...notice, scope: 'global' }));
+    seatTableMessages(snapshot.seats).forEach(notice => warn({ ...notice, electionKind: 'politiche', scope: 'global' }));
     warn({ code: 'R26_CONDITIONAL_CANDIDATES', scope: 'global', electionKind: 'politiche', severity: 'warning', message:
       'Identità, seggi coperti e recuperi con preferenze sintetiche sono condizionati al modello e al profilo scelto; non sono previsioni individuali. I profili descrivono sensibilità, non intervalli di incertezza calibrata.' });
     if(('data' in scenario))warn({code:'R26_FAST_SHARE_REFERENCE',scope:'global',electionKind:'politiche',severity:'info',message:'Le quote di lista intervengono sul riferimento conservando la probabilità di voto valido. Non valido e affluenza hanno input separati. Componenti senza stima diretta usano riferimenti e ipotesi dichiarati; la dipendenza tra rami è un’ipotesi di sensibilità.'});

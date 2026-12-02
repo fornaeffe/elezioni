@@ -10,21 +10,6 @@ meantime, the linked file has been edited and the link has not been updated.
 ## Future work
 
 - [ ] **UI polishing**
-  - [x] Show severity badges with distinct message-group counts in the general
-    and simulation message sections; open a section on load when it has errors.
-  - [x] Keep the current general-message page visible while paging. Isolate
-    loading states and preserve disclosure state and badges on query failures.
-    [Reform browser test diagnosis](docs/history/2026/2026-12-02-reform-e2e-triage.md)
-  - [x] Remove the collapsible "Dettagli" section from general warnings, that
-    currently contains only the warning code. Move the warning code at the end 
-    of the warning description, in parentheses.
-  - [x] Do not make information messages collapsible. Move the info code at the
-    end of the warning description, in parentheses, like warnings.
-  - [x] In "Riepilogo dei messaggi", under "Messaggio" column,
-    show only the error/warning/info title, with a collapsible (default collapsed)
-    description of the message. The message code should be at the end of the
-    description, in parentheses.
-  - [x] Replace "COMMON_CONTRAST_FALLBACK" label with a more meaningful label.
   - [ ] Assess if "Dotazioni territoriali provvisorie" (`I08_PROVISIONAL_SEATS`)
     warning shoud stay both
     in general warnings and in per-simulation warnings, as currently implemented,
@@ -47,12 +32,6 @@ meantime, the linked file has been edited and the link has not been updated.
     "Risultato di" should also scroll the page to bring inspected simulation's
     results' section in view, with a "Torna su" button available (while still 
     meaningful).
-  - [ ] Details opened clicking on "Messaggi di ..." button (or expanding the 
-    affected simulation row, in the previous TODO is implemented) should be made
-    more readable: develop a solution to translate syntaxes like 
-    `same-list-other-territory: senato:territory:09 -> senato:territory:11; retained`
-    or `["senato","ordinary","senato:P:090001","fdi",5]`
-    into human-readable meaningful phrases.
   - [ ] When results are loading, "Vincitori del premio" shows "Nessuna 
     assegnazione del premio disponibile" as if there aren't any data available.
     If this message only represent a placeholder while data are loading, it should
@@ -219,5 +198,9 @@ meantime, the linked file has been edited and the link has not been updated.
   electors/votes without double counting, and test geographic and joint-bonus
   sensitivity. Distinguish voting-population movement from legal census data
   used for seat apportionment.
-
+- [ ] Formalize a stable process for legacy archive compatibility. My proposal is
+  a module, loaded only in case of loading of a legacy archive, that converts
+  legacy archives to current format. The only compatibility that the rest of the
+  app should bear is allowing for missing data, when the migration module cannot
+  retrieve or translate data from legacy to current archive.
 

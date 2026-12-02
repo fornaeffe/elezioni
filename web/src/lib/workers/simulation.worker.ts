@@ -19,8 +19,8 @@ self.onmessage = (event: MessageEvent<SimulationRequest | ResultServiceRequest>)
   const startedAt = new Date().toISOString(), started = performance.now();
   void run(simulation).catch(error => post({
     type: 'result', status: 'not_implemented', tables: [],
-    warnings: [{ code: 'WORKER_ERROR', electionKind: simulation.kind, severity: 'error',
-      ...(error instanceof WorkspaceExecutionError ? { simulationId: error.simulationId, chamber: error.chamber, scope: 'execution', reason: error.reason } : {}),
+    warnings: [{ code: 'WORKER_ERROR', scope: 'execution', electionKind: simulation.kind, severity: 'error',
+      ...(error instanceof WorkspaceExecutionError ? { simulationId: error.simulationId, chamber: error.chamber, reason: error.reason } : {}),
       message: error instanceof Error ? error.message : String(error) }],
     benchmark: { startedAt, elapsedMs: performance.now() - started, simulations: simulation.simulations,
       dataVersion: simulation.dataVersion, scrutinyAlgorithmId: simulation.scrutinyAlgorithmId, seed: simulation.seed },

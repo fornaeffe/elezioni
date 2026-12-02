@@ -9,11 +9,11 @@ vi.mock('./result-store', async importOriginal => ({ ...await importOriginal<typ
   storedRows: async function* (_id: string, table: number) { for (const cells of data.get(table) ?? []) yield cells; }
 }));
 const warning = (simulationId?: number, extra: Partial<ScrutinyWarning> = {}): ScrutinyWarning => ({ code: 'A', electionKind: 'politiche', severity: 'error', message: 'Original', simulationId, ...extra });
-function record(versioned = true, indexed = false): StoredResult {
+function record(): StoredResult {
   return { id: 'test', owner: 'owner', scenario: {} as StoredResult['scenario'], exports: [], result: {
     type: 'result', status: 'not_implemented', warnings: [], tables: [], benchmark: { startedAt: '', dataVersion: '', simulations: 1500, elapsedMs: 1 },
     storage: { id: 'test', state: 'interrupted', completedSimulations: 1201, compressedBytes: 0, maxChunkBytes: 0, warningCounts: { error: 0, warning: 0, info: 0 },
-      tables: [{ name: versioned ? diagnosticTableName : 'Warnings and errors', columns: versioned ? diagnosticColumns : ['Code', 'Severity', 'First simulation', 'Message', 'Occurrences'], rows: 0, chunks: 0, runIndexed: indexed }] }
+      tables: [{ name: diagnosticTableName, columns: diagnosticColumns, rows: 0, chunks: 0 }] }
   } };
 }
 beforeEach(() => data.clear());
@@ -45,16 +45,29 @@ it('prioritizes global failures/warnings and retains notes beyond the manifest p
   expect((await storedMessageSummary(saved)).groupCount).toBe(0);
 });
 
-it('uses legacy native membership only when storage proves it and refuses imported first-ID aggregates', async () => {
-  data.set(0, [['A', 'error', 1, 'Saved aggregate', 50]]);
-  expect(await storedMessageSummary(record(false))).toMatchObject({ exact: false, groups: [expect.objectContaining({ occurrences: 50, simulations: 0 })] });
-  await expect(storedMessageIdPage(record(false))).rejects.toThrow('non sono ricostruibili');
-  expect(await storedMessageSummary(record(false, true))).toMatchObject({ exact: true, groups: [expect.objectContaining({ occurrences: 50, simulations: 1 })] });
-  expect(await storedMessageIdPage(record(false, true))).toEqual({ ids: [1], total: 1 });
-  const empty = record(false); empty.result.completedSimulations = 0; empty.result.storage!.completedSimulations = 0; empty.result.storage!.tables = [];
-  data.clear();
-  expect(await storedMessageSummary(empty)).toMatchObject({ exact: true, contextAvailable: true, groupCount: 0 });
-  expect(await storedMessageIdPage(empty)).toEqual({ ids: [], total: 0 });
+it('rejects an old event version and supports a zero-coverage session', async () => {
+  const saved = record();
+  saved.result.storage!.tables[0].name = 'Diagnostic events v1';
+  await expect(storedMessageSummary(saved)).rejects.toThrow('migrate:politics');
+  saved.result.storage!.completedSimulations = 0;
+  saved.result.storage!.tables = [];
+  expect(await storedMessageSummary(saved)).toMatchObject({ groupCount: 0 });
+  expect(await storedMessageIdPage(saved)).toEqual({ ids: [], total: 0 });
+});
+
+it('searches formatted details and keeps the group description stable across occurrences', async () => {
+  const code = 'I07_CROSS_REGION_RECOVERY';
+  data.set(0, [
+    diagnosticCells(warning(1, { code, message: 'Proof A', details: { kind: code, origin: 'senato:territory:09', destination: 'senato:territory:11', route: 'same-list-other-territory', outcome: 'filled' } })),
+    diagnosticCells(warning(2, { code, message: 'Proof B' })),
+  ]);
+  const saved = record();
+  const first = await storedMessageSummary(saved, { text: 'Toscana' });
+  const second = await storedMessageSummary(saved, { text: 'Proof B' });
+  expect(first.groups[0].description).toBe(second.groups[0].description);
+  expect(first.groups[0].description).toContain('interpretazione provvisoria I07');
+  expect(await storedMessageIdPage(saved, { text: 'Toscana' })).toEqual({ ids: [1], total: 1 });
+  expect((await storedMessageContext(saved, { text: 'Toscana' })).rows[0].message).toBe('Proof A');
 });
 
 it('rejects corrupt ordering even when the filter matches no rows', async () => {
