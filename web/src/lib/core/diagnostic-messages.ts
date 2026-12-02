@@ -68,10 +68,22 @@ export function diagnosticMatches(w: ScrutinyWarning, filter: DiagnosticFilter):
 }
 export interface DiagnosticCount { occurrences: number; simulations: number; lastSimulation: number }
 export interface DiagnosticGroup extends DiagnosticCount { code: string; severity: DiagnosticSeverity; title: string }
+export type DiagnosticGroupCounts = Record<DiagnosticSeverity, number>;
+export function diagnosticGroupCounts(warnings: Iterable<ScrutinyWarning>): DiagnosticGroupCounts {
+  const groups = new Set<string>();
+  for (const warning of warnings) groups.add(JSON.stringify([warning.severity ?? 'warning', warning.code]));
+  const counts: DiagnosticGroupCounts = { error: 0, warning: 0, info: 0 };
+  for (const key of groups) {
+    const severity = JSON.parse(key)[0] as DiagnosticSeverity;
+    counts[severity]++;
+  }
+  return counts;
+}
 export function createMessageSummary(requested: number, processed: number, exact: boolean, filter: DiagnosticFilter = {}) {
   if (!Number.isSafeInteger(requested) || requested < 1 || !Number.isSafeInteger(processed) || processed < 0 || processed > requested) throw new Error('Invalid diagnostic denominator');
   const empty = (): DiagnosticCount => ({ occurrences: 0, simulations: 0, lastSimulation: 0 });
   const groups = new Map<string, DiagnosticGroup>();
+  const allGroups = new Map<string, DiagnosticSeverity>();
   const totals = { error: empty(), warning: empty(), info: empty() };
   let lastSimulation = 0;
   function count(target: DiagnosticCount, w: ScrutinyWarning) {
@@ -89,15 +101,18 @@ export function createMessageSummary(requested: number, processed: number, exact
         if (w.simulationId < lastSimulation) throw new Error('Diagnostic ledger is not in simulation order');
         lastSimulation = w.simulationId;
       }
-      if (!diagnosticMatches(w, filter)) return;
       const severity = w.severity ?? 'warning', key = JSON.stringify([severity, w.code]);
+      allGroups.set(key, severity);
+      if (!diagnosticMatches(w, filter)) return;
       const group = groups.get(key) ?? { ...empty(), code: w.code, severity, title: diagnosticTitle(w.code) };
       count(group, w); count(totals[severity], w); groups.set(key, group);
     },
     finish(offset = 0) {
       const rank = { error: 0, warning: 1, info: 2 };
       const rows = [...groups.values()].sort((a, b) => rank[a.severity] - rank[b.severity] || b.simulations - a.simulations || b.occurrences - a.occurrences || a.code.localeCompare(b.code));
-      return { requested, processed, exact, totals, groups: rows.slice(offset, offset + 50), groupCount: rows.length };
+      const severityCounts: DiagnosticGroupCounts = { error: 0, warning: 0, info: 0 };
+      for (const severity of allGroups.values()) severityCounts[severity]++;
+      return { requested, processed, exact, totals, severityCounts, groups: rows.slice(offset, offset + 50), groupCount: rows.length };
     }
   };
 }

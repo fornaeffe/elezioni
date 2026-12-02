@@ -1,5 +1,5 @@
 import { cellsWarning, storedRows, type StoredResult } from './result-store';
-import { createMessageSummary, diagnosticCells, diagnosticColumns, diagnosticEvent, diagnosticMatches, diagnosticScope, diagnosticTableName, type DiagnosticFilter } from './diagnostic-messages';
+import { createMessageSummary, diagnosticCells, diagnosticColumns, diagnosticEvent, diagnosticMatches, diagnosticScope, diagnosticTableName, type DiagnosticFilter, type DiagnosticGroupCounts } from './diagnostic-messages';
 import type { ScrutinyWarning } from './types';
 
 /** Versioned events prove exact import membership. Legacy native chunks can
@@ -49,17 +49,21 @@ export async function storedMessageSummary(record: StoredResult, filter: Diagnos
 }
 export async function storedMessageContext(record: StoredResult, filter: DiagnosticFilter = {}, offset = 0, general = false) {
   const rows: ScrutinyWarning[] = []; let total = 0;
+  const groupKeys = new Set<string>();
   pageOffset(offset);
   // Three streaming passes give general failures/warnings priority over compact
   // information notes without retaining every condition in an array.
   for (const severity of general ? ['error', 'warning', 'info'] : ['']) {
     for await (const w of messages(record)) {
       if (general ? diagnosticScope(w) === 'simulation' || (w.severity ?? 'warning') !== severity : diagnosticScope(w) !== 'simulation' || !diagnosticMatches(w, filter)) continue;
+      if (general) groupKeys.add(JSON.stringify([severity, w.code]));
       if (total >= offset && rows.length < 50) rows.push(w);
       total++;
     }
   }
-  return { rows, total, exact: source(record).exact };
+  const severityCounts: DiagnosticGroupCounts = { error: 0, warning: 0, info: 0 };
+  for (const key of groupKeys) severityCounts[JSON.parse(key)[0] as keyof DiagnosticGroupCounts]++;
+  return { rows, total, exact: source(record).exact, ...(general ? { severityCounts } : {}) };
 }
 /** No all-ID Set or array: committed event order is ascending by simulation.
  * Duplicates in one run do not advance the cursor. */

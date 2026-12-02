@@ -10,6 +10,8 @@ meantime, the linked file has been edited and the link has not been updated.
 ## Future work
 
 - [ ] **UI polishing**
+  - [x] Show severity badges with distinct message-group counts in the general
+    and simulation message sections; open a section on load when it has errors.
   - [x] Remove the collapsible "Dettagli" section from general warnings, that
     currently contains only the warning code. Move the warning code at the end 
     of the warning description, in parentheses.

@@ -49,6 +49,9 @@
       return { error: error instanceof Error ? error.message : String(error) };
     }
   }
+  const response = $derived(await loadSummary(client, result.storage?.id, owner, filter, summaryOffset));
+  const summary = $derived(response?.summary);
+  const loading = $derived($effect.pending() > 0);
   function applyFilter(event: SubmitEvent) {
     event.preventDefault();
     filter = { severity, chamber, text };
@@ -62,11 +65,15 @@
 
 {#snippet loadingSummary()}<p role="status">Caricamento riepilogo messaggi…</p>{/snippet}
 
-<ResultSection title="Messaggi delle simulazioni">
-  <svelte:boundary pending={loadingSummary}>
-    {@const response = await loadSummary(client, result.storage?.id, owner, filter, summaryOffset)}
-    {@const summary = response?.summary}
-    {@const loading = $effect.pending() > 0}
+<ResultSection
+  title="Messaggi delle simulazioni"
+  open={(summary?.severityCounts.error ?? 0) > 0}
+  badges={[
+    { severity: 'error', count: summary?.severityCounts.error ?? 0 },
+    { severity: 'warning', count: summary?.severityCounts.warning ?? 0 },
+    { severity: 'info', count: summary?.severityCounts.info ?? 0 },
+  ]}
+>
     <form onsubmit={applyFilter}>
       <label>
         Gravità dei messaggi
@@ -191,7 +198,6 @@
         />
       {/key}
     {/if}
-  </svelte:boundary>
 </ResultSection>
 
 <style>
