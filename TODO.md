@@ -10,10 +10,10 @@ meantime, the linked file has been edited and the link has not been updated.
 ## Future work
 
 - [ ] **UI polishing**
-  - [ ] Remove the collapsible "Dettagli" section from general warnings, that 
+  - [x] Remove the collapsible "Dettagli" section from general warnings, that
     currently contains only the warning code. Move the warning code at the end 
     of the warning description, in parentheses.
-  - [ ] Do not make information messages collapsible. Move the info code at the
+  - [x] Do not make information messages collapsible. Move the info code at the
     end of the warning description, in parentheses, like warnings.
   - [ ] In "Riepilogo dei messaggi", under "Messaggio" column, 
     show only the error/warning/info title, with a collapsible (default collapsed)

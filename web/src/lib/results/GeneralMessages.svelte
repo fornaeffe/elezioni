@@ -42,18 +42,11 @@
             ? 'Esecuzione'
             : 'Ambito non documentato nell’archivio'}
       </p>
-      {#if w.severity !== 'info'}<h4>{diagnosticTitle(w.code)}</h4>
-        <p>{w.message}</p>{/if}
-      <ResultSection compact title={w.severity === 'info' ? diagnosticTitle(w.code) : 'Dettagli'}>
-        <p>
-          <code>{w.code}</code>
-          {#if w.chamber}
-            · {w.chamber}{/if}
-        </p>
-        {#if w.severity === 'info'}<p>{w.message}</p>{/if}
-        {#if w.lawReference}<p>Riferimento: {w.lawReference}</p>{/if}
-        {#if w.todoReference}<p>{w.todoReference}</p>{/if}
-      </ResultSection>
+      <h4>{diagnosticTitle(w.code)}</h4>
+      <p>{w.message} (<code>{w.code}</code>)</p>
+      {#if w.chamber}<p>· {w.chamber}</p>{/if}
+      {#if w.lawReference}<p>Riferimento: {w.lawReference}</p>{/if}
+      {#if w.todoReference}<p>{w.todoReference}</p>{/if}
     </Notice>
   {:else}<p>Nessun messaggio generale registrato.</p>{/each}
   {#if general.total > pageSize}<nav aria-label="Pagine messaggi generali">
