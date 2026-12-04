@@ -55,6 +55,23 @@ it('rejects an old event version and supports a zero-coverage session', async ()
   expect(await storedMessageIdPage(saved)).toEqual({ ids: [], total: 0 });
 });
 
+it('shows the general seat source once and omits its legacy simulation duplicates', async () => {
+  const saved = record();
+  const seatSource = diagnosticCells(warning(undefined, {
+    code: 'R26_SEAT_SOURCE', scope: 'global', severity: 'info',
+    details: { kind: 'R26_SEAT_SOURCE', method: 'census', censusDate: '2021-12-31' },
+  }));
+  const duplicate = diagnosticCells(warning(1, { code: 'I08_PROVISIONAL_SEATS', severity: 'warning' }));
+  const other = diagnosticCells(warning(2));
+  data.set(0, [seatSource, duplicate, other]);
+  expect((await storedMessageContext(saved, {}, 0, true)).rows.map(w => w.code)).toEqual(['R26_SEAT_SOURCE']);
+  expect((await storedMessageSummary(saved)).groups.map(g => g.code)).toEqual(['A']);
+  expect((await storedMessageContext(saved)).rows.map(w => w.code)).toEqual(['A']);
+  expect(await storedMessageIdPage(saved)).toEqual({ ids: [2], total: 1 });
+  data.set(0, [duplicate, other]);
+  expect(await storedMessageIdPage(saved, { code: 'I08_PROVISIONAL_SEATS' })).toEqual({ ids: [1], total: 1 });
+});
+
 it('searches formatted details and keeps the group description stable across occurrences', async () => {
   const code = 'I07_CROSS_REGION_RECOVERY';
   data.set(0, [

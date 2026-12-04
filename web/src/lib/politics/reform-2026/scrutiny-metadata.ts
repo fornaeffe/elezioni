@@ -27,7 +27,6 @@ export function scrutinyMetadata(input: ReformScrutinyInput, renewed: readonly C
     }
     if (c.seatTable.kind === 'provisional-census') {
       policies.set('I08', 'I08-v1');
-      conditions.push({ kind: 'provisional-seats', chamber: c.chamber, affectedIds: c.territories.map(t => t.id), reference: JSON.stringify(c.seatTable) });
       warnings.push({ code: 'I08_PROVISIONAL_SEATS', electionKind: 'politiche', simulationId: input.simulationId, chamber: c.chamber,
         severity: 'warning', interpretationId: 'I08', message: `Census-based provisional seat table ${c.seatTable.version}; this is not an official decree allocation.` });
     }

@@ -107,7 +107,7 @@ export interface ReformScrutinyResult {
   /** Conditions on candidate/recovery conclusions, independent of stage success. */
   readonly conditions: readonly {
     readonly kind: 'missing-preferences' | 'synthetic-preferences' | 'unknown-ballot-composition' |
-      'provisional-seats' | 'modelled-chamber-votes';
+      'modelled-chamber-votes';
     readonly chamber: Chamber | null;
     readonly affectedIds: readonly string[];
     readonly reference: string;

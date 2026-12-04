@@ -101,7 +101,10 @@ export function createReformPresentation(scenario: ReformGenerationScenario|Rele
     meta('Chamber covariance profile (sensitivity assumption)', snapshot.models.chambers.profiles.find(p => p.id === scenario.chamberProfileId));
     meta('Source versions', [...snapshot.sourceVersions, ...snapshot.models.sourceVersions]);
     meta('Model and geography assumptions', [...snapshot.assumptions, ...snapshot.models.assumptions]);
-    seatTableMessages(snapshot.seats).forEach(notice => warn({ ...notice, electionKind: 'politiche', scope: 'global' }));
+    seatTableMessages(snapshot.seats).forEach(notice => warn({
+      ...notice, electionKind: 'politiche', scope: 'global',
+      chamber: notice.code === 'R26_SEAT_SOURCE' && scenario.renewal !== 'joint' ? scenario.renewal : undefined,
+    }));
     warn({ code: 'R26_CONDITIONAL_CANDIDATES', scope: 'global', electionKind: 'politiche', severity: 'warning', message:
       'Identità, seggi coperti e recuperi con preferenze sintetiche sono condizionati al modello e al profilo scelto; non sono previsioni individuali. I profili descrivono sensibilità, non intervalli di incertezza calibrata.' });
     if(('data' in scenario))warn({code:'R26_FAST_SHARE_REFERENCE',scope:'global',electionKind:'politiche',severity:'info',message:'Le quote di lista intervengono sul riferimento conservando la probabilità di voto valido. Non valido e affluenza hanno input separati. Componenti senza stima diretta usano riferimenti e ipotesi dichiarati; la dipendenza tra rami è un’ipotesi di sensibilità.'});
@@ -173,7 +176,9 @@ export function createReformPresentation(scenario: ReformGenerationScenario|Rele
       for (const t of result.transfers) transfers.rows.push({ Simulation: sim, Trace: json(t) });
       for (const t of result.recoveries) recovery.rows.push({ Simulation: sim, Trace: json(t) });
       for (const d of result.draws) draws.rows.push({ Simulation: sim, Rule: d.rule, Norm: d.norm, Context: d.contextId, Chosen: d.chosenId, Alternatives: json(d.alternativeIds), Stream: d.streamId });
-      result.warnings.forEach(w => warn({ ...w, simulationId: w.simulationId ?? sim }));
+      for (const w of result.warnings) {
+        if (w.code !== 'I08_PROVISIONAL_SEATS') warn({ ...w, simulationId: w.simulationId ?? sim });
+      }
       trace.warnings.forEach(w => warn({ ...w, severity: 'warning', simulationId: sim, electionKind: 'politiche' }));
       result.provenance.forEach(p => meta('Supplied/generated provenance', p));
       result.conditions.forEach(c => meta('Candidate/vote condition', c));

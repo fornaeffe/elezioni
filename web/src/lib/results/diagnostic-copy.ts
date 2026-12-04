@@ -92,8 +92,8 @@ const entries = {
     title: 'Fonte delle dotazioni territoriali',
     description: 'La fonte indica come sono stati determinati i seggi spettanti ai territori.',
     formatDetails: w => w.details?.kind === 'R26_SEAT_SOURCE'
-      ? w.details.method === 'census' ? `Dotazioni provvisorie I08 basate sul censimento${w.details.censusDate ? ` del ${w.details.censusDate}` : ''}.`
-        : 'Dotazioni tratte dal decreto di assegnazione indicato nella fonte.' : undefined,
+      ? w.details.method === 'census' ? `Per il rinnovo simulato sono state usate dotazioni provvisorie I08, stimate sulla base del censimento${w.details.censusDate ? ` del ${w.details.censusDate}` : ''}.`
+        : 'Dotazioni tratte dal decreto di assegnazione indicato nella fonte.' : w.message,
   },
   R26_POPULATION_NOTICE: {
     title: 'Ricostruzione della popolazione territoriale',

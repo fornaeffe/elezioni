@@ -65,6 +65,33 @@ it('keeps failed/partial runs in the requested denominator and exports distinct 
   expect(()=>createSimulationResultExport({scenario,result,exportedAt:'2026-10-20T00:00:00Z'})).toThrow('Only latest');
 });
 
+it('reports census seat sources once while keeping per-chamber scrutiny provenance', () => {
+  const { scenario, snapshot } = generationFixture();
+  const input = completeScrutinyFixture(60);
+  if (input.renewal.kind !== 'joint') throw new Error('Expected joint renewal fixture');
+  for (const chamber of [input.renewal.camera, input.renewal.senato]) {
+    chamber.seatTable = {
+      kind: 'provisional-census', method: 'I08-v1', version: 'test',
+      censusDate: snapshot.seats.geography.censusDate, geographyVersion: input.geographyVersion,
+      reference: 'test census',
+    };
+  }
+  const legal = runPoliticsReformScrutiny(input);
+  expect(legal.interpretations).toContainEqual({ id: 'I08', version: 'I08-v1' });
+  expect(legal.seatTables).toEqual([
+    { chamber: 'camera', source: input.renewal.camera.seatTable },
+    { chamber: 'senato', source: input.renewal.senato.seatTable },
+  ]);
+  expect(legal.warnings.filter(w => w.code === 'I08_PROVISIONAL_SEATS').map(w => w.chamber)).toEqual(['camera', 'senato']);
+
+  const presentation = createReformPresentation(scenario, snapshot, 1);
+  presentation.add(input, legal, { warnings: [], references: [], normalization: [], streamVersion: 'test',
+    snapshotVersion: snapshot.version, modelVersion: snapshot.models.version });
+  const seatMessages = presentation.drain().warnings.filter(w => ['R26_SEAT_SOURCE', 'I08_PROVISIONAL_SEATS'].includes(w.code));
+  expect(seatMessages).toEqual([expect.objectContaining({ code: 'R26_SEAT_SOURCE', severity: 'info', scope: 'global',
+    details: { kind: 'R26_SEAT_SOURCE', method: 'census', censusDate: snapshot.seats.geography.censusDate } })]);
+});
+
 it('preserves vote-based entitlements when preference-dependent candidate identities cannot be filled', () => {
   const { scenario, snapshot } = generationFixture(), input = completeScrutinyFixture(60);
   const supplied = runPoliticsReformScrutiny(input);

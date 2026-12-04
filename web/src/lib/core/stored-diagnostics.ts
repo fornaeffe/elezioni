@@ -7,7 +7,16 @@ async function* messages(record: StoredResult) {
   const index = diagnosticTableIndex(record.result.storage!.tables);
   if (index >= 0) {
     const { columns } = record.result.storage!.tables[index];
-    for await (const cells of storedRows(record.id, index, { prefetch: true })) yield diagnosticEvent(cells, columns);
+    // The global seat-source notice is written before the first simulation's
+    // events. Older runs can also carry a copy of the provisional notice per chamber.
+    let hasProvisionalSeatSource = false;
+    for await (const cells of storedRows(record.id, index, { prefetch: true })) {
+      const event = diagnosticEvent(cells, columns);
+      if (event.details?.kind === 'R26_SEAT_SOURCE' && event.details.method === 'census' && diagnosticScope(event) === 'global')
+        hasProvisionalSeatSource = true;
+      if (hasProvisionalSeatSource && event.code === 'I08_PROVISIONAL_SEATS') continue;
+      yield event;
+    }
   }
   // Raw warnings preserve execution failures (including imported ones) and are
   // independent of the manifest's deliberately short information preview.

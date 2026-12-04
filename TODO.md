@@ -10,10 +10,6 @@ meantime, the linked file has been edited and the link has not been updated.
 ## Future work
 
 - [ ] **UI polishing**
-  - [ ] Assess if "Dotazioni territoriali provvisorie" (`I08_PROVISIONAL_SEATS`)
-    warning shoud stay both
-    in general warnings and in per-simulation warnings, as currently implemented,
-    or if it could stay only in general warnings.
   - [ ] `I12_TERRITORIAL_ELIGIBILITY` should be treated as a general information
     describing the adopted interpretation,
     non a per-simulation warning.
@@ -98,6 +94,11 @@ meantime, the linked file has been edited and the link has not been updated.
   Simplify where a simpler code still provides the desired result. If runtime
   checks cover cases that can be fully covered by better type definitions and
   typecheck at compile time, move that coverage to better type definitions.
+- [ ] Review npm scripts and remove unused ones.
+- [ ] Review docs, remove stale, outdated or unused information, rearrange useful
+  information in a rational and understandable set of files with a clear index.
+  `docs/history` organization is already ok, do not rearrange it. Move `model-drafts`
+  to `research/vote-generation`.
 - [ ] Add a majority result section: where the user could compose a majority 
   grouping lists, and the app should show the percentage of simulations in which
   that group owns the majority of seats, and what is the median seat count for 
