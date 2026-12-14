@@ -1,7 +1,7 @@
 import type { ChamberInput, Provenance, ReformScrutinyInput } from './input';
 import type { ReformScrutinyResult, ReformWarning } from './result';
 import type { ReformChamberExecution } from './scrutiny';
-import { territorialEligibility } from './territorial-eligibility';
+import { territorialEligibilityNotice } from './territorial-eligibility';
 
 export function scrutinyMetadata(input: ReformScrutinyInput, renewed: readonly ChamberInput[],
   executions: readonly ReformChamberExecution[], warnings: ReformWarning[]) {
@@ -32,13 +32,6 @@ export function scrutinyMetadata(input: ReformScrutinyInput, renewed: readonly C
     }
     const s = executions.find(s => s.chamber === c.chamber)!;
     if (s.admission?.status === 'complete') {
-      const coverage = territorialEligibility(c);
-      if (c.territories.some(t => t.kind === 'ordinary' && s.admission?.status === 'complete' &&
-          s.admission.lists.some(l => l.admitted && !coverage.list(t.id, l.listId)))) {
-        warnings.push({ code: 'I12_TERRITORIAL_ELIGIBILITY', electionKind: 'politiche', simulationId: input.simulationId,
-          chamber: c.chamber, severity: 'warning', interpretationId: 'I12',
-          message: 'Provisional I12-v1: national admission does not permit ordinary seat allocation to a list absent from the constituency/region. Eligibility uses filed slates, independently of zero votes or zero remainders.' });
-      }
       for (const l of s.admission.lists) decisions.push({ norm: s.admission.norm, chamber: c.chamber, subject: { kind: 'list', id: l.listId },
         decision: l.admitted ? 'admitted' : 'excluded', reason: l.reasons.join(','), lawReference: l.lawReference });
       for (const g of s.admission.coalitions) decisions.push({ norm: s.admission.norm, chamber: c.chamber, subject: { kind: 'coalition', id: g.coalitionId },
@@ -49,6 +42,8 @@ export function scrutinyMetadata(input: ReformScrutinyInput, renewed: readonly C
     if (c.chamber === 'senato' && s.recovery) policies.set('I07', 'approved-2026-10-16');
     for (const p of s.recovery?.interpretations ?? []) policies.set(p.id, p.version);
   }
+  const eligibilityNotice = territorialEligibilityNotice(renewed);
+  if (eligibilityNotice) warnings.push(eligibilityNotice);
   if (input.chamberModel.kind === 'generated') conditions.push({ kind: 'modelled-chamber-votes', chamber: null,
     affectedIds: [], reference: JSON.stringify(input.chamberModel) });
   // These policies govern all accepted inputs, including candidature validation.

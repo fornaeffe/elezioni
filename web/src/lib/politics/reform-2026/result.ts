@@ -22,7 +22,6 @@ export interface ScrutinyExecutionContext { readonly draw: (request: DrawRequest
 export interface ReformWarning extends ScrutinyWarning {
   readonly severity: 'info' | 'warning' | 'error';
   readonly electionKind: 'politiche';
-  readonly simulationId: number;
   readonly chamber?: Chamber;
   readonly interpretationId?: InterpretationId;
   readonly seatId?: string;

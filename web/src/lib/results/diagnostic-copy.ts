@@ -57,8 +57,8 @@ const entries = {
     description: 'L’interpretazione provvisoria I10 ordina i collegi per il recupero usando il maggior resto disponibile delle liste della coalizione, poi i resti già utilizzati.',
   },
   I12_TERRITORIAL_ELIGIBILITY: {
-    title: 'Ammissibilità territoriale dei candidati',
-    description: 'L’interpretazione provvisoria I12 limita l’assegnazione ordinaria ai territori in cui la lista ha presentato candidati.',
+    title: 'Ammissibilità territoriale delle liste',
+    description: 'Almeno una lista non è presentata in tutti i territori. L’interpretazione provvisoria I12 limita l’assegnazione ordinaria ai territori in cui la lista ha presentato candidati, indipendentemente dai voti ottenuti.',
   },
   I13_INTEGER_SEAT_REMOVAL: {
     title: 'Sottrazione di seggi interi',

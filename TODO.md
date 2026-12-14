@@ -10,9 +10,6 @@ meantime, the linked file has been edited and the link has not been updated.
 ## Future work
 
 - [ ] **UI polishing**
-  - [ ] `I12_TERRITORIAL_ELIGIBILITY` should be treated as a general information
-    describing the adopted interpretation,
-    non a per-simulation warning.
   - [ ] When clicking on "Simulazioni interessate" button, the "Simulazioni 
     interessate" section opens below the table, not necessarily in view of the 
     user. It is thus not obvious for the user that something happened. Rethink

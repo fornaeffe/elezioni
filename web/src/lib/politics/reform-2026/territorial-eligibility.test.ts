@@ -1,10 +1,22 @@
 import { expect, it } from 'vitest';
 import { admissionFixture } from './admission.fixture';
 import { allocateTerritorialMatrix, type TerritorialMatrixInput } from './territorial-matrix';
-import { territorialEligibility } from './territorial-eligibility';
+import { territorialEligibility, territorialEligibilityNotice } from './territorial-eligibility';
 import type { ScrutinyExecutionContext } from './result';
 
 const first: ScrutinyExecutionContext = { draw(r) { return { ...r, chosenId: r.alternativeIds[0], streamId: 'first' }; } };
+
+it('reports incomplete ordinary filing once, without admission or vote requirements', () => {
+  const { chamber } = admissionFixture('senato', { X: { A: 0, B: 100 }, Y: { B: 100 } }, { G: ['A', 'B'] });
+  expect(territorialEligibilityNotice([chamber, chamber])).toMatchObject({
+    code: 'I12_TERRITORIAL_ELIGIBILITY', severity: 'info', scope: 'global',
+  });
+  const covered = { ...chamber, ordinarySlates: [...chamber.ordinarySlates,
+    { ...chamber.ordinarySlates.find(s => s.listId === 'A')!, collegeId: chamber.colleges.find(c => c.territoryId === 'Y')!.id }] };
+  expect(territorialEligibilityNotice([covered])).toBeUndefined();
+  expect(territorialEligibilityNotice([{ ...covered, lists: [...covered.lists,
+    { id: '__other__', kind: 'other', name: 'Altre liste', coalitionId: null, protectedMinority: null }] }])).toBeUndefined();
+});
 
 it('uses filed territory coverage independently of votes, preferences and candidate exhaustion', () => {
   const { chamber } = admissionFixture('senato', { X: { A: 0, B: 100 }, Y: { B: 100 } }, { G: ['A', 'B'] });

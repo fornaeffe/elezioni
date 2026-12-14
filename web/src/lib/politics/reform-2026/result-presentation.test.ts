@@ -4,8 +4,38 @@ import { completeScrutinyFixture } from './scrutiny.fixture';
 import { runPoliticsReformScrutiny } from './scrutiny';
 import { createReformPresentation, buildReformSeatChart } from './result-presentation';
 import { createSimulationResultExport, parseSimulationResultExport } from '../../core/result-export';
-import { diagnosticTableName } from '../../core/diagnostic-messages';
+import { diagnosticTableName, createMessageSummary } from '../../core/diagnostic-messages';
 import { createDefaultCommonPoliticsScenario } from '../scenario/defaults';
+
+it('emits I12 once as context information across drains and separate compute tasks', () => {
+  const { scenario, snapshot } = generationFixture();
+  const territory = snapshot.seats.chambers.find(c => c.chamber === 'camera')!.territories.find(t => t.kind === 'ordinary')!;
+  const colleges = new Set(snapshot.seats.chambers.find(c => c.chamber === 'camera')!.colleges.filter(c => c.territoryId === territory.id).map(c => c.id));
+  const listId = scenario.lists.camera.find(l => l.kind !== 'other')!.id;
+  for (const row of scenario.coverage) if (row.chamber === 'camera' && colleges.has(row.collegeId)) row.listIds = row.listIds.filter(id => id !== listId);
+  const presentation = createReformPresentation(scenario, snapshot, 2);
+  const input = completeScrutinyFixture(60), legal = runPoliticsReformScrutiny(input);
+  const trace = { warnings: [], references: [], normalization: [], streamVersion: 'test', snapshotVersion: snapshot.version, modelVersion: snapshot.models.version };
+  const oldWarning = { code: 'I12_TERRITORIAL_ELIGIBILITY', severity: 'warning' as const, electionKind: 'politiche' as const, simulationId: 1, message: 'Old event' };
+  presentation.add(input, { ...legal, warnings: [...legal.warnings, oldWarning] }, trace);
+  const first = presentation.drain();
+  const notices = first.warnings.filter(w => w.code === 'I12_TERRITORIAL_ELIGIBILITY');
+  expect(notices).toHaveLength(1);
+  expect(notices[0]).toMatchObject({ scope: 'global', severity: 'info', occurrences: 1 });
+  expect(notices[0].simulationId).toBeUndefined();
+  expect(first.tables.find(t => t.name === diagnosticTableName)!.rows.filter(r => r.Code === oldWarning.code)).toEqual([
+    expect.objectContaining({ Scope: 'global', Severity: 'info', Simulation: null, Occurrences: 1 }),
+  ]);
+  const summary = createMessageSummary(2, 2);
+  notices.forEach(w => summary.add(w));
+  expect(summary.finish().groupCount).toBe(0);
+  presentation.add({ ...input, simulationId: 2 }, legal, trace);
+  expect(presentation.drain().warnings.some(w => w.code === oldWarning.code)).toBe(false);
+  expect(createReformPresentation(scenario, snapshot, 1, { includeContext: false }).finish().warnings.some(w => w.code === oldWarning.code)).toBe(false);
+  scenario.renewal = 'senato';
+  const senateOnly = createReformPresentation(scenario, snapshot, 1).finish();
+  expect(senateOnly.warnings.some(w => w.code === oldWarning.code)).toBe(false);
+});
 
 it('single-run charts resolve immutable common subject names and exclude other runs/chambers', () => {
   const scenario = createDefaultCommonPoliticsScenario();
