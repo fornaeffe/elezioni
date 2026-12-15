@@ -10,10 +10,6 @@ meantime, the linked file has been edited and the link has not been updated.
 ## Future work
 
 - [ ] **UI polishing**
-  - [ ] Uniform the style of result section filter: adopt the compact same-row
-    of "Eletti medi e percentuali sui voti validi" also for "Percentuali per lista",
-    "Probabilità di elezione", "Eletti per collegio o circoscrizione". Keep spanning
-    over multiple rows when the width cannot accomodate all fields.
   - [ ] Invert colors in spinograms: darker colors = more candidates elected.
   - [ ] Make the "Percentuali per lista" boxplots expands its labels on large 
     screen, instead of clipping labels while leaving blank space on the right

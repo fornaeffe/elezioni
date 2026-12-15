@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ResultFilters from '../../results/ResultFilters.svelte';
   import { OTHER_LIST_ID } from '../../core/other-list';
   import { errorMessage } from '../../core/operation-error';
   import type { ResultServiceClient } from '../../core/result-service-client';
@@ -11,13 +12,15 @@
   const selected = $derived(lists.find(s => s.owner === list) ?? lists[0]);
 </script>
 <div aria-label="Probabilità di elezione nel collegio">
-  <label>Ramo delle probabilità<select bind:value={chamber}><option value="camera">Camera</option><option value="senato">Senato</option></select></label>
-  <label>Lista delle probabilità<select value={selected?.owner ?? ''} onchange={e => { list = e.currentTarget.value; }}>{#each lists as item (item.id)}<option value={item.owner}>{item.name}</option>{/each}</select></label>
-  <label>Metrica delle probabilità<select bind:value={metric}>
-    <option value="all">Tutte le simulazioni</option>
-    <option value="capolista-bonus">Capolista presente in una lista bonus</option>
-    <option value="capolista-no-bonus">Capolista non presente in alcuna lista bonus</option>
-  </select></label>
+  <ResultFilters>
+    <label>Ramo delle probabilità<select bind:value={chamber}><option value="camera">Camera</option><option value="senato">Senato</option></select></label>
+    <label>Lista delle probabilità<select value={selected?.owner ?? ''} onchange={e => { list = e.currentTarget.value; }}>{#each lists as item (item.id)}<option value={item.owner}>{item.name}</option>{/each}</select></label>
+    <label>Metrica delle probabilità<select bind:value={metric}>
+      <option value="all">Tutte le simulazioni</option>
+      <option value="capolista-bonus">Capolista presente in una lista bonus</option>
+      <option value="capolista-no-bonus">Capolista non presente in alcuna lista bonus</option>
+    </select></label>
+  </ResultFilters>
   <p>Ogni cella indica la probabilità che sia eletto da questa lista in questo 
     collegio il candidato in quella posizione oppure almeno un candidato 
     successivo. La prima colonna rappresenta i capolista, le colonne seguenti 
@@ -65,8 +68,6 @@
   {/if}
 </div>
 <style>
-  label { display: grid; gap: .5rem; margin: 1rem 0; }
-  select { width: 100%; min-width: 0; }
   p { font-size: .85rem; line-height: 1.5; color: var(--color-text-muted); }
   .table-scroll { overflow: auto; }
   table { border-collapse: collapse; font-size: .8rem; width: 100%; }

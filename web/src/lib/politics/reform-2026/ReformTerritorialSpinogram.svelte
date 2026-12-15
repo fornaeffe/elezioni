@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ResultFilters from '../../results/ResultFilters.svelte';
   import type { ResultServiceClient } from '../../core/result-service-client';
   import type { BonusFilter, CollegeMeasure, SeatScope, StatisticsOverview } from '../../results/statistics';
   import ResultSection from '../../results/ResultSection.svelte';
@@ -80,89 +81,112 @@
 
 <ResultSection title="Eletti per collegio o circoscrizione" bind:open={active}>
   <div class="territorial-spinogram">
-    <label>
-      Ramo {constituency ? 'della circoscrizione' : 'del collegio'}
-      <select bind:value={chamber}>
-        <option value="camera">Camera</option>
-        <option value="senato">Senato</option>
-      </select>
-    </label>
-    <label>
-      Livello territoriale
-      <select
-        value={level}
-        onchange={(e) => {
-          preferredEntity = selected?.owner ?? preferredEntity;
-          if (e.currentTarget.value === 'constituency') {
-            preferredConstituency = selected?.territory ?? preferredConstituency;
-            if (measure === 'last-position') measure = 'elected';
-          }
-          level = e.currentTarget.value;
-        }}
-      >
-        <option value="college">Collegio</option>
-        <option value="constituency">Circoscrizione</option>
-      </select>
-    </label>
+    <ResultFilters>
+      <label>
+        Ramo {constituency ? 'della circoscrizione' : 'del collegio'}
+        <select bind:value={chamber}>
+          <option value="camera">Camera</option>
+          <option value="senato">Senato</option>
+        </select>
+      </label>
+      <label>
+        Livello territoriale
+        <select
+          value={level}
+          onchange={(e) => {
+            preferredEntity = selected?.owner ?? preferredEntity;
+            if (e.currentTarget.value === 'constituency') {
+              preferredConstituency = selected?.territory ?? preferredConstituency;
+              if (measure === 'last-position') measure = 'elected';
+            }
+            level = e.currentTarget.value;
+          }}
+        >
+          <option value="college">Collegio</option>
+          <option value="constituency">Circoscrizione</option>
+        </select>
+      </label>
+      {#if constituency}
+        <label>
+          Raggruppamento della circoscrizione
+          <select bind:value={grouping}>
+            <option value="list">Liste</option>
+            <option value="subject">Coalizioni / liste singole</option>
+          </select>
+        </label>
+      {/if}
+      {#if series.length}
+        <label>
+          {constituency ? 'Circoscrizione' : 'Collegio'} del grafico
+          <select
+            value={geographyId ?? ''}
+            onchange={(e) => {
+              preferredEntity = selected?.owner ?? preferredEntity;
+              if (constituency) preferredConstituency = e.currentTarget.value;
+              else preferredCollege = e.currentTarget.value;
+            }}
+          >
+            {#each options as item (item.id)}<option value={item.id}>{item.label}</option>{/each}
+          </select>
+        </label>
+        <label>
+          {constituency
+            ? grouping === 'subject'
+              ? 'Coalizione / lista singola della circoscrizione'
+              : 'Lista della circoscrizione'
+            : 'Lista del collegio'}
+          <select
+            value={selected?.owner ?? ''}
+            onchange={(e) => {
+              preferredEntity = e.currentTarget.value;
+            }}
+          >
+            {#each entityOptions as item (item.id)}<option value={item.id}>{item.label}</option>{/each}
+          </select>
+        </label>
+        <label>
+          Misura {constituency ? 'della circoscrizione' : 'del collegio'}
+          <select
+            value={effectiveMeasure}
+            onchange={(e) => {
+              measure = e.currentTarget.value as CollegeMeasure;
+            }}
+          >
+            <option value="elected">Eletti nella sede effettiva</option>
+            <option value="entitled">
+              {constituency
+                ? 'Seggi ordinari spettanti nella sede originaria'
+                : 'Seggi spettanti nella sede originaria'}
+            </option>
+            <option value="last-position" disabled={constituency}>Ultima posizione eletta nella lista</option>
+          </select>
+        </label>
+        {#if constituency}
+          <label>
+            Seggi inclusi
+            <select bind:value={seatScope} disabled={effectiveMeasure !== 'elected'}>
+              <option value="ordinary-and-bonus">Ordinari + premio</option>
+              <option value="ordinary">Solo ordinari</option>
+            </select>
+          </label>
+        {/if}
+        <label>
+          Simulazioni {constituency ? 'della circoscrizione' : 'del collegio'}
+          <select bind:value={bonusFilter}>
+            <option value="all">Tutte le simulazioni</option>
+            <option value="awarded">Solo con premio attribuito</option>
+            <option value="not-awarded">Solo senza premio attribuito</option>
+          </select>
+        </label>
+      {/if}
+    </ResultFilters>
     {#if constituency}
       <p>
         La vista comprende le circoscrizioni ordinarie. Valle d’Aosta e Trentino-Alto Adige mantengono le
         rispettive viste speciali; il collegio proporzionale TAA resta selezionabile nella vista per collegio.
       </p>
-      <label>
-        Raggruppamento della circoscrizione
-        <select bind:value={grouping}>
-          <option value="list">Liste</option>
-          <option value="subject">Coalizioni / liste singole</option>
-        </select>
-      </label>
     {/if}
     {#if series.length}
-      <label>
-        {constituency ? 'Circoscrizione' : 'Collegio'} del grafico
-        <select
-          value={geographyId ?? ''}
-          onchange={(e) => {
-            preferredEntity = selected?.owner ?? preferredEntity;
-            if (constituency) preferredConstituency = e.currentTarget.value;
-            else preferredCollege = e.currentTarget.value;
-          }}
-        >
-          {#each options as item (item.id)}<option value={item.id}>{item.label}</option>{/each}
-        </select>
-      </label>
-      <label>
-        {constituency
-          ? grouping === 'subject'
-            ? 'Coalizione / lista singola della circoscrizione'
-            : 'Lista della circoscrizione'
-          : 'Lista del collegio'}
-        <select
-          value={selected?.owner ?? ''}
-          onchange={(e) => {
-            preferredEntity = e.currentTarget.value;
-          }}
-        >
-          {#each entityOptions as item (item.id)}<option value={item.id}>{item.label}</option>{/each}
-        </select>
-      </label>
-      <label>
-        Misura {constituency ? 'della circoscrizione' : 'del collegio'}
-        <select
-          value={effectiveMeasure}
-          onchange={(e) => {
-            measure = e.currentTarget.value as CollegeMeasure;
-          }}
-        >
-          <option value="elected">Eletti nella sede effettiva</option>
-          <option value="entitled">
-            {constituency
-              ? 'Seggi ordinari spettanti nella sede originaria'
-              : 'Seggi spettanti nella sede originaria'}
-          </option>
-          <option value="last-position" disabled={constituency}>Ultima posizione eletta nella lista</option>
-        </select>
-      </label>
       {#if constituency}<p>
           L’ultima posizione eletta è disponibile solo per un singolo collegio: le liste dei candidati hanno
           ordinamenti distinti.
@@ -173,23 +197,6 @@
           candidato in ordine di preferenze. I candidati eletti altrove non contano; 
           i candidati ripescati contano. Un esito incompleto può lasciare ignota l’ultima posizione.
         </p>{/if}
-      {#if constituency}
-        <label>
-          Seggi inclusi
-          <select bind:value={seatScope} disabled={effectiveMeasure !== 'elected'}>
-            <option value="ordinary-and-bonus">Ordinari + premio</option>
-            <option value="ordinary">Solo ordinari</option>
-          </select>
-        </label>
-      {/if}
-      <label>
-        Simulazioni {constituency ? 'della circoscrizione' : 'del collegio'}
-        <select bind:value={bonusFilter}>
-          <option value="all">Tutte le simulazioni</option>
-          <option value="awarded">Solo con premio attribuito</option>
-          <option value="not-awarded">Solo senza premio attribuito</option>
-        </select>
-      </label>
       {#if selected && active}
         {#key JSON.stringify([selected.id, effectiveMeasure, bonusFilter, effectiveScope])}
           <ReformSeriesPanel
@@ -214,15 +221,6 @@
 </ResultSection>
 
 <style>
-  label {
-    display: grid;
-    gap: 0.5rem;
-    margin: 1rem 0;
-  }
-  select {
-    width: 100%;
-    min-width: 0;
-  }
   p {
     font-size: 0.85rem;
     line-height: 1.5;

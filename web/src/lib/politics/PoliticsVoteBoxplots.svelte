@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ResultFilters from '../results/ResultFilters.svelte';
   import { onMount } from 'svelte';
   import type { ResultServiceClient } from '../core/result-service-client';
   import type { Distribution, SeriesSummary, StatisticsOverview } from '../results/statistics';
@@ -72,20 +73,22 @@
       {:else if boxes === null}<p role="status">Caricamento delle percentuali simulate…</p>
       {:else if !boxes.length}<p>Nessuna percentuale disponibile.</p>
       {:else}
-        <label>
-          Raggruppamento dei boxplot
-          <select bind:value={boxKind}>
-            <option value="list">Liste</option>
-            <option value="subject">Coalizioni / liste singole</option>
-          </select>
-        </label>
-        <label>
-          Ramo dei boxplot
-          <select bind:value={boxChamber}>
-            <option value="camera">Camera</option>
-            <option value="senato">Senato</option>
-          </select>
-        </label>
+        <ResultFilters>
+          <label>
+            Raggruppamento dei boxplot
+            <select bind:value={boxKind}>
+              <option value="list">Liste</option>
+              <option value="subject">Coalizioni / liste singole</option>
+            </select>
+          </label>
+          <label>
+            Ramo dei boxplot
+            <select bind:value={boxChamber}>
+              <option value="camera">Camera</option>
+              <option value="senato">Senato</option>
+            </select>
+          </label>
+        </ResultFilters>
         {#key boxChamber + boxKind}
           <ResultCharts charts={selectedBoxes} collapsible={false}>
             {#snippet outliers(item)}
@@ -114,15 +117,6 @@
 </ResultSection>
 
 <style>
-  label {
-    display: grid;
-    gap: 0.5rem;
-    margin: 1rem 0;
-  }
-  select {
-    width: 100%;
-    min-width: 0;
-  }
   p {
     font-size: 0.85rem;
     line-height: 1.5;

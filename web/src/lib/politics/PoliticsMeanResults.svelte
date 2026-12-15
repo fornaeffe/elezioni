@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ResultFilters from '../results/ResultFilters.svelte';
   import type { StatisticsOverview } from '../results/statistics';
   import PairedBars from '../results/PairedBars.svelte';
   import ResultSection from '../results/ResultSection.svelte';
@@ -28,7 +29,7 @@
       Archivio precedente: alcune affiliazioni non sono ricostruibili; i grafici locali richiedono una nuova
       esecuzione. L’apertura dell’archivio non esegue simulazioni.
     </p>{/if}
-  <div class="mean-controls">
+  <ResultFilters>
     <label>
       Raggruppamento
       <select bind:value={meanKind}>
@@ -43,7 +44,7 @@
         <option value="senato">Senato</option>
       </select>
     </label>
-  </div>
+  </ResultFilters>
   {#if meanLists.length}
     <h4>{meanChamber === 'camera' ? 'Camera' : 'Senato'}</h4>
     <PairedBars
@@ -65,27 +66,5 @@
     font-size: 0.85rem;
     line-height: 1.5;
     color: var(--color-text-muted);
-  }
-  label {
-    display: grid;
-    gap: 0.5rem;
-    margin: 1rem 0;
-  }
-  select {
-    width: 100%;
-    min-width: 0;
-  }
-  @media (min-width: 768px) {
-    .mean-controls {
-      display: flex;
-      align-items: end;
-      gap: 1rem;
-    }
-    .mean-controls label {
-      flex: 0 1 auto;
-    }
-    .mean-controls select {
-      width: auto;
-    }
   }
 </style>
