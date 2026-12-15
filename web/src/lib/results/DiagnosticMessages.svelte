@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { InspectSimulation } from '../politics/result-inspection';
   import type { ResultServiceClient } from '../core/result-service-client';
   import type { SimulationResult } from '../core/types';
   import GeneralMessages from './GeneralMessages.svelte';
@@ -13,7 +14,7 @@
     client: ResultServiceClient;
     result: SimulationResult;
     owner: string;
-    onInspect: (simulation: number, chamber?: string) => void;
+    onInspect: InspectSimulation;
   } = $props();
 </script>
 

@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
+  import type { InspectSimulation } from '../politics/result-inspection';
   import Notice from '$lib/ui/Notice.svelte';
   import type { ResultServiceClient } from '../core/result-service-client';
   import type { SimulationResult } from '../core/types';
@@ -18,7 +19,7 @@
     client: ResultServiceClient;
     result: SimulationResult;
     owner: string;
-    onInspect: (simulation: number, chamber?: string) => void;
+    onInspect: InspectSimulation;
   } = $props();
   let summaryOffset = $state(0);
   let open = $state<boolean>();
@@ -26,7 +27,11 @@
     chamber = $state(''),
     text = $state('');
   let filter = $state.raw<DiagnosticFilter>({});
-  let selected = $state.raw<{ code: string; severity: string }>();
+  let selected = $state<{ code: string; severity: string }>();
+  let descriptionOpen = $state(false);
+  let simulationsOpen = $state(false);
+  const instanceId = $props.id();
+  let simulationTrigger: HTMLButtonElement | undefined;
   const requested = $derived(result.benchmark.simulations);
   const processed = $derived(result.storage?.completedSimulations ?? 0);
   const pct = (n: number, denominator: number) =>
@@ -42,6 +47,9 @@
   function loadSummary(offset: number) {
     const resultId = result.storage?.id;
     if (!resultId) return;
+    selected = undefined;
+    descriptionOpen = false;
+    simulationsOpen = false;
     summaryOffset = offset;
     void query.run(resultId, filter, offset);
   }
@@ -54,8 +62,14 @@
     selected = undefined;
     loadSummary(0);
   }
-  function select(code: string, severity: string) {
-    selected = { code, severity };
+  function select(code: string, severity: string, section: 'description' | 'simulations') {
+    if (selected?.code !== code || selected.severity !== severity) {
+      selected = { code, severity };
+      descriptionOpen = false;
+      simulationsOpen = false;
+    }
+    if (section === 'description') descriptionOpen = !descriptionOpen;
+    else simulationsOpen = !simulationsOpen;
   }
 </script>
 
@@ -103,6 +117,7 @@
       <div class="scroll">
         <table>
           <caption>Riepilogo dei messaggi</caption>
+          <colgroup><col class="severity" /><col /><col class="simulations" /><col class="occurrences" /></colgroup>
           <thead>
             <tr>
               <th>Gravità</th>
@@ -112,27 +127,58 @@
             </tr>
           </thead>
           <tbody>
-            {#each summary.groups as group (group.severity + group.code)}<tr>
+            {#each summary.groups as group (group.severity + group.code)}
+              {@const active = selected?.code === group.code && selected.severity === group.severity}
+              {@const panelId = `${instanceId}-${group.severity}-${group.code}`}
+              <tr class={{ expanded: active && (descriptionOpen || simulationsOpen) }}>
                 <td>{diagnosticSeverityLabel(group.severity)}</td>
                 <td>
-                  <details>
-                    <summary>{group.title}</summary>
-                    <p>{group.description} (<code>{group.code}</code>)</p>
-                  </details>
+                  <button class="disclosure" aria-expanded={active && descriptionOpen}
+                    aria-controls={`${panelId}-description`}
+                    onclick={() => select(group.code, group.severity, 'description')}>
+                    <span aria-hidden="true">{active && descriptionOpen ? '▾' : '▸'}</span> {group.title}
+                  </button>
                 </td>
                 <td>
                   <button
-                      onclick={() => select(group.code, group.severity)}
+                      class="disclosure"
+                      aria-expanded={active && simulationsOpen}
+                      aria-controls={`${panelId}-simulations`}
+                      onclick={(event) => {
+                        simulationTrigger = event.currentTarget;
+                        select(group.code, group.severity, 'simulations');
+                      }}
                       aria-label={`Simulazioni per ${group.code} (${group.severity})`}
                     >
-                      {group.simulations}/{requested} · {pct(group.simulations, requested)}
+                      <span aria-hidden="true">{active && simulationsOpen ? '▾' : '▸'}</span> {group.simulations}/{requested} · {pct(group.simulations, requested)}
                     </button>
                     {#if processed < requested}<small>
                         {pct(group.simulations, processed)} delle conservate
                       </small>{/if}
                 </td>
                 <td>{group.occurrences}</td>
-              </tr>{:else}<tr><td colspan="4">Nessun messaggio corrisponde ai filtri.</td></tr>{/each}
+              </tr>
+              {#if active && (descriptionOpen || simulationsOpen)}
+                <tr class="expansion"><td colspan="4">
+                  <div class="expanded-content">
+                    {#if descriptionOpen}<div id={`${panelId}-description`}>
+                      <p>{group.description} (<code>{group.code}</code>)</p>
+                    </div>{/if}
+                    {#if simulationsOpen && selected}
+                      <div id={`${panelId}-simulations`}>
+                        {#key selected}
+                          <AffectedSimulations {client} {result} {owner} {filter} {selected} {onInspect}
+                            onClose={() => {
+                              simulationsOpen = false;
+                              simulationTrigger?.focus();
+                            }} />
+                        {/key}
+                      </div>
+                    {/if}
+                  </div>
+                </td></tr>
+              {/if}
+              {:else}<tr><td colspan="4">Nessun messaggio corrisponde ai filtri.</td></tr>{/each}
           </tbody>
         </table>
       </div>
@@ -157,21 +203,6 @@
     {:else if !result.storage?.id}<p>
         Riepilogo delle simulazioni non disponibile: esecuzione non avviata.
       </p>{/if}
-    {#if !query.loading && selected && summary}
-      {#key selected}
-        <AffectedSimulations
-          {client}
-          {result}
-          {owner}
-          {filter}
-          {selected}
-          {onInspect}
-          onClose={() => {
-            selected = undefined;
-          }}
-        />
-      {/key}
-    {/if}
 </ResultSection>
 
 <style>
@@ -180,12 +211,22 @@
   label { display: grid; gap: var(--space-1); max-inline-size: 100%; }
   small { display: block; }
   .scroll { overflow: auto; }
-  table { inline-size: 100%; min-inline-size: 40rem; border-collapse: collapse; }
+  table { inline-size: 100%; min-inline-size: 40rem; table-layout: fixed; border-collapse: collapse; }
   caption { padding-block: var(--space-3); text-align: start; font-weight: 600; }
   th, td {
     padding: var(--space-2);
     border-block-end: 1px solid var(--color-border);
     text-align: start;
+    vertical-align: top;
     overflow-wrap: anywhere;
   }
+  col.severity { width: 7rem; }
+  col.simulations { width: 14rem; }
+  col.occurrences { width: 7rem; }
+  th:last-child, td:last-child:not([colspan]) { text-align: end; font-variant-numeric: tabular-nums; }
+  .disclosure { display: block; padding: 0; border: 0; background: transparent; color: inherit; text-align: start; font: inherit; }
+  .disclosure:hover { text-decoration: underline; }
+  tr.expanded > td { border-block-end: 0; }
+  tr.expanded, .expansion { background: var(--color-surface-muted); }
+  .expanded-content { min-inline-size: 0; padding: var(--space-2); }
 </style>

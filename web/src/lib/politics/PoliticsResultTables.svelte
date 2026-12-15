@@ -18,6 +18,7 @@
   type Controls = { offset: number; simulation: number | undefined };
   type Page = { table?: ResultTable; error?: string };
   let index = $state(0);
+  let open = $derived(inspection !== undefined);
   let controls = $derived<Controls>({ offset: 0, simulation: inspection?.simulation });
   const descriptor = $derived(record.result.storage?.tables[index]);
   const pageRequest = $derived({
@@ -55,7 +56,7 @@
 
 {#snippet loadingPage()}<p role="status">Caricamento pagina…</p>{/snippet}
 
-<ResultSection title="Tabelle">
+<ResultSection title="Tabelle" bind:open>
   <label>
     Tabella dei risultati
     <select

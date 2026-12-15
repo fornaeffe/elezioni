@@ -38,8 +38,17 @@ test('global context precedes exact frequencies and bounded ID inspection, filte
   await expect(row).toContainText('80,07%');
   const affected = page.getByRole('region', { name: 'Simulazioni interessate', exact: true });
   await expect(affected).toHaveCount(0);
+  const headerWidths = () => summary.locator('thead th').evaluateAll(cells => cells.map(cell => cell.getBoundingClientRect().width));
+  const initialWidths = await headerWidths();
+  const descriptionToggle = row.getByRole('button').first();
+  await descriptionToggle.click();
+  await expect(descriptionToggle).toHaveAttribute('aria-expanded', 'true');
+  await expect(row.locator('xpath=following-sibling::tr[1]')).toHaveClass(/\bexpansion\b/);
+  expect(await headerWidths()).toEqual(initialWidths);
   await summary.getByRole('button', { name: 'Simulazioni per TEST_ERROR (error)', exact: true }).click();
   await expect(affected.locator('.ids li')).toHaveCount(50);
+  await expect(row.locator('xpath=following-sibling::tr[1]')).toContainText('Simulazioni interessate');
+  expect(await headerWidths()).toEqual(initialWidths);
   await expect(affected.locator('.ids li').first()).toContainText('Messaggi di 1');
   await affected.getByRole('button', { name: 'ID successivi', exact: true }).click();
   await expect(affected.locator('.ids li').first()).toContainText('Messaggi di 51');
@@ -52,9 +61,14 @@ test('global context precedes exact frequencies and bounded ID inspection, filte
   await affected.getByRole('button', { name: 'Filtra simulazioni', exact: true }).click();
   await expect(affected.locator('.ids li')).toHaveCount(1);
   await affected.getByRole('button', { name: 'Messaggi di 1201', exact: true }).click();
+  await expect(affected.locator('.ids li').first()).toContainText('Messaggi della simulazione 1201');
   await expect(affected).toContainText('seat-camera'); await expect(affected).toContainText('seat-senato');
   await expect(affected).toContainText('Motivo: origin'); await expect(affected).toContainText('Motivo: propagated');
   await affected.getByRole('button', { name: 'Risultato di 1201', exact: true }).click();
+  const returnButton = page.getByRole('button', { name: 'Torna alla simulazione nell’elenco', exact: true });
+  await expect(returnButton).toBeInViewport();
+  await returnButton.click();
+  await expect(affected.getByRole('button', { name: 'Risultato di 1201', exact: true })).toBeFocused();
   await openResultTables(page);
   await expect(page.getByLabel('Simulazione (vuoto = tutte)', { exact: true })).toHaveValue('1201');
   await expect(page.getByLabel('Simulazione grafico', { exact: true })).toHaveValue('1201');
@@ -89,6 +103,7 @@ test('global context precedes exact frequencies and bounded ID inspection, filte
   await affected.getByRole('button', { name: 'ID successivi', exact: true }).click();
   await affected.getByRole('button', { name: 'Chiudi elenco delle simulazioni', exact: true }).click();
   await expect(affected).toHaveCount(0);
+  await expect(summary.getByRole('button', { name: 'Simulazioni per TEST_ERROR (error)', exact: true })).toBeFocused();
   await summary.getByRole('button', { name: 'Simulazioni per TEST_ERROR (error)', exact: true }).click();
   await expect(affected.locator('.ids li').first()).toContainText('Messaggi di 1');
   await page.setViewportSize({ width: 390, height: 844 });
@@ -118,6 +133,7 @@ test('diagnostic queries preserve pagination, recover from failures and ignore a
   await page.addInitScript(() => {
     const postMessage = Worker.prototype.postMessage;
     let failedGeneralPage = false;
+    let failedContextPage = false;
     Worker.prototype.postMessage = function (message, ...args) {
       const send = () => Reflect.apply(postMessage, this, [message, ...args]);
       const fail = (text: string) => this.dispatchEvent(new MessageEvent('message', { data: {
@@ -129,7 +145,9 @@ test('diagnostic queries preserve pagination, recover from failures and ignore a
         document.addEventListener('fail-general-page', () => fail('Pagina generale non caricata.'), { once: true });
         return;
       }
-      if (message?.action === 'messages-context' && message.filter?.simulation === 1) {
+      if (message?.action === 'messages-context' && (message.filter?.simulation === 1 ||
+        (message.filter?.simulation === 51 && !failedContextPage))) {
+        if (message.filter.simulation === 51) failedContextPage = true;
         document.addEventListener('fail-context-page', () => fail('Contesto non caricato.'), { once: true });
         return;
       }
@@ -239,11 +257,14 @@ test('diagnostic queries preserve pagination, recover from failures and ignore a
   await affected.getByRole('button', { name: 'ID successivi', exact: true }).click();
   const nextContext = affected.getByRole('button', { name: 'Messaggi di 51', exact: true });
   await expect(nextContext).toBeVisible();
+  await expect(contextLoading).toBeHidden();
+  await nextContext.click();
   await expect(contextLoading).toBeVisible();
   await page.evaluate(() => document.dispatchEvent(new Event('fail-context-page')));
   const contextError = affected.getByText('Contesto non caricato.');
   await expect(contextError).toBeVisible();
   await expect(contextLoading).toBeHidden();
+  await nextContext.click();
   await nextContext.click();
   await expect(affected.getByText('Original reason 51', { exact: true })).toHaveCount(2);
   await expect(contextError).toBeHidden();

@@ -10,21 +10,6 @@ meantime, the linked file has been edited and the link has not been updated.
 ## Future work
 
 - [ ] **UI polishing**
-  - [ ] When clicking on "Simulazioni interessate" button, the "Simulazioni 
-    interessate" section opens below the table, not necessarily in view of the 
-    user. It is thus not obvious for the user that something happened. Rethink
-    the behavior of this button and the location of "Simulazioni interessate"
-    section.
-  - [ ] Rethink the "Chiudi elenco delle simulazioni" button location and appearance
-  - [ ] Move the "Scarica tutti gli ID filtrati CSV" button in the same line of
-    "Filtra simulazioni", if width allows, and render it as an icon button with
-    a meaningful `title`.
-  - [ ] Rethink interested simulation "Messaggi di" and "Risultato di" buttons:
-    "Messaggi di" should expand the simulation row with details, instead of 
-    showing details at the bottom of the list (possibly out of view),
-    "Risultato di" should also scroll the page to bring inspected simulation's
-    results' section in view, with a "Torna su" button available (while still 
-    meaningful).
   - [ ] When results are loading, "Vincitori del premio" shows "Nessuna 
     assegnazione del premio disponibile" as if there aren't any data available.
     If this message only represent a placeholder while data are loading, it should

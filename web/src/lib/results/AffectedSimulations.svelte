@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { Download } from '@lucide/svelte';
+  import type { InspectSimulation } from '../politics/result-inspection';
   import Notice from '$lib/ui/Notice.svelte';
   import { errorMessage } from '../core/operation-error';
   import type { ResultServiceClient } from '../core/result-service-client';
@@ -19,7 +21,7 @@
     owner: string;
     filter: DiagnosticFilter;
     selected: { code: string; severity: string };
-    onInspect: (simulation: number, chamber?: string) => void;
+    onInspect: InspectSimulation;
     onClose: () => void;
   } = $props();
   type IdPage = { ids: number[]; total: number };
@@ -35,6 +37,14 @@
   const resultId = $derived(result.storage?.id);
   const selectedFilter = $derived({ ...filter, ...selected, ...detailFilter });
   const processed = $derived(result.storage?.completedSimulations ?? 0);
+  const instanceId = $props.id();
+  const returnNavigation = new WeakMap<HTMLButtonElement, (() => void) | void>();
+  function inspectionSource(element: HTMLButtonElement) {
+    return () => {
+      returnNavigation.get(element)?.();
+      returnNavigation.delete(element);
+    };
+  }
 
   async function readPage<T>(query: Promise<T>) {
     try {
@@ -80,8 +90,10 @@
 {#snippet loadingContext()}<p role="status">Caricamento messaggi…</p>{/snippet}
 
 <section aria-label="Simulazioni interessate">
-  <h3>Simulazioni interessate</h3>
-  <button onclick={onClose}>Chiudi elenco delle simulazioni</button>
+  <header>
+    <h3>Simulazioni interessate</h3>
+    <button onclick={onClose} aria-label="Chiudi elenco delle simulazioni">Chiudi elenco</button>
+  </header>
   <p>
     {diagnosticCopy(selected.code).title} ·
     <code>{selected.code}</code>
@@ -97,6 +109,11 @@
       <input type="search" bind:value={reason} />
     </label>
     <button>Filtra simulazioni</button>
+    <button type="button" class="export" onclick={exportIds} disabled={exporting || !resultId}
+      aria-label="Scarica tutti gli ID filtrati CSV" title="Scarica tutti gli ID filtrati CSV">
+      <Download size={18} aria-hidden="true" />
+    </button>
+    {#if exporting}<span role="status">Preparazione CSV…</span>{/if}
   </form>
   {#if resultId}
     <svelte:boundary pending={loadingIds}>
@@ -105,29 +122,36 @@
       }))}
       {@const ids = response.data}
       {@const loading = $effect.pending() > 0}
-      <button onclick={exportIds} disabled={exporting || loading || !ids}>
-        {exporting ? 'Preparazione CSV…' : 'Scarica tutti gli ID filtrati CSV'}
-      </button>
       {#if loading}{@render loadingIds()}
       {:else if ids}<p>{ids.total} simulazioni interessate</p>
         <ul class="ids">
           {#each ids.ids as id (id)}<li>
               <strong>{id}</strong>
               <button
+                aria-expanded={inspecting === id}
+                aria-controls={`${instanceId}-messages-${id}`}
                 onclick={() => {
-                  inspecting = id;
+                  inspecting = inspecting === id ? undefined : id;
                   contextOffset = 0;
                 }}
               >
                 Messaggi di {id}
               </button>
-              <button onclick={() => onInspect(id, filter.chamber)}>Risultato di {id}</button>
+              <button {@attach inspectionSource} onclick={(event) => {
+                const element = event.currentTarget;
+                returnNavigation.get(element)?.();
+                returnNavigation.set(element, onInspect(id, filter.chamber, element));
+              }}>Risultato di {id}</button>
+              {#if inspecting === id}<div id={`${instanceId}-messages-${id}`} class="simulation-messages">
+                {@render simulationMessages(id)}
+              </div>{/if}
             </li>{:else}<li>Nessuna simulazione corrisponde ai filtri.</li>{/each}
         </ul>
         {#if ids.total > 50}<nav aria-label="Pagine ID">
             <button
               disabled={idOffset === 0}
               onclick={() => {
+                inspecting = undefined;
                 idOffset -= 50;
               }}
             >
@@ -137,6 +161,7 @@
             <button
               disabled={idOffset + 50 >= ids.total}
               onclick={() => {
+                inspecting = undefined;
                 idOffset += 50;
               }}
             >
@@ -146,11 +171,15 @@
       {:else}<Notice as="p" severity="error" role="status">{response.error}</Notice>{/if}
     </svelte:boundary>
   {/if}
-  {#if resultId && inspecting !== undefined}
-    <h4>Messaggi della simulazione {inspecting}</h4>
+  {#if exportError}<Notice as="p" severity="error" role="status">{exportError}</Notice>{/if}
+</section>
+
+{#snippet simulationMessages(simulation: number)}
+  {#if resultId}
+    <h4>Messaggi della simulazione {simulation}</h4>
     <svelte:boundary pending={loadingContext}>
       {@const response = await readPage(client.call<ContextPage>('messages-context', {
-        resultId, owner, filter: { ...selectedFilter, simulation: inspecting }, offset: contextOffset,
+        resultId, owner, filter: { ...selectedFilter, simulation }, offset: contextOffset,
       }))}
       {@const context = response.data}
       {#if $effect.pending()}{@render loadingContext()}
@@ -197,8 +226,7 @@
       {:else}<Notice as="p" severity="error" role="status">{response.error}</Notice>{/if}
     </svelte:boundary>
   {/if}
-  {#if exportError}<Notice as="p" severity="error" role="status">{exportError}</Notice>{/if}
-</section>
+{/snippet}
 
 <style>
   form, nav { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-block: var(--space-3); }
@@ -208,4 +236,8 @@
   .ids { padding-inline-start: 1.3rem; }
   .ids li { margin-block: var(--space-2); }
   .contexts { display: grid; gap: var(--space-2); }
+  header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }
+  h3 { margin: 0; }
+  .export { display: inline-flex; align-items: center; justify-content: center; }
+  .simulation-messages { margin-block: var(--space-2); padding-inline-start: var(--space-3); border-inline-start: 1px solid var(--color-border); }
 </style>
