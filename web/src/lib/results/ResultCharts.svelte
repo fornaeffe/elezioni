@@ -236,7 +236,7 @@
         </div>
       {/if}
     {/snippet}
-    <div class={{ 'wide-chart': chart.kind === 'scatter' || chart.kind === 'spine' }}>
+    <div class={{ 'wide-chart': chart.kind !== 'bar' }}>
       {#if collapsible}
         <ResultSection title={chart.title} open={detailOpen(chart)}>
           {@render chartContent()}
@@ -397,6 +397,11 @@
     min-width: 0;
   }
 
+  .boxplot-panel {
+    --boxplot-label-width: clamp(100px, 30%, 360px);
+    --boxplot-column-gap: 10px;
+  }
+
   h4 {
     margin: 0;
     color: var(--color-text-muted);
@@ -420,12 +425,19 @@
 
   .bar-label,
   .boxplot-label {
-    overflow: hidden;
     color: var(--color-text);
     font-size: 12px;
     font-weight: 650;
+  }
+
+  .bar-label {
+    overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  .boxplot-label {
+    overflow-wrap: anywhere;
   }
 
   .bar-track {
@@ -453,7 +465,7 @@
   .boxplot-axis {
     position: relative;
     height: 24px;
-    margin-left: min(180px, 34%);
+    margin-left: calc(var(--boxplot-label-width) + var(--boxplot-column-gap));
     border-bottom: 1px solid var(--color-border);
   }
 
@@ -485,8 +497,8 @@
 
   .boxplot-row {
     display: grid;
-    grid-template-columns: minmax(100px, 180px) minmax(140px, 1fr);
-    gap: 10px;
+    grid-template-columns: var(--boxplot-label-width) minmax(0, 1fr);
+    gap: var(--boxplot-column-gap);
     align-items: center;
     min-height: 24px;
   }
