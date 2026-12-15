@@ -440,7 +440,7 @@ function buildSpinePanel(label: string, rows: readonly SeatVoteRow[], color: str
           yCursor -= heightPercent;
           const cellColor = spineColor(
             color,
-            seatValues.length - 1 - (seatIndex.get(seats) ?? 0),
+            seatIndex.get(seats) ?? 0,
             seatValues.length
           );
           return {

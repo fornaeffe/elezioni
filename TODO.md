@@ -10,7 +10,7 @@ meantime, the linked file has been edited and the link has not been updated.
 ## Future work
 
 - [ ] **UI polishing**
-  - [ ] Invert colors in spinograms: darker colors = more candidates elected.
+  - [x] Invert colors in spinograms: darker colors = more candidates elected.
   - [ ] Make the "Percentuali per lista" boxplots expands its labels on large 
     screen, instead of clipping labels while leaving blank space on the right
   - [ ] Add web documentation or links to markdown documentation on GitHub.
