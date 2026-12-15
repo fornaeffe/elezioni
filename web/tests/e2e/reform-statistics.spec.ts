@@ -419,7 +419,19 @@ test('reform chart families render all available points lazily and keep sparse r
   await statistics.locator('.series-panel').last().scrollIntoViewIfNeeded();
   await expect(statistics.locator('.series-panel').last()).toContainText('1201/1201 coppie note');
   await statistics.getByText('Tabella riepilogativa degli eletti e delle percentuali', { exact: true }).click();
-  await expect(statistics.getByRole('table')).toContainText('Non disponibile');
+  const summary = statistics.getByRole('table', { name: 'Eletti e percentuali medi per lista' });
+  await expect(summary.getByRole('columnheader')).toHaveText([
+    'Ramo', 'Lista', 'Richieste', 'Percentuali note', 'Esiti noti', 'Percentuale media %',
+    'Eletti medi', 'Eletti ordinari medi', 'Eletti premio medi',
+    'Eletti uninominali speciali medi', 'Eletti proporzionali TAA medi',
+  ]);
+  // One partial outcome retains confirmed seats: averages use all 1201 requests
+  // and display lower bounds, while the fully observed vote mean stays exact.
+  await expect(summary.locator('tbody tr')).toHaveCount(1);
+  await expect(summary.locator('tbody td')).toHaveText([
+    'camera', scenario.lists.camera[0].name, '1201', '1201', '1200', '4,97',
+    '≥ 4', '≥ 4', '≥ 0', '≥ 0', '≥ 0',
+  ]);
   await page.screenshot({ path: 'test-results/reform-statistics.png', fullPage: true });
   await page.setViewportSize({ width: 390, height: 844 });
   const localControl = page.getByRole('combobox', { name: 'Collegio del grafico', exact: true });
