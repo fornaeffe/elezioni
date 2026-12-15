@@ -42,3 +42,17 @@ has no bonus-winner section, so its hemicycle precedes the mean bars.
 
 Browser evidence uses synthetic reform results; Rosatellum's separate
 uninominal accounting is covered by the focused TypeScript tests.
+
+## Denser concentric rows
+
+Following visual feedback, replaced the initial row-count heuristic with a
+geometric balance between radial and tangential spacing in the same annulus.
+For 392 seats this produces ten rows instead of five, with roughly twice the
+dot diameter; 196 seats use seven rows instead of four. The calculation scales
+with the represented total rather than branching on chamber. Counts, colors,
+rounding and the chart footprint are unchanged.
+
+The two focused parliament tests passed, including the existing bounds and
+non-overlap checks. Direct layout inspection confirmed ten/seven rows and dot
+diameters of 10.64/15.08 SVG units for 392/196 seats. `npm run check` passed with
+zero errors and warnings. No further browser or acceptance campaign was run.

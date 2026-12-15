@@ -20,9 +20,15 @@ function roundedCounts(values: readonly number[], total = Math.round(values.redu
 export function parliamentLayout(values: readonly number[]) {
   const counts = roundedCounts(values), total = counts.reduce((sum, n) => sum + n, 0);
   if (!total) return { dots: [], radius: 0 };
-  const rows = Math.max(1, Math.round(Math.sqrt(total / 14)));
-  const spacing = 140 / rows;
-  const radii = Array.from({ length: rows }, (_, i) => 110 + (i + 0.5) * spacing);
+  const innerRadius = 110, outerRadius = 250;
+  const depth = outerRadius - innerRadius;
+  const meanArcLength = Math.PI * (innerRadius + outerRadius) / 2;
+  // Balance depth / rows against meanArcLength / (total / rows).
+  // This uses the annulus evenly instead of leaving wide gaps between rows
+  // while tangential spacing limits the size of the dots.
+  const rows = Math.max(1, Math.round(Math.sqrt(total * depth / meanArcLength)));
+  const spacing = depth / rows;
+  const radii = Array.from({ length: rows }, (_, i) => innerRadius + (i + 0.5) * spacing);
   const circumference = radii.reduce((sum, r) => sum + r, 0);
   const rowCounts = roundedCounts(radii.map(r => total * r / circumference), total);
   const positions = radii.flatMap((r, row) => Array.from({ length: rowCounts[row] }, (_, i) => {
