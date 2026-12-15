@@ -6,6 +6,7 @@
   let { overview, isReform }: { overview: StatisticsOverview; isReform: boolean } = $props();
   let summaryPage = $state(0);
   const table = $derived(summaryTable(overview));
+  const columns = $derived(table.columns.filter((column) => column !== 'List' && column !== 'Mean elected'));
   const headings: Record<string, string> = {
     Chamber: 'Ramo',
     Name: 'Lista',
@@ -13,8 +14,7 @@
     'Vote observations': 'Percentuali note',
     'Election observations': 'Esiti noti',
     'Mean vote share %': 'Percentuale media %',
-    'Mean elected': 'Eletti medi',
-    'Confirmed elected minimum / requested': 'Eletti confermati medi',
+    'Confirmed elected minimum / requested': 'Eletti medi',
     'Ordinary minimum / requested': 'Eletti ordinari medi',
     'Bonus minimum / requested': 'Eletti premio medi',
     'Special minimum / requested': 'Eletti uninominali speciali medi',
@@ -27,8 +27,9 @@
     {#if open}
       <p>
         Richieste: tutte le simulazioni previste, incluse quelle fallite o interrotte. Percentuali note ed
-        esiti noti: numero di osservazioni disponibili per la lista e il ramo. Percentuale media ed eletti
-        medi sono disponibili solo con tutte le osservazioni note.
+        esiti noti: numero di osservazioni disponibili per la lista e il ramo. La percentuale media è
+        disponibile solo con tutte le percentuali note. Le medie degli eletti sono calcolate su tutte le
+        simulazioni richieste; il simbolo ≥ indica un minimo quando includono esiti non risolti.
       </p>
       {#if !isReform}<p>
           Rosatellum: le liste riportano i soli seggi plurinominali; le coalizioni e i sostegni comprendono
@@ -39,7 +40,7 @@
           <caption>Eletti e percentuali medi per lista</caption>
           <thead>
             <tr>
-              {#each table.columns.filter((c) => c !== 'List') as column (column)}<th>
+              {#each columns as column (column)}<th>
                   {headings[column] ?? column}
                 </th>{/each}
             </tr>
@@ -47,7 +48,8 @@
           <tbody>
             {#each table.rows.slice(summaryPage * 50, summaryPage * 50 + 50) as row (String(row.Chamber) + String(row.List))}<tr
               >
-                {#each table.columns.filter((c) => c !== 'List') as column (column)}<td>
+                {#each columns as column (column)}<td>
+                    {#if typeof row[column] === 'number' && column.endsWith(' / requested') && Number(row['Election observations']) < Number(row.Requested)}≥ {/if}
                     {typeof row[column] === 'number'
                       ? displayNumber(row[column] as number)
                       : (row[column] ?? 'Non disponibile')}

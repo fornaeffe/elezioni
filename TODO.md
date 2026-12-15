@@ -10,11 +10,6 @@ meantime, the linked file has been edited and the link has not been updated.
 ## Future work
 
 - [ ] **UI polishing**
-  - [ ] In `web\src\lib\politics\PoliticsSummaryTable.svelte`:
-    - [ ] remove `'Mean elected': 'Eletti medi'` column, and rename "Eletti confermati medi"
-      in "Eletti medi"
-    - [ ] Add a greater than or equal sign in front of values where the denominator
-      includes unresolved simulations.
   - [ ] Uniform the style of result section filter: adopt the compact same-row
     of "Eletti medi e percentuali sui voti validi" also for "Percentuali per lista",
     "Probabilità di elezione", "Eletti per collegio o circoscrizione". Keep spanning
