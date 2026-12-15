@@ -141,7 +141,7 @@ test('quota interruption retains only committed simulation membership and the re
   expect(result.politics.run.session.simulations).toEqual([{ id: 1, outcome: 'complete' }]);
   expect(result.result.benchmark.simulations).toBe(3);
   expect(result.result.warnings.some((w: any) => w.code === 'RESULT_STORAGE_ERROR')).toBe(true);
-  await page.reload(); await expect(page.getByText(/^Scenario eseguito:.*1\/3 simulazioni conservate/)).toBeVisible();
+  await page.reload(); await expect(page.getByText(/^Scenario eseguito:.*1\/3 simulazioni salvate/)).toBeVisible();
 });
 
 test('native common compute failure retains the committed prefix as an infrastructure interruption', async ({page, context}) => {
@@ -157,7 +157,7 @@ test('native common compute failure retains the committed prefix as an infrastru
   expect(result.result.benchmark.simulations).toBe(3);
   expect(result.result.warnings.some((w: any) => w.code === 'RESULT_EXECUTION_ERROR')).toBe(true);
   await page.reload();
-  await expect(page.getByText(/^Scenario eseguito:.*1\/3 simulazioni conservate/)).toBeVisible();
+  await expect(page.getByText(/^Scenario eseguito:.*1\/3 simulazioni salvate/)).toBeVisible();
 });
 test('explicit cancellation locks execution and retains assigned simulation IDs across reload', async ({ page, context }) => {
   await setup(context, page, ROSATELLUM, 'M01');
