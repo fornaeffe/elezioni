@@ -42,6 +42,7 @@
     resultId={record.id}
     owner={record.owner}
     scrutinyId={record.politics!.run.execution.scrutiny.id}
+    lists={record.politics!.run.executedScenario.subjects.lists}
   />
   <div bind:this={destination} class="inspection-destination">
     {#if returnSource}<button onclick={returnToSource}>Torna alla simulazione nell’elenco</button>{/if}

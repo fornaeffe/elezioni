@@ -10,6 +10,9 @@ meantime, the linked file has been edited and the link has not been updated.
 ## Future work
 
 - [ ] **UI polishing**
+  - [x] Add an open-by-default parliament hemicycle with grouping/chamber controls,
+    mean-seat legends and separate Rosatellum uninominal support colors. See the
+    [parliament entry](docs/history/2026/2026-12-16-politics-parliament.md).
   - [x] Invert colors in spinograms: darker colors = more candidates elected.
   - [x] Expand boxplot labels and plots on large screens; wrap long labels and
     align the percentage axis. See the [layout verification](docs/history/2026/2026-12-15-responsive-boxplots.md).

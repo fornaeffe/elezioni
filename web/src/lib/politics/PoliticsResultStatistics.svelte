@@ -7,6 +7,8 @@
   import { probabilityLabel } from './reform-2026/election-probability';
   import ResultSection from '../results/ResultSection.svelte';
   import PoliticsMeanResults from './PoliticsMeanResults.svelte';
+  import PoliticsParliament from './PoliticsParliament.svelte';
+  import type { PoliticsScenario } from './scenario/schema';
   import PoliticsSummaryTable from './PoliticsSummaryTable.svelte';
   import PoliticsVoteBoxplots from './PoliticsVoteBoxplots.svelte';
   import PoliticsSeriesSection from './PoliticsSeriesSection.svelte';
@@ -18,11 +20,13 @@
     resultId,
     owner,
     scrutinyId,
+    lists,
   }: {
     client: ResultServiceClient;
     resultId: string;
     owner: string;
     scrutinyId: string;
+    lists: PoliticsScenario['subjects']['lists'];
   } = $props();
   const isReform = $derived(scrutinyId === 'politiche-reform-2026-v1');
   let overview = $state.raw<StatisticsOverview | null>(null);
@@ -96,6 +100,7 @@
               </div>{:else}<p>Nessuna assegnazione del premio disponibile.</p>{/each}
           </div>{/if}
       </ResultSection>{/if}
+    <PoliticsParliament {overview} {isReform} {lists} />
     <PoliticsMeanResults {overview} {isReform} />
     {#if endowmentsError || endowments === null || endowments.colleges.length || endowments.bonusSlates.length}
       <ResultSection title="Dotazioni dei seggi per collegio e liste del premio">
