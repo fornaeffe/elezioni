@@ -13,7 +13,9 @@ meantime, the linked file has been edited and the link has not been updated.
   - [x] Invert colors in spinograms: darker colors = more candidates elected.
   - [x] Expand boxplot labels and plots on large screens; wrap long labels and
     align the percentage axis. See the [layout verification](docs/history/2026/2026-12-15-responsive-boxplots.md).
-  - [ ] Add web documentation or links to markdown documentation on GitHub.
+  - [x] Add an Italian politics simulator guide below the editor title, with
+    links to technical documentation on GitHub. See the
+    [guide entry](docs/history/2026/2026-12-16-politics-user-guide.md).
 - [ ] For about 5-6 seconds the politics page stay non-interactive on opening.
   Inpsect and diagnose the problem, and propose a fix if easily feasible, 
   otherwise evaluate a visual representation of the not-yet-ready state (other

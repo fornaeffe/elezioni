@@ -17,6 +17,7 @@
 
 <script lang="ts">
   import { onMount, tick } from 'svelte';
+  import { resolve } from '$app/paths';
   import { useAppStatus, type StatusEntry } from '$lib/app-status.svelte';
   import { errorDiagnostic, errorMessage } from '$lib/core/operation-error';
   import SplitButton from '$lib/ui/SplitButton.svelte';
@@ -130,6 +131,7 @@
 </script>
 <div class="common-politics-editor">
   <h1>Simulatore delle elezioni politiche</h1>
+  <p><a href={resolve('/politics/guide')} target="_blank" rel="noopener noreferrer">Guida al simulatore</a></p>
   {#if issues.length}<LazySection title={`Verifica dello scenario · ${issues.length} problemi da correggere`}><ul>{#each issues as issue, i (`${issue.code}:${issue.path}:${i}`)}<li>{issue.code}: {issue.message}</li>{/each}</ul></LazySection>{/if}
   <fieldset disabled={execution?.busy}>
     <div class="row">
