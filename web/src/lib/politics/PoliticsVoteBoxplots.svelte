@@ -19,13 +19,13 @@
     owner: string;
     overview: StatisticsOverview;
   } = $props();
-  let boxes = $state.raw<BoxPlotResultChart[]>([]);
+  let boxes = $state.raw<BoxPlotResultChart[] | null>(null);
   let boxBySeries = $state.raw(new Map<string, { distribution: Distribution; max: number }>());
   let boxKind = $state('list'),
     boxChamber = $state<'camera' | 'senato'>('camera');
   let error = $state('');
   const selectedBoxes = $derived(
-    boxes
+    (boxes ?? [])
       .filter((chart) => chart.id.endsWith(boxKind))
       .map((chart) => ({ ...chart, panels: chart.panels.filter((panel) => panel.label === boxChamber) })),
   );
@@ -61,15 +61,17 @@
   });
 </script>
 
-{#if error}<p role="alert">{error}</p>{/if}
-{#if boxes.length}
-  <ResultSection
-    title={boxKind === 'list'
-      ? 'Percentuali simulate per lista'
-      : 'Percentuali simulate per coalizione / lista singola'}
-  >
-    {#snippet children(open)}
-      {#if open}
+<ResultSection
+  title={boxKind === 'list'
+    ? 'Percentuali simulate per lista'
+    : 'Percentuali simulate per coalizione / lista singola'}
+>
+  {#snippet children(open)}
+    {#if open}
+      {#if error}<p role="alert">Impossibile caricare le percentuali simulate: {error}</p>
+      {:else if boxes === null}<p role="status">Caricamento delle percentuali simulate…</p>
+      {:else if !boxes.length}<p>Nessuna percentuale disponibile.</p>
+      {:else}
         <label>
           Raggruppamento dei boxplot
           <select bind:value={boxKind}>
@@ -107,9 +109,9 @@
             </p>{/if}
         {/key}
       {/if}
-    {/snippet}
-  </ResultSection>
-{/if}
+    {/if}
+  {/snippet}
+</ResultSection>
 
 <style>
   label {

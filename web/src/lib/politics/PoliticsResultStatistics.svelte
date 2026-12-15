@@ -27,9 +27,10 @@
   const isReform = $derived(scrutinyId === 'politiche-reform-2026-v1');
   let overview = $state.raw<StatisticsOverview | null>(null);
   let endowments = $state.raw<ReformSeatEndowments | null>(null);
-  let bonus = $state.raw<BonusPairProbability[]>([]);
+  let bonus = $state.raw<BonusPairProbability[] | null>(null);
   let error = $state(''),
-    bonusError = $state('');
+    bonusError = $state(''),
+    endowmentsError = $state('');
 
   onMount(() => {
     let alive = true;
@@ -38,22 +39,27 @@
         const value = await client.call<StatisticsOverview>('statistics', { resultId, owner });
         if (!alive) return;
         overview = value;
-        const seats = await client.call<ReformSeatEndowments>('statistics-endowments', { resultId, owner });
-        if (!alive) return;
-        endowments = seats;
-        if (isReform) {
-          try {
-            const winners = await client.call<BonusPairProbability[]>('statistics-bonus', {
-              resultId,
-              owner,
-            });
-            if (alive) bonus = winners;
-          } catch (e) {
-            if (alive) bonusError = String(e);
-          }
-        }
+        // Both sections depend on the overview cache, but not on each other.
+        void loadEndowments();
+        if (isReform) void loadBonus();
       } catch (e) {
         if (alive) error = String(e);
+      }
+    }
+    async function loadEndowments() {
+      try {
+        const seats = await client.call<ReformSeatEndowments>('statistics-endowments', { resultId, owner });
+        if (alive) endowments = seats;
+      } catch (e) {
+        if (alive) endowmentsError = String(e);
+      }
+    }
+    async function loadBonus() {
+      try {
+        const winners = await client.call<BonusPairProbability[]>('statistics-bonus', { resultId, owner });
+        if (alive) bonus = winners;
+      } catch (e) {
+        if (alive) bonusError = String(e);
       }
     }
     void load();
@@ -76,6 +82,7 @@
           indica la percentuale minima.
         </p>
         {#if bonusError}<p role="alert">Impossibile caricare i vincitori del premio: {bonusError}</p>
+        {:else if bonus === null}<p role="status">Caricamento dei vincitori del premio…</p>
         {:else}<div class="bonus-bars">
             {#each bonus as row (row.id)}<div class="bonus-row">
                 <span>{row.name}</span>
@@ -90,61 +97,65 @@
           </div>{/if}
       </ResultSection>{/if}
     <PoliticsMeanResults {overview} {isReform} />
-    {#if endowments && (endowments.colleges.length || endowments.bonusSlates.length)}
+    {#if endowmentsError || endowments === null || endowments.colleges.length || endowments.bonusSlates.length}
       <ResultSection title="Dotazioni dei seggi per collegio e liste del premio">
-        {#if endowments.colleges.length}
-          <h4>Seggi per collegio</h4>
-          <div class="table-scroll">
-            <table>
-              <caption>Dotazione di ogni collegio, con e senza premio</caption>
-              <thead>
-                <tr>
-                  <th>Ramo</th>
-                  <th>Circoscrizione</th>
-                  <th>Collegio</th>
-                  <th>Tipo</th>
-                  <th>Senza premio</th>
-                  <th>Con premio</th>
-                </tr>
-              </thead>
-              <tbody>
-                {#each endowments.colleges as row (`${row.chamber}:${row.college}`)}
+        {#if endowmentsError}<p role="alert">Impossibile caricare le dotazioni dei seggi: {endowmentsError}</p>
+        {:else if endowments === null}<p role="status">Caricamento delle dotazioni dei seggi…</p>
+        {:else}
+          {#if endowments.colleges.length}
+            <h4>Seggi per collegio</h4>
+            <div class="table-scroll">
+              <table>
+                <caption>Dotazione di ogni collegio, con e senza premio</caption>
+                <thead>
                   <tr>
-                    <td>{row.chamber === 'camera' ? 'Camera' : 'Senato'}</td>
-                    <td>{row.territoryName}</td>
-                    <td>{row.collegeName}</td>
-                    <td>{row.kind}</td>
-                    <td>{row.seatsWithoutBonus}</td>
-                    <td>{row.seatsWithBonus}</td>
+                    <th>Ramo</th>
+                    <th>Circoscrizione</th>
+                    <th>Collegio</th>
+                    <th>Tipo</th>
+                    <th>Senza premio</th>
+                    <th>Con premio</th>
                   </tr>
-                {/each}
-              </tbody>
-            </table>
-          </div>
-        {/if}
-        {#if endowments.bonusSlates.length}
-          <h4>Seggi delle liste del premio</h4>
-          <div class="table-scroll">
-            <table>
-              <caption>Dotazione della lista del premio per circoscrizione</caption>
-              <thead>
-                <tr>
-                  <th>Ramo</th>
-                  <th>Circoscrizione</th>
-                  <th>Seggi della lista del premio</th>
-                </tr>
-              </thead>
-              <tbody>
-                {#each endowments.bonusSlates as row (`${row.chamber}:${row.territory}`)}
+                </thead>
+                <tbody>
+                  {#each endowments.colleges as row (`${row.chamber}:${row.college}`)}
+                    <tr>
+                      <td>{row.chamber === 'camera' ? 'Camera' : 'Senato'}</td>
+                      <td>{row.territoryName}</td>
+                      <td>{row.collegeName}</td>
+                      <td>{row.kind}</td>
+                      <td>{row.seatsWithoutBonus}</td>
+                      <td>{row.seatsWithBonus}</td>
+                    </tr>
+                  {/each}
+                </tbody>
+              </table>
+            </div>
+          {/if}
+          {#if endowments.bonusSlates.length}
+            <h4>Seggi delle liste del premio</h4>
+            <div class="table-scroll">
+              <table>
+                <caption>Dotazione della lista del premio per circoscrizione</caption>
+                <thead>
                   <tr>
-                    <td>{row.chamber === 'camera' ? 'Camera' : 'Senato'}</td>
-                    <td>{row.territoryName}</td>
-                    <td>{row.seats}</td>
+                    <th>Ramo</th>
+                    <th>Circoscrizione</th>
+                    <th>Seggi della lista del premio</th>
                   </tr>
-                {/each}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody>
+                  {#each endowments.bonusSlates as row (`${row.chamber}:${row.territory}`)}
+                    <tr>
+                      <td>{row.chamber === 'camera' ? 'Camera' : 'Senato'}</td>
+                      <td>{row.territoryName}</td>
+                      <td>{row.seats}</td>
+                    </tr>
+                  {/each}
+                </tbody>
+              </table>
+            </div>
+          {/if}
         {/if}
       </ResultSection>
     {/if}

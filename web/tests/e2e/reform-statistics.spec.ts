@@ -8,6 +8,55 @@ import type { ReformGenerationScenario } from '../../src/lib/politics/reform-202
 import { multipleSeriesResult, statisticalResult, refinementResult, constituencyResult, archivedConstituencyResult } from '../fixtures/statistical-result';
 import { positionTable, positionColumns } from '../../src/lib/politics/reform-2026/election-probability';
 
+test('result sections distinguish pending requests, empty bonus results and independent failures', async ({ page }) => {
+  await page.addInitScript(() => {
+    const original = Worker.prototype.postMessage;
+    const held = new Map<string, { worker: Worker; message: any }[]>();
+    const actions = new Set(['statistics-bonus', 'statistics-endowments', 'statistics-box']);
+    Worker.prototype.postMessage = function (message: any, options?: any) {
+      if (message.type === 'result-service' && actions.has(message.action)) {
+        const requests = held.get(message.action) ?? [];
+        requests.push({ worker: this, message });
+        held.set(message.action, requests);
+      } else original.call(this, message, options);
+    };
+    (window as any).releaseStatistics = (action: string, outcome: 'empty' | 'error' | 'real') => {
+      actions.delete(action);
+      for (const { worker, message } of held.get(action) ?? []) {
+        if (outcome === 'real') original.call(worker, message);
+        else worker.dispatchEvent(new MessageEvent('message', { data: {
+          type: 'result-service', requestId: message.requestId, ok: outcome === 'empty',
+          ...(outcome === 'empty' ? { data: [] } : { error: { code: 'RESULT_SERVICE_ERROR', message: 'Controlled section failure' } }),
+        } }));
+      }
+      held.delete(action);
+    };
+  });
+  const session = await currentBrowserSession();
+  const scenario = session.scenario as unknown as ReformGenerationScenario;
+  await page.goto(`${process.env.BASE_PATH ?? ''}/politics`);
+  await seedPresentationSession(page, currentArchive(refinementResult(scenario), session));
+  const statistics = page.getByLabel('Statistiche riforma', { exact: true });
+  const bonus = statistics.getByRole('region', { name: 'Vincitori del premio', exact: true });
+  await expect(bonus.getByRole('status')).toHaveText('Caricamento dei vincitori del premio…');
+  await expect(bonus).not.toContainText('Nessuna assegnazione del premio disponibile.');
+  const endowments = statistics.getByRole('region', { name: 'Dotazioni dei seggi per collegio e liste del premio', exact: true });
+  await endowments.locator(':scope > summary').click();
+  await expect(endowments.getByRole('status')).toHaveText('Caricamento delle dotazioni dei seggi…');
+  const boxes = statistics.getByRole('region', { name: 'Percentuali simulate per lista', exact: true });
+  await boxes.locator(':scope > summary').click();
+  await expect(boxes.getByRole('status')).toHaveText('Caricamento delle percentuali simulate…');
+  await page.evaluate(() => (window as any).releaseStatistics('statistics-endowments', 'error'));
+  await expect(endowments.getByRole('alert')).toContainText('Impossibile caricare le dotazioni dei seggi');
+  await expect(bonus.getByRole('status')).toBeVisible();
+  await page.evaluate(() => (window as any).releaseStatistics('statistics-bonus', 'empty'));
+  await expect(bonus).toContainText('Nessuna assegnazione del premio disponibile.');
+  await expect(bonus.getByRole('status')).toHaveCount(0);
+  await page.evaluate(() => (window as any).releaseStatistics('statistics-box', 'real'));
+  await expect(boxes.getByRole('status')).toHaveCount(0);
+  await expect(boxes.getByLabel('Raggruppamento dei boxplot')).toBeVisible();
+});
+
 test('disk statistics preserve exact ranks, unknown outcomes, bounded pages, ownership and archive content beyond 1000 runs', async ({ page, context }) => {
   const bundled = await build({ configFile: false, logLevel: 'error', resolve: { alias: { $lib: fileURLToPath(new URL('../../src/lib', import.meta.url)) } },
     build: { write: false, minify: false, lib: { entry: fileURLToPath(new URL('../fixtures/statistics.worker.ts', import.meta.url)), formats: ['es'], fileName: 'statistics-worker' } } });

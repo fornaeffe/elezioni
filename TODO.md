@@ -10,14 +10,8 @@ meantime, the linked file has been edited and the link has not been updated.
 ## Future work
 
 - [ ] **UI polishing**
-  - [ ] When results are loading, "Vincitori del premio" shows "Nessuna 
-    assegnazione del premio disponibile" as if there aren't any data available.
-    If this message only represent a placeholder while data are loading, it should
-    be substituted with an appropriate skeleton / loading placeholder. If it 
-    represents both a real no data state and a loading state, it should stay for
-    the no data state but the loading state should show an appropriate skeleton /
-    loading placeholder. Check if this behavior is replicated in any other section,
-    and correct it in the same way.
+  - [x] Distinguish loading, empty results and errors in bonus winners, seat
+    endowments and vote boxplots. See [verification](docs/history/2026/2026-12-15-result-section-loading-states.md).
   - [ ] Rethink and rewrite these unclear terms and phrases, better explaining their meaning:
     - [ ] "Seleziona componenti interi etc..." (`web\src\lib\politics\editor\AdvancedEditor.svelte:38`)
     - [ ] "simulazioni conservate"
