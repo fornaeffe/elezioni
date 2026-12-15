@@ -160,7 +160,7 @@
     <h2>Risultati delle elezioni politiche</h2>
     {#if view.viewed?.politics}
       {@const record = view.viewed}
-      <p>Scenario eseguito: {record.politics!.run.executedScenario.name} · {record.politics!.run.execution.generator.id}@{record.politics!.run.execution.generator.version} · {record.result.completedSimulations}/{record.result.benchmark.simulations} simulazioni conservate · worker effettivi {record.politics!.run.execution.actualWorkers}.</p>
+      <p>Scenario eseguito: {record.politics!.run.executedScenario.name} · {record.politics!.run.execution.generator.id}@{record.politics!.run.execution.generator.version} · {record.result.completedSimulations}/{record.result.benchmark.simulations} simulazioni salvate · worker effettivi {record.politics!.run.execution.actualWorkers}.</p>
       {#if view.stale}<Notice as="p" severity="warning" role="status">Lo scenario è stato modificato: questi
         risultati si riferiscono ad uno scenario precedente, che è conservato 
         insieme ai risultati ed è possibile ripristinare. Per ottenere i risultati

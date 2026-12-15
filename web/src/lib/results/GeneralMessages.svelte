@@ -91,7 +91,7 @@
 >
   <div class="entries">
     {#if result.storage?.state === 'interrupted'}<Notice as="div" severity="error">
-        <strong>Calcolo interrotto: {processed}/{requested} simulazioni conservate.</strong>
+        <strong>Calcolo interrotto: {processed}/{requested} simulazioni eseguite.</strong>
         Le simulazioni non elaborate restano nel denominatore richiesto e non sono considerate prive di messaggi.
       </Notice>{/if}
     {#if general}{@render messagePage(general)}{/if}

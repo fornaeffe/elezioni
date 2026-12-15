@@ -64,8 +64,10 @@
 <LazySection title="Componenti delle fonti storiche"><HistoricalSourceMembershipsEditor {scenario} {assets} {edit} /></LazySection>
 {#if capabilities(scenario).generator.pooling}
   <LazySection title={`Raggruppamento dei componenti · ${scenario.history.pooling.length} dichiarazioni`}>
-    <p>Seleziona componenti originali interi. Il raggruppamento definisce la base identificabile; non divide né inventa conteggi. Le frazioni M01 e le appartenenze future restano distinte.</p>
-    <button type="button" onclick={openPoolForm}>Crea raggruppamento</button>
+    <p>Un raggruppamento di componenti storiche permette di avere un'unica componente
+      per molte componenti storiche minori, non rappresentate o rappresentate
+      sotto forma di altre liste alle future elezioni.
+    </p>
     {#each scenario.history.pooling as group (group.id)}
       <LazySection title={`${scenario.subjects.components.find(c => c.id === group.id)?.name ?? group.id} · ${group.members.length} componenti`} bind:open={openPools[group.id]}>
         <PoolMembersEditor members={group.members} names={historicalNames} options={poolOptions} minimumMembers={MIN_POOL_MEMBERS}
@@ -73,6 +75,7 @@
         <button type="button" data-variant="danger" onclick={() => removePool(group.id)}><Trash2 size={16} aria-hidden="true" /> Rimuovi raggruppamento</button>
       </LazySection>
     {/each}
+    <button type="button" onclick={openPoolForm}>Crea raggruppamento</button>
   </LazySection>
   <Dialog bind:element={createPoolDialog} title="Crea raggruppamento" onclose={() => poolDraft = null} --dialog-width="36rem">
     {#if poolDraft}

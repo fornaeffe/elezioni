@@ -80,7 +80,7 @@ export async function handleResultService(request: ResultServiceRequest, onProgr
       if (request.action === 'manifest') {
         if (record.result.storage?.state === 'writing' && !active.has(record.id)) {
           record.result.storage.state = 'interrupted'; record.result.status = 'not_implemented';
-          record.result.warnings.push({ code: 'RESULT_INTERRUPTED', scope: 'execution', severity: 'warning', electionKind: 'politiche', message: 'Calcolo interrotto: sono disponibili solo le simulazioni conservate. Nessuna simulazione viene riestratta.' });
+          record.result.warnings.push({ code: 'RESULT_INTERRUPTED', scope: 'execution', severity: 'warning', electionKind: 'politiche', message: 'Calcolo interrotto: sono disponibili solo le simulazioni salvate. Nessuna simulazione viene riestratta.' });
           if (record.politics) { const run = record.politics.run; record.politics.run = { ...run,
             session: { ...run.session, state: 'interrupted' }, result: { ...run.result, status: 'not_implemented' } }; }
           await saveStoredResult(record).catch(() => undefined);

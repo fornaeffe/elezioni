@@ -181,17 +181,7 @@
             <option value="ordinary">Solo ordinari</option>
           </select>
         </label>
-        <p>
-          La categoria segue il seggio originario: un seggio del premio resta del premio anche se recuperato
-          da una lista ordinaria. Gli eletti contano nella circoscrizione finale, compresi quelli della lista
-          del premio senza collegio. Le liste seguono l’affiliazione personale finale; le coalizioni la
-          titolarità del seggio. I seggi spettanti comprendono solo gli ordinari nella sede originaria.
-        </p>
-      {:else}<p>
-          Gli eletti sono contati nella sede finale, inclusi i recuperi del premio. Il premio senza collegio
-          compare nella vista per circoscrizione e nei grafici nazionali. I seggi spettanti seguono la sede
-          originaria.
-        </p>{/if}
+      {/if}
       <label>
         Simulazioni {constituency ? 'della circoscrizione' : 'del collegio'}
         <select bind:value={bonusFilter}>

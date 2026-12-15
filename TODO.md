@@ -10,15 +10,6 @@ meantime, the linked file has been edited and the link has not been updated.
 ## Future work
 
 - [ ] **UI polishing**
-  - [x] Distinguish loading, empty results and errors in bonus winners, seat
-    endowments and vote boxplots. See [verification](docs/history/2026/2026-12-15-result-section-loading-states.md).
-  - [ ] Rethink and rewrite these unclear terms and phrases, better explaining their meaning:
-    - [ ] "Seleziona componenti interi etc..." (`web\src\lib\politics\editor\AdvancedEditor.svelte:38`)
-    - [ ] "simulazioni conservate"
-    - [ ] "Eletti per affiliazione personale finale; coalizioni per titolarità del seggio."
-    - [ ] "Identità e recuperi restano condizionati ai dati/modelli delle preferenze."
-    - [ ] `web\src\lib\politics\reform-2026\ReformTerritorialSpinogram.svelte:185-188`
-    - [ ] `web\src\lib\politics\reform-2026\ReformTerritorialSpinogram.svelte:191-193`
   - [ ] In `web\src\lib\politics\PoliticsSummaryTable.svelte`:
     - [ ] remove `'Mean elected': 'Eletti medi'` column, and rename "Eletti confermati medi"
       in "Eletti medi"

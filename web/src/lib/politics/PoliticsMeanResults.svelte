@@ -11,19 +11,19 @@
 
 <ResultSection title="Eletti medi e percentuali sui voti validi" open>
   <p>
-    {overview.saved}/{overview.requested} simulazioni conservate. Eletti per affiliazione personale finale; coalizioni
-    per titolarità del seggio. Sono inclusi ordinari, premio, uninominali speciali e proporzionali TAA; Estero escluso.
+    {overview.saved}/{overview.requested} simulazioni salvate. Sono inclusi ordinari, premio, uninominali speciali e proporzionali TAA; Estero escluso.
   </p>
   <p>
     Nel caso siano presenti 
     simulazioni dove non è stato possibile completare lo scrutinio, ≥ 
     indica la percentuale minima.
   </p>
-  {#if isReform}<p>Identità e recuperi restano condizionati ai dati/modelli delle preferenze.</p>
-  {:else}<p>
+  {#if !isReform}
+    <p>
       Rosatellum: le liste riportano i soli seggi plurinominali; le coalizioni e i sostegni comprendono anche
       gli eletti uninominali.
-    </p>{/if}
+    </p>
+  {/if}
   {#if overview.legacy}<p role="note">
       Archivio precedente: alcune affiliazioni non sono ricostruibili; i grafici locali richiedono una nuova
       esecuzione. L’apertura dell’archivio non esegue simulazioni.
