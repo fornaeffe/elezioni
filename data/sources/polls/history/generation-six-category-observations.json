@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "version": "generation-six-category-observations-v1",
-  "reviewedOn": "2026-10-23",
+  "reviewedOn": "2026-12-16",
   "panel": [
     "pd",
     "m5s",
@@ -1035,7 +1035,7 @@
     {
       "path": "elections-manifest.json",
       "version": "camera-european-calibration-targets-v1",
-      "sha256": "c2b3acde94158b48170b7b1d39c45fa8fbe0f6b028bce2c8a010bef64789483c"
+      "sha256": "070e6f66ef014367a07ccc0fa3564502548d1117abb59ba9ea41bbcc75973a8e"
     },
     {
       "path": "generation-horizon-observations.json",

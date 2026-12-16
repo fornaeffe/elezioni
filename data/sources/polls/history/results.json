@@ -966,18 +966,18 @@
     },
     {
       "sourceId": "europee-20240609",
-      "sourceSha256": "1ea7b128447208691427af01443c9ba7b4bfc8d9e07cee361a9f87b3def460a5",
+      "sourceSha256": "89295a0e708fd91a158a088f6849346ec2b0c94d8d170ed7a3a3b61c09115187",
       "method": "municipal-list-sum",
       "total": 23308066,
       "candidateOnly": 0,
       "members": [
         {
-          "name": "EUROPEE_SCRUTINI&LISTE_ITALIA_LivComune.csv",
+          "name": "Europee-20240609/EUROPEE_SCRUTINI&LISTE_ITALIA_LivComune.csv",
           "sha256": "656cdd31373b47d28d57c6408722f3a4571d4e607f759e6d6cf37294af1f7974",
           "bytes": 13284241
         },
         {
-          "name": "EUROPEE_SCRUTINI&LISTE_FUORI_SEDE.csv",
+          "name": "Europee-20240609/EUROPEE_SCRUTINI&LISTE_FUORI_SEDE.csv",
           "sha256": "6f18fa50a8b3a3bbcf5b556cfba6c501fea10841a24430777a071afab29e46b1",
           "bytes": 126500
         }

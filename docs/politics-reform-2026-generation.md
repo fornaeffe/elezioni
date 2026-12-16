@@ -101,8 +101,11 @@ For whole-application acceptance and performance use the
   publication. Link recorded gender/birth rosters through verified names and
   filed slots, accounting for changed list numbers and two spelling variants.
   Retain the 537-mark difference from the ministerial version in the audit.
-- European 2024 municipal workbooks cover five constituencies and include
-  recorded gender/birth metadata. Check complete rosters, list budgets and
+- European 2024 municipal CSV tables cover five constituencies and include
+  recorded gender/birth metadata. The reviewed archive and its replacement of
+  the earlier workbooks are documented in the
+  [source adoption record](history/2026/2026-12-16-european-source-csv-adoption.md).
+  Check complete rosters, list budgets and
   geographic footprints. Source zero-vote observations remain known zeros;
   only positive-ballot observations enter intensity fitting.
 - Older Senate history is acquired/audited with its former 25+ electorate and

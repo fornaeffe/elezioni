@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "camera-european-calibration-targets-v1",
-  "reviewedOn": "2026-10-23",
+  "reviewedOn": "2026-12-16",
   "sources": [
     {
       "id": "camera-20080413",
@@ -148,15 +148,15 @@
     },
     {
       "id": "europee-20240609",
-      "url": "https://dait.interno.gov.it/documenti/opendata/europee/europee-20240609.zip",
+      "url": "https://dait.interno.gov.it/documenti/opendata/europee/Europee-20240609.zip",
       "path": "poll-history/europee-20240609.zip",
-      "sha256": "1ea7b128447208691427af01443c9ba7b4bfc8d9e07cee361a9f87b3def460a5",
-      "bytes": 123034781,
+      "sha256": "89295a0e708fd91a158a088f6849346ec2b0c94d8d170ed7a3a3b61c09115187",
+      "bytes": 60040537,
       "headers": {},
-      "member": "EUROPEE_SCRUTINI&LISTE_ITALIA_LivComune.csv",
+      "member": "Europee-20240609/EUROPEE_SCRUTINI&LISTE_ITALIA_LivComune.csv",
       "method": "municipal-list-sum",
       "additionalMembers": [
-        "EUROPEE_SCRUTINI&LISTE_FUORI_SEDE.csv"
+        "Europee-20240609/EUROPEE_SCRUTINI&LISTE_FUORI_SEDE.csv"
       ],
       "panel": {
         "pd": [

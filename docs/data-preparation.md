@@ -101,6 +101,20 @@ that declare a repository snapshot, including specialized download commands.
 Local mirror paths are excluded from source-data identity; original checksums,
 sizes, URLs and all other provenance remain part of that identity.
 
+The reviewed December 2026 European 2024 archive is
+[`Europee-20240609.zip`](https://dait.interno.gov.it/documenti/opendata/europee/Europee-20240609.zip)
+(capital E). Its members live under `Europee-20240609/`; municipal preferences
+are CSV tables, including the recorded gender and birth date. The reform-model
+and poll-history manifests pin the same archive, including the nested municipal
+and outside-residence vote members. Preference identities retain the original
+workbook date serial convention. See the
+[source adoption record](history/2026/2026-12-16-european-source-csv-adoption.md)
+for the complete comparison with the previous publication. Existing checkouts
+must preserve and move aside both old caches, `data/sources/european-2024.zip`
+and `data/sources/poll-history/europee-20240609.zip`, before acquiring the new
+bytes. These paths are relative to the repository root; fresh clones need no
+cache migration.
+
 HTTP acquisition uses a scoped Node/Undici dispatcher with a **30-second
 connection timeout**, at most **three attempts**, and one **180-second deadline
 per source**, including response bodies and waits. Transient connection/body

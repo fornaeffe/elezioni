@@ -3,7 +3,7 @@
   "path": "results.json",
   "url": "https://dait.interno.gov.it/elezioni/open-data",
   "headers": {},
-  "sha256": "6b5a7500c71c45cfb235051e760ee4e8851da7327a3b771008ca79d2f96ce185",
-  "bytes": 24767,
-  "manifestSha256": "c2b3acde94158b48170b7b1d39c45fa8fbe0f6b028bce2c8a010bef64789483c"
+  "sha256": "52c330ad44f89ec8f933d0b2559c9b8c247d9006dcf427aa7f1e7b23ec24ae0d",
+  "bytes": 24801,
+  "manifestSha256": "070e6f66ef014367a07ccc0fa3564502548d1117abb59ba9ea41bbcc75973a8e"
 }
