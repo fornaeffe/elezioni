@@ -7,6 +7,14 @@ tasks when the evidence changes; detailed execution plans belong near their work
 Keep in mind that links with a line number might point to the wrong line if, in the 
 meantime, the linked file has been edited and the link has not been updated.
 
+## Release 0.2.0
+
+- [ ] Complete the [hosting gates and explicit publication](docs/hosting.md)
+  for the final candidate and merged `main`; then create the release tag and
+  GitHub Release using the [prepared notes](docs/releases/0.2.0.md), and record
+  the deployed revision and actual evidence in history. See
+  [release preparation](docs/history/2026/2026-12-16-release-0.2.0-preparation.md).
+
 ## Future work
 
 - [ ] For about 5-6 seconds the politics page stay non-interactive on opening.
