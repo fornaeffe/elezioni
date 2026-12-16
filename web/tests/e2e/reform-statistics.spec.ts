@@ -158,7 +158,7 @@ test('position probabilities and the last-position spinogram use local ranked ev
     const previous = await results.count() ? await results.inputValue() : null;
     await seedPresentationSession(page, currentArchive(payload, await currentBrowserSession()));
     if (previous !== null) await expect(results).not.toHaveValue(previous, {timeout:30000});
-    await expect(page.getByLabel('Statistiche riforma', { exact: true }).locator('.paired-bars')).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Eletti medi e percentuali sui voti validi', exact: true })).toBeVisible();
   };
   await importArchive(archive, 'positions.json');
   const statistics = page.getByLabel('Statistiche riforma', { exact: true });
@@ -476,6 +476,11 @@ test('reform selectors display one chart per family and replace the selected dat
   await seedPresentationSession(page, currentArchive(multipleSeriesResult(scenario), await currentBrowserSession()));
   const statistics = page.getByLabel('Statistiche riforma', { exact: true });
   const means = statistics.locator('.paired-bars');
+  const meanSection = statistics.getByRole('region', { name: 'Eletti medi e percentuali sui voti validi', exact: true });
+  await expect(meanSection).toHaveJSProperty('open', false);
+  await expect(means).toBeHidden();
+  await meanSection.locator(':scope > summary').click();
+  await expect(means).toBeVisible();
   await expect(means).toHaveCount(1);
   await expect(means.locator('.row')).toHaveCount(2);
   await expect(means).toContainText('camera list 1');
@@ -543,6 +548,7 @@ test('refinements preserve probabilities, coalition data, bonus decisions, local
   await page.getByLabel('Legge elettorale').selectOption(scenario.algorithmId);
   await seedPresentationSession(page, currentArchive(refinementResult(scenario), await currentBrowserSession()));
   const statistics = page.getByLabel('Statistiche riforma', { exact: true });
+  await statistics.getByRole('region', { name: 'Eletti medi e percentuali sui voti validi', exact: true }).locator(':scope > summary').click();
   await expect(statistics.locator('.paired-bars')).toBeVisible();
   await statistics.getByRole('region', { name: 'Eletti medi e percentuali sui voti validi' }).getByRole('combobox', { name: 'Raggruppamento', exact: true }).selectOption('subject');
   await expect(statistics.locator('.paired-bars')).toContainText('camera subject 1');

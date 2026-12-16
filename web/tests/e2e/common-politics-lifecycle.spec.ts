@@ -61,6 +61,8 @@ for (const [law, model] of [[ROSATELLUM, 'M01'], [ROSATELLUM, 'M02'], [REFORM, '
     const firstObservations = await observations(page, first.id); expect(firstObservations.length).toBeGreaterThan(0);
     const mean = page.getByRole('region', { name: 'Eletti medi e percentuali sui voti validi', exact: true });
     await expect(mean).toBeVisible();
+    await expect(mean).toHaveJSProperty('open', false);
+    await mean.locator(':scope > summary').click();
     await mean.getByRole('combobox', { name: 'Ramo', exact: true }).selectOption('senato');
     await mean.getByRole('combobox', { name: 'Raggruppamento', exact: true }).selectOption('subject');
     await expect(mean.getByRole('heading', { name: 'Senato', exact: true })).toBeVisible();

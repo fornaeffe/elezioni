@@ -10,7 +10,7 @@
   const meanLists = $derived(overview.series.filter((s) => s.chamber === meanChamber && s.kind === meanKind));
 </script>
 
-<ResultSection title="Eletti medi e percentuali sui voti validi" open>
+<ResultSection title="Eletti medi e percentuali sui voti validi">
   <p>
     {overview.saved}/{overview.requested} simulazioni salvate. Sono inclusi ordinari, premio, uninominali speciali e proporzionali TAA; Estero escluso.
   </p>
