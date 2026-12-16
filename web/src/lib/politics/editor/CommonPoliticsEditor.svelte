@@ -37,6 +37,7 @@
   import LazySection from './LazySection.svelte';
   import RunControls, { type ExecutionControls } from './RunControls.svelte';
   import CandidateForm from './CandidateForm.svelte';
+  import Notice from '$lib/ui/Notice.svelte';
   let { scenario, onchange, execution, stageExternalFile }: { scenario: PoliticsScenario; onchange: (next: PoliticsScenario) => void;
     execution?: ExecutionControls; stageExternalFile?: (file: File) => Promise<(() => void) | null> } = $props();
   const referenceDateId = $props.id();
@@ -132,6 +133,13 @@
 <div class="common-politics-editor">
   <h1>Simulatore delle elezioni politiche</h1>
   <p><a href={resolve('/politics/guide')} target="_blank" rel="noopener noreferrer">Guida al simulatore</a></p>
+  <Notice severity='info'><b>AVVISO</b>: questa app mira a simulare in modo più dettagliato possibile il 
+    funzionamento delle leggi elettorali italiane. È quindi particolarmente 
+    complicata e richiede una significativa potenza di calcolo: per chi vuole 
+    una simulazione più semplice e immediata, suggerisco i simulatori 
+    di <a href="https://tg24.sky.it/politica/elezioni/seggiometro-composizione-parlamento">Sky tg24</a> o <a href="https://eletto.eu/legge-elettorale/simulatore/">eletto.eu</a>.
+  </Notice>
+  <p></p>
   {#if issues.length}<LazySection title={`Verifica dello scenario · ${issues.length} problemi da correggere`}><ul>{#each issues as issue, i (`${issue.code}:${issue.path}:${i}`)}<li>{issue.code}: {issue.message}</li>{/each}</ul></LazySection>{/if}
   <fieldset disabled={execution?.busy}>
     <div class="row">
