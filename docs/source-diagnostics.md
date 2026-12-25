@@ -18,7 +18,7 @@ identical bytes. Successful responses are discarded after verification.
 
 It writes only diagnostic evidence, with no production generation, model fitting,
 application acceptance, release uploads or site publication. The existing mirror
-configuration stays at `sources-geography-2022-v2` until results are reviewed.
+configuration is read from `data/source-mirrors.json`; auditing never changes it.
 
 ## Launch the GitHub diagnostic run
 
@@ -30,7 +30,7 @@ Choose one `source_diagnostics` value:
 
 | Value | What runs |
 | --- | --- |
-| `mirror` | Recommended first: the actual deployment routing, using v2 for its seven configured files and upstream URLs for the remaining remote sources. |
+| `mirror` | Recommended first: the actual deployment routing, using the configured release (currently v3, ten files) and upstream URLs for the remaining remote sources. |
 | `upstream` | Every remote source's official URL, including those already covered by v2. Useful to assess upstream connectivity separately. |
 | `off` | Normal hosting reassessment, with its existing cold/warm acceptance. |
 

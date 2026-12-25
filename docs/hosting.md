@@ -41,7 +41,7 @@ The manual `source_diagnostics` input selects a complete source-only check and
 skips the hosting campaign; its default `off` preserves normal reassessment.
 
 [hosting.yml](../.github/workflows/hosting.yml) has separate push and manual paths.
-Both preparation jobs set `ELEZIONI_SOURCE_ORIGIN=mirror`. Publish the seven
+Both preparation jobs set `ELEZIONI_SOURCE_ORIGIN=mirror`. Publish the ten
 [versioned source assets](source-mirrors.md) before pushing a mirror configuration change
 or dispatching reassessment. Other sources retain their official acquisition URLs;
 the cold pass still downloads and verifies originals without restored caches.

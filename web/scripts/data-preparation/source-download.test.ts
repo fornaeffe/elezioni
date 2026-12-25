@@ -132,12 +132,15 @@ describe('strict acquisition after transport', () => {
     ['camera-a1', 'camera-a1.xlsx'],
     ['bolzano-annex-4', 'bolzano-annex-4.html'],
     ['bolzano-annex-5', 'bolzano-annex-5.html'],
+    ['municipalities-2021', 'municipalities-2021.json'],
+    ['legal-population-2021', 'legal-population-2021.csv'],
+    ['submunicipal-geography-2021', 'submunicipal-geography-2021.zip'],
   ])('acquires %s from the versioned release without forwarding upstream headers', async (id, path) => {
     vi.stubEnv('ELEZIONI_SOURCE_ORIGIN', 'mirror');
     const d = await directory(), { fetch } = setup(); fetch.mockResolvedValue(new Response(bytes));
     await acquireSource(d, { ...source, id, path });
     expect(fetch).toHaveBeenCalledWith(
-      `https://github.com/fornaeffe/elezioni/releases/download/sources-geography-2022-v2/${path}`,
+      `https://github.com/fornaeffe/elezioni/releases/download/sources-geography-2022-v3/${path}`,
       expect.objectContaining({ headers: {} }));
     expect(await readFile(join(d, path))).toEqual(bytes);
   });

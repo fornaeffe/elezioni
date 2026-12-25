@@ -75,7 +75,7 @@ describe('complete production source diagnostics', () => {
     const results = await auditSources(root, [source, entry('other')], 'mirror', async () => {});
     expect(download).toHaveBeenCalledWith(source, 'mirror');
     expect(results.find(r => r.id === source.id)).toMatchObject({ acquisition: 'mirror',
-      location: 'https://github.com/fornaeffe/elezioni/releases/download/sources-geography-2022-v2/bolzano-annex-4.html' });
+      location: 'https://github.com/fornaeffe/elezioni/releases/download/sources-geography-2022-v3/bolzano-annex-4.html' });
     expect(results.find(r => r.id === 'other')).toMatchObject({ acquisition: 'upstream', location: entry('other').url });
   });
 

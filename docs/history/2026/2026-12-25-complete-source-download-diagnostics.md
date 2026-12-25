@@ -41,3 +41,35 @@ unchanged. No release, commit/push, hosted diagnostic run, full preparation or
 acceptance campaign was launched. Luca must push this branch and dispatch
 `hosting.yml` with `source_diagnostics=mirror` and `publish=false`, then review all
 failed results before deciding which sources belong in a subsequent release.
+
+## Hosted audit reviewed
+
+Luca ran the diagnostic workflow at revision
+`77ad34245e5351f6b4f44a9e16d46d7b511372c7`. The supplied evidence is retained in
+`data/github-artifacts/source-audit-mirror-77ad34245e5351f6b4f44a9e16d46d7b511372c7-1/`.
+Read `report.json` first, then the three failed-source entries and selected
+`audit.log` lines. The run completed all 31 entries in 197.6 seconds: 28 passed
+and three failed. Compared reported paths and expected size/hash pins against
+the current production inventory: no missing/duplicate/unexpected paths or pin
+differences. Seven mirror downloads, four repository sources and 17 upstream
+downloads passed.
+
+All three failures exhausted their connection attempts after about 98 seconds
+with `UND_ERR_CONNECT_TIMEOUT`, before receiving any bytes:
+
+| Source | Host | Pinned local bytes |
+| --- | --- | ---: |
+| `municipalities-2021` | `situas-servizi.istat.it` | 3410103 |
+| `legal-population-2021` | `esploradati.istat.it` | 545204 |
+| `submunicipal-geography-2021` | `www.istat.it` | 9389933 |
+
+Reverified the three local files against their manifest size and SHA-256; all
+matched. These are candidate additions to one new acquisition mirror version,
+requiring 13,345,240 extra bytes. A proposed v3 preserving all seven v2 assets
+would contain ten assets totaling 111,980,640 bytes. This evidence establishes
+which acquisitions failed on this runner, not their underlying network cause
+or future reachability of the 17 currently successful upstream sources.
+
+The audit/review is complete. Further mirror changes remain deferred for Luca's
+decision; no source or mirror configuration, release notes, or runtime code was
+changed during this review. No new network campaign or acceptance was launched.
