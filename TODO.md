@@ -15,6 +15,7 @@ meantime, the linked file has been edited and the link has not been updated.
   the selected group. Evaluate the feasibilty and logic of a list of suggested
   majorities, with their respective probability of reach the majority and median
   seat count.
+  Implementation plan: [Compositore di maggioranze](docs/tasks/politics-majority-composer.md).
 - [ ] Add a per-fixed-candidate result section, showing for each fixed candidate
   the election probability, global and for each of its slots (if filed in more 
   than one slot).
