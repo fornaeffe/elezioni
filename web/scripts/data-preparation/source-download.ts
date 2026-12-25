@@ -17,7 +17,7 @@ class HttpFailure extends Error {
     super(`HTTP ${status}`); this.code = `HTTP_${status}`;
   }
 }
-function failureCode(error: unknown): string {
+export function failureCode(error: unknown): string {
   const seen = new Set<unknown>();
   while (error && typeof error === 'object' && !seen.has(error)) {
     seen.add(error);

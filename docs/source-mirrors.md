@@ -124,6 +124,11 @@ Keep the full cold/warm campaign user-launched.
 
 ## Updating the mirror
 
+Before selecting another release after a hosted download failure, run
+[source diagnostics](source-diagnostics.md) to collect failures across every
+production source in one GitHub job. The diagnostic run does not change this
+mirror configuration or publish assets.
+
 Preserve published tags/assets. For a new acquisition version, publish a new
 release tag, verify its bytes, then change `data/source-mirrors.json`. Upstream
 data changes additionally require the normal source-manifest review and downstream

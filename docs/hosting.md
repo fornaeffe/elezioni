@@ -36,6 +36,10 @@ not the aggregate size of concurrent artifacts.
 
 ## Reassessment workflow
 
+For repeated download failures, first use [source download diagnostics](source-diagnostics.md).
+The manual `source_diagnostics` input selects a complete source-only check and
+skips the hosting campaign; its default `off` preserves normal reassessment.
+
 [hosting.yml](../.github/workflows/hosting.yml) has separate push and manual paths.
 Both preparation jobs set `ELEZIONI_SOURCE_ORIGIN=mirror`. Publish the seven
 [versioned source assets](source-mirrors.md) before pushing a mirror configuration change

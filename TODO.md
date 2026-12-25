@@ -9,9 +9,10 @@ meantime, the linked file has been edited and the link has not been updated.
 
 ## Release 0.2.0
 
-- [ ] Publish and verify the seven original source assets in GitHub Release
-  `sources-geography-2022-v2` before pushing the updated mirror configuration; follow
-  the [source mirror procedure](docs/source-mirrors.md), then run the hosting gate.
+- [ ] Run [source download diagnostics](docs/source-diagnostics.md) on GitHub with
+  `source_diagnostics=mirror`, inspect all failures, and decide the next mirror
+  version before another hosting campaign. Keep `sources-geography-2022-v2`
+  unchanged until this review.
 - [ ] Complete the [hosting gates and explicit publication](docs/hosting.md)
   for the final candidate and merged `main`; then create the release tag and
   GitHub Release using the [prepared notes](docs/releases/0.2.0.md), and record
