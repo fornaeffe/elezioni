@@ -37,7 +37,8 @@ All implementation paths below are relative to `web/src/lib/politics/editor/`.
 | Law-specific tri-state filings and lazy candidate trees | `FilingTree.svelte`, `CandidateSlots.svelte` |
 | Shared candidate biography/availability, explicit gender, assumed birth date | `CandidateForm.svelte` |
 | Future chamber locks, source/option memberships, M01 compositions | `MembershipsEditor.svelte` |
-| Whole-component pooling, fallback/component references, read-only electorate | `AdvancedEditor.svelte` |
+| Whole-component pooling and read-only electorate | `AdvancedEditor.svelte` |
+| Effective components and model-specific controls | `ComponentsEditor.svelte`, `components.ts` |
 | Run settings, separate visible seed buttons, candidate-generation policies and execution port | `RunControls.svelte` |
 | Verified editor assets, labels and tree indexes | `assets.ts` |
 | Detached validated form edits and candidate-option explanations | `model.ts` |
@@ -59,14 +60,27 @@ All implementation paths below are relative to `web/src/lib/politics/editor/`.
 - New lists initialize both laws' eligible filings, both chamber sets and a
   stable owned fallback component. The latter is activated by absent historical
   members, rather than inserted as a fictitious historical option.
+- The **Componenti** section uses effective filings and memberships for the
+  selected law and renewed chambers. M01 exposes direct references for
+  components that are sole list members in at least one effective filing.
+  M02 exposes them for active automatic components and applies them before
+  filing constraints. Where direct references are available, the editor shows
+  common, Camera and Senato fields for every renewal.
+- A native modal confirms coalition deletion, list deletion and deactivation
+  of Altre liste. Deleting a coalition makes its lists autonomous. Deleting a
+  list also removes its owned fallback and its references. A source or model
+  input that still uses the fallback blocks deletion and is identified in the
+  dialog. Repair of older orphaned components is a separate task.
 - Unfiling or excluding a chamber retains candidate pins. Removing a pin leaves
   its identity and other positions intact. Identity deletion uses the domain's
   cleanup across inactive laws and external declarations. Candidate-option checks
   explain age, availability, chamber, list, multiplicity and bonus restrictions;
   they supplement, and never replace, the authoritative legal validators.
-- Pooling never invents or splits observations. Removing a pool used in future
-  memberships or references requires removing those declarations explicitly
-  first; unidentified fitting bases remain errors in the statistical pipeline.
+- Pools require at least two original components. Creation confirms once the
+  pool has a name and enough members. At the minimum size, use whole-pool
+  removal to delete it. Remove any future memberships or references to the
+  pool first. Pooling preserves whole observations, and unidentified fitting
+  bases remain errors in the statistical pipeline.
 - Exact asset failures cannot trigger latest/default substitution. Imports stage
   decoding, pin verification and contextual validation before replacing the
   draft. A subsequent edit/import or disposal prevents a delayed import from

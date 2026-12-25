@@ -36,6 +36,9 @@ export async function openResultTables(page: Page) {
     if (!await section.evaluate(node => (node as HTMLDetailsElement).open)) await section.locator(':scope > summary').click();
     return section;
 }
+export function staleResultNotice(page: Page) {
+    return page.getByRole('status').filter({ hasText: /^Lo scenario è stato modificato:/ });
+}
 export async function selectedCommon(page: Page) {
     return page.evaluate(async (key) => {
         const index = JSON.parse(localStorage.getItem(key)!);
@@ -56,8 +59,8 @@ export async function downloadCommon(page: Page, name: string) {
 }
 export async function expectStatusError(page: Page, message: string | RegExp) {
     const box = page.locator('aside[aria-label="Stato dell\'applicazione"]');
-    await expect(box).toHaveClass(/error/);
+    await expect(box).toHaveAttribute('data-state', 'error');
     const toggle = box.getByRole('button', { name: /^Stato:/ });
     if (await toggle.getAttribute('aria-expanded') !== 'true') await toggle.click();
-    await expect(box.getByText(message)).toBeVisible();
+    await expect(box.locator('.entry').getByText(message).first()).toBeVisible();
 }

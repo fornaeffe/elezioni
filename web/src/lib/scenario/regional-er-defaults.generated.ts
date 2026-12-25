@@ -11,7 +11,7 @@ export const generatedDefaultRegionalErScenario = {
     "kind": "bundled",
     "electionKind": "regionali-er",
     "territory": "Emilia-Romagna",
-    "dataVersion": "regional-er:2dfeca47bd14dbd920149e06ba74e586c5b46b2dc8f75ac318e45dcf77c091ef",
+    "dataVersion": "regional-er:8bb2f9afef6a5ebd12a04d2c8c8864e211e0b30b25308c2c39b666bf0b918b0a",
     "notes": [
       "Montecopiolo e Sassofeltrio non hanno osservazioni regionali 2020 perch\u00e9 allora fuori regione: dati assenti, non zeri. Le osservazioni successive sono disponibili nel riferimento comunale del censimento 2021."
     ],

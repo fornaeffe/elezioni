@@ -55,8 +55,6 @@ export async function originalFitFixture() {
     sourceVersions: ['fv06-constructed-source'],
     methodVersions: ['fv06-test-only'],
     assumptions: ['Constructed refit boundary'],
-    correspondencePolicy: { id: 'fixture', status: 'test-only', warnings: [] },
-    citations: [{ id: 'fixture', url: 'https://example.org/fv06' }],
     geography,
     units: geography.targets.map((t) => ({
       id: t.code,
@@ -71,10 +69,7 @@ export async function originalFitFixture() {
         id: e.id + ':' + j,
         eventId: e.id,
         label: id,
-        members: [id],
-        method: 'Constructed disjoint choice',
-        citations: ['fixture'],
-        opaque: false,
+        specialBallot: false,
       })),
     ),
     events: dates.map((e, i) => ({
@@ -112,7 +107,6 @@ export async function originalFitFixture() {
         original: ids.map((label) => ({ label, percentage: 25, kind: 'list' })),
         normalized: ids.map((id) => ({
           label: id,
-          members: [id],
           share: 0.25,
           other: false,
         })),
@@ -140,12 +134,11 @@ export async function originalFitFixture() {
     pairedCamera: 'c22',
     pairedSenato: 's22',
   };
-  scenario.sourceMemberships = Object.fromEntries(
-    original.choices.map((c) => [
-      c.id,
-      { members: c.members, provenance: 'Constructed correspondence' },
-    ]),
-  );
+  scenario.sourceMemberships = Object.fromEntries([
+    ...original.choices.map(c => [c.id, { members: [c.label] }]),
+    ...ids.map(id => ['poll:poll:' + id, { members: [id] }]),
+  ]);
+  for (const id of ids) scenario.sourceMemberships['poll:user-poll:' + id] = { members: [id] };
   scenario.polls.selected = ['poll'];
   const selection = {
     ...accepted.selection,
@@ -211,7 +204,6 @@ export async function originalFitFixture() {
     })),
     normalized: ids.map((id, i) => ({
       label: id,
-      members: [id],
       share: [0.3, 0.2, 0.25, 0.25][i],
       other: false,
     })),

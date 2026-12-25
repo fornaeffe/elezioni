@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "repository": "fornaeffe/elezioni",
+  "tag": "sources-geography-2022-v3",
+  "sourceIds": [
+    "camera-a1",
+    "camera-a2",
+    "senato-b1",
+    "senato-b2",
+    "electoral-geography-2022",
+    "bolzano-annex-4",
+    "bolzano-annex-5",
+    "municipalities-2021",
+    "legal-population-2021",
+    "submunicipal-geography-2021"
+  ]
+}

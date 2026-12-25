@@ -352,6 +352,9 @@ export function recoverInitialSeats(input: RecoveryInput, execution: ScrutinyExe
         drawContextIds: [...new Set([...trace.drawContextIds, ...precedenceDraws])] });
       if (trace.interpretationId === 'I07') warnings.push({ code: 'I07_CROSS_REGION_RECOVERY', severity: 'warning', electionKind: 'politiche',
         simulationId, chamber: 'senato', interpretationId: 'I07', seatId: trace.seatId, lawReference: trace.lawReference,
+        details: { kind: 'I07_CROSS_REGION_RECOVERY', origin: trace.originalEntitlement.territoryId,
+          destination: trace.electedAt!.territoryId, route: trace.route,
+          outcome: disposition === 'released' ? 'unfilled' : disposition === 'unresolved' ? 'unresolved' : trace.outcome },
         message: `Provisional I07 ${trace.route}: ${trace.originalEntitlement.territoryId} -> ${trace.electedAt!.territoryId}; ${disposition}. Original entitlement preserved.` });
     }
     seats = [...result.seats]; retained = [...result.retained];

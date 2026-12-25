@@ -114,7 +114,7 @@ describe('R26-18 complete direct-input composition', () => {
     const other = runPoliticsReformScrutiny(input);
     expect(other.chambers.every(c => c.simulationId === input.simulationId)).toBe(true);
     expect(other.draws.every(d => !ordinary.draws.some(a => a.streamId === d.streamId))).toBe(true);
-    expect(other.warnings.every(w => w.simulationId === input.simulationId)).toBe(true);
+    expect(other.warnings.every(w => w.scope === 'global' ? w.simulationId === undefined : w.simulationId === input.simulationId)).toBe(true);
   });
   it('keeps mixed-affiliation coalition bonus seats and passes through final remainder evidence', () => {
     const r = runPoliticsReformScrutiny(coalitionScrutinyFixture());
@@ -292,5 +292,9 @@ it('I12 preserves national Senate admission for a special-only group without ass
   expect(senate.admission?.status === 'complete' && senate.admission.lists.find(l => l.listId === 'D')).toMatchObject({ admitted: true, reasons: ['regional-20-percent'] });
   expect(senate.regional?.status === 'complete' && senate.regional.targets.filter(t => t.subject.id === 'D').every(t => t.ordinarySeats === 0)).toBe(true);
   expect(result.interpretations).toContainEqual({ id: 'I12', version: 'I12-v1' });
-  expect(result.warnings).toContainEqual(expect.objectContaining({ code: 'I12_TERRITORIAL_ELIGIBILITY', chamber: 'senato' }));
+  const notices = result.warnings.filter(w => w.code === 'I12_TERRITORIAL_ELIGIBILITY');
+  expect(notices).toHaveLength(1);
+  expect(notices[0]).toMatchObject({ scope: 'global', severity: 'info', interpretationId: 'I12' });
+  expect(notices[0].simulationId).toBeUndefined();
+  expect(notices[0].chamber).toBeUndefined();
 });

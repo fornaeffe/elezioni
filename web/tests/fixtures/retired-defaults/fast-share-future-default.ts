@@ -1,9 +1,9 @@
+import type { RetiredCompactSource } from './source-types';
 // Test-only retained default compiler; never a production input.
 /** Authored future filing; original grouped observations are never decomposed. */
 import futureData from "../../../../data/fast-share-future-scenario.json" with { type: "json" };
 import type { DefaultSharePolicy } from "./fast-share-default";
 import type {
-  CompactSource,
   OriginalRow,
 } from "../../../src/lib/politics/reform-2026/vote-share/source-types";
 import type { FastReference } from "../../../src/lib/politics/reform-2026/vote-share/forecast-types";
@@ -20,7 +20,7 @@ const recognized = new Map(
   ].map(([a, b]) => [normalizeName(a), b]),
 );
 export function futureSharePlan(
-  source: CompactSource,
+  source: RetiredCompactSource,
   old: Pick<ReformGenerationScenario, "lists" | "coverage">,
   policy: DefaultSharePolicy,
   camera: OriginalRow[],

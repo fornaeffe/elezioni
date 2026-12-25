@@ -1,4 +1,6 @@
 <script lang="ts">
+  import FieldWithHelp from '$lib/ui/FieldWithHelp.svelte';
+  import Badge from '$lib/ui/Badge.svelte';
   import type { PoliticsScenario } from '../scenario/schema';
   import { capabilities } from '../scenario/registry';
   import type { EditorAssets } from './assets';
@@ -7,9 +9,19 @@
   import ReferenceFields from './ReferenceFields.svelte';
   import ReferenceTree from './ReferenceTree.svelte';
   import { effectiveUncertaintyMultipliers } from '../scenario/references';
-  let { scenario, target, label, assets, edit, mode = 'all' }: { scenario: PoliticsScenario; target: ReferenceTarget; label: string; assets: EditorAssets | null; edit: ApplyEdit; mode?: 'all' | 'basic' | 'advanced' } = $props();
+
+  const multiplierFields = [
+    { key: 'national', label: 'Moltiplicatore nazionale comune (adimensionale)',
+      help: 'Regola quanto può variare il sostegno alla lista a livello nazionale nelle simulazioni M02, per Camera e Senato. Usa 1 per la variabilità predefinita, 0 per azzerare questa fonte di variabilità e un valore maggiore di 1 per aumentarla.' },
+    { key: 'local', label: 'Moltiplicatore locale comune (adimensionale)',
+      help: 'Regola quanto può variare il sostegno alla lista da comune a comune nelle simulazioni M02, per Camera e Senato. Usa 1 per la variabilità predefinita, 0 per azzerare questa fonte di variabilità e un valore maggiore di 1 per aumentarla.' }
+  ] as const;
+  let { scenario, target, label, assets, edit, mode = 'all', hideCaptionOnWide = false }: { scenario: PoliticsScenario; target: ReferenceTarget; label: string; assets: EditorAssets | null; edit: ApplyEdit; mode?: 'all' | 'basic' | 'advanced'; hideCaptionOnWide?: boolean } = $props();
+  const multiplierId = $props.id();
+  const generator = $derived(capabilities(scenario).generator);
   let rows = $derived(referenceRows(scenario, target));
   let different = $derived(rows.some(r => r.scope.kind === 'national' && r.channel !== 'common'));
+  const advancedTitle = $derived(target === null ? label : 'Riferimenti avanzati');
   function multiplier(key: 'national' | 'local', value: string) {
     edit(s => editScenario(s, n => {
       if (target?.kind !== 'list') return;
@@ -22,26 +34,36 @@
   }
 </script>
 {#if mode !== 'advanced'}
-<ReferenceFields {scenario} {target} scope={{ kind: 'national' }} {label} {edit} showSd={false} compact={mode === 'basic'} showRemove={mode !== 'basic'} />
+<ReferenceFields {scenario} {target} scope={{ kind: 'national' }} {label} {edit} {hideCaptionOnWide} showCommonRemove={mode !== 'basic'} />
 {/if}
-{#if different && mode !== 'advanced'}<span class="badge">Riferimenti distinti per camera</span>{/if}
+{#if different && mode !== 'advanced'}<Badge>Riferimenti distinti per camera</Badge>{/if}
 {#if mode !== 'basic'}
-<LazySection title={`Riferimenti avanzati · ${rows.length} dichiarazioni`}>
-  <p>{target === null ? 'Astensioni e schede non valide: percentuali degli elettori.' : 'Percentuali dei voti validi.'} Campo vuoto: nessuna sostituzione. M01 ignora le SD salvate; M02 le utilizza.</p>
-  <ReferenceFields {scenario} {target} scope={{ kind: 'national' }} {label} {edit} showMean={false} showRemove={mode === 'advanced'} />
-  {#each ['camera', 'senato'] as channel (channel)}
-    <ReferenceFields {scenario} {target} scope={{ kind: 'national' }} channel={channel as 'camera' | 'senato'} label={`${label} ${channel === 'camera' ? 'Camera' : 'Senato'}`} {edit} />
-  {/each}
-  {#if target?.kind === 'list' && capabilities(scenario).generator.uncertaintyMultipliers}
+<LazySection title={advancedTitle} count={{ value: rows.length, label: 'dichiarazioni' }}>
+  {#if target === null && mode === 'advanced' && different}<Badge>Riferimenti distinti per camera</Badge>{/if}
+  <ReferenceFields {scenario} {target} scope={{ kind: 'national' }} {label} {edit} layout="grid" showCommonRemove={mode === 'advanced'} />
+  {#if target?.kind === 'list' && generator.uncertaintyMultipliers}
       {@const values = effectiveUncertaintyMultipliers(scenario, target.id, 'camera')}
-      {#each ['national', 'local'] as k (k)}
-        {@const key = k as 'national' | 'local'}
-        <label>Moltiplicatore {key === 'national' ? 'nazionale' : 'locale'} comune (adimensionale)
-          <input type="number" min="0" step="any" value={values[key]} onchange={e => multiplier(key, e.currentTarget.value)} />
-        </label>
-      {/each}
+      <div class="multiplier-fields">
+        {#each multiplierFields as { key, label: fieldLabel, help } (key)}
+          {@const id = `${multiplierId}-${key}`}
+          <FieldWithHelp {id} label={fieldLabel} {help}>
+            <input {id} type="number" min="0" step="any" value={values[key]} onchange={e => multiplier(key, e.currentTarget.value)} />
+          </FieldWithHelp>
+        {/each}
+      </div>
   {/if}
   {#if assets}<ReferenceTree {scenario} {target} nodes={assets.references} {edit} />{:else}<p>Dati territoriali in caricamento.</p>{/if}
 </LazySection>
 
 {/if}
+
+<style>
+  input { inline-size: 8rem; }
+  .multiplier-fields {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--space-1)
+  }
+  @media (width <= 650px) { input { inline-size: 100%; } }
+</style>

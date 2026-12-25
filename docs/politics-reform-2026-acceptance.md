@@ -11,10 +11,10 @@ remain blocking; no skipped production data or debug fallback is accepted.
 
 ## Diagnostic frequencies
 
-The result-service `diagnostics` query streams the saved **Warnings and errors**
-ledger after execution. It requires a native per-simulation ledger; imported
-archives are rejected because older aggregations retain only the first simulation
-ID and cannot establish distinct-run frequencies. Reports separate `errors`, `warnings` and `information`.
+The result-service `diagnostics` query streams the saved **Diagnostic events v2**
+ledger. Exact membership is available for current native and imported ledgers.
+Released archives with v1 events must be [converted offline](common-politics-scenario/files.md#upgrade-files-from-the-previous-public-release).
+Reports separate `errors`, `warnings` and `information`.
 Each exact `(code, message)` reason records occurrence count, distinct affected
 simulations, context occurrences, and frequencies per requested/processed run.
 The additional `codes` summaries merge reasons while counting each simulation

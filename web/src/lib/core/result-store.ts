@@ -1,3 +1,4 @@
+import { readDiagnosticDetails } from './diagnostic-details';
 import { gzipSync, gunzipSync } from 'fflate';
 import type { ExportScenario } from './result-export';
 import type { ResultTable, SimulationResult, ScrutinyWarning } from './types';
@@ -47,7 +48,7 @@ interface Chunk {
   resultId: string; table: number; sequence: number; start: number; count: number;
   simulation: number; bytes: Uint8Array;
 }
-export const warningColumns = ['code', 'electionKind', 'simulationId', 'severity', 'message', 'lawReference', 'todoReference', 'chamber', 'interpretationId', 'seatId', 'drawContextId', 'scope', 'occurrences', 'reason'];
+export const warningColumns = ['code', 'electionKind', 'simulationId', 'severity', 'message', 'lawReference', 'todoReference', 'chamber', 'interpretationId', 'seatId', 'drawContextId', 'scope', 'occurrences', 'reason', 'details'];
 export const resultChunkBytes = 256 * 1024;
 export const resultChunkRows = 256;
 export const maximumResultRecordBytes = 16 * 1024 * 1024;
@@ -173,10 +174,13 @@ export function newResultStorage(id: string): ResultStorage {
   return { id, state: 'writing', tables: [], completedSimulations: 0, compressedBytes: 0, maxChunkBytes: 0, warningCounts: { info: 0, warning: 0, error: 0 } };
 }
 export function warningCells(w: ScrutinyWarning): Cell[] {
-  return warningColumns.map(c => (w as unknown as Record<string, Cell>)[c] ?? null);
+  return warningColumns.map(c => c === 'details' ? w.details ? JSON.stringify(w.details) : null : (w as unknown as Record<string, Cell>)[c] ?? null);
 }
 export function cellsWarning(cells: Cell[]): ScrutinyWarning {
-  return Object.fromEntries(warningColumns.flatMap((c, i) => cells[i] == null ? [] : [[c, cells[i]]])) as unknown as ScrutinyWarning;
+  const fields = Object.fromEntries(warningColumns.flatMap((c, i) => cells[i] == null ? [] : [[c, cells[i]]]));
+  const { details, ...warning } = fields;
+  const w = warning as unknown as ScrutinyWarning;
+  return typeof details === 'string' ? { ...w, details: readDiagnosticDetails(JSON.parse(details), w.code) } : w;
 }
 
 /** One bounded buffer. Encoding is columnar at the storage boundary, not after

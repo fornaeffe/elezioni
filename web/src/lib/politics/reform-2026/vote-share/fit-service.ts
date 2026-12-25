@@ -107,7 +107,7 @@ export async function evidenceKey(
           otherDefinition: p.otherDefinition,
           normalized: sorted(
             p.normalized.map((a) => ({
-              members: [...a.members].sort(),
+              label: a.label,
               share: a.share,
               other: a.other,
             })),

@@ -1,5 +1,6 @@
 import { pollChoiceId } from '../reform-2026/vote-share/correspondences';
 import { asset } from '$app/paths';
+import { generatedPoliticsMunicipalities } from '$lib/scenario/politics-municipalities.generated';
 import type { PoliticsScenario, Asset, Location, LawId, ReferenceScope } from '../scenario/schema';
 import { laws, REFORM } from '../scenario/schema';
 import { verifyAssetBytes } from '../scenario/dependencies';
@@ -7,19 +8,23 @@ import { locationKey, type DomainContext } from '../scenario/validation';
 import type { ExecutionCatalogue, ExecutionElectorate } from '../execution/assets';
 import type { RosatellumSeats } from '../execution/rosatellum';
 import type { SeatTableBundle } from '../reform-2026/endowments';
-import type { CompactSource, SourceGeography } from '../reform-2026/vote-share/source-types';
+import type { CompactSource, SourceGeography, SourcePoll } from '../reform-2026/vote-share/source-types';
 import type { CandidateContext } from './model';
 
 export interface ReferenceNode { scope: ReferenceScope; name: string; children: ReferenceNode[] }
 export interface FilingNode { location: Location; name: string; children: FilingNode[]; slots: number; role: 'ordinary' | 'special' | 'plurinominal' | 'uninominal' | 'bonus' | null }
 export interface EditorAssets {
   context: CandidateContext;
-  components: { id: string; name: string }[];
-  sources: { sourceId: string; questionId: string; choiceId: string; name: string; members: readonly string[]; other: boolean }[];
+  sources: { sourceId: string; questionId: string; choiceId: string; name: string; other: boolean }[];
+  electionDates: Record<string, string>;
+  polls: SourcePoll[];
   references: ReferenceNode[];
   filings: Record<LawId, FilingNode[]>;
   electorate: ExecutionElectorate;
 }
+
+const provinceNames = new Map(generatedPoliticsMunicipalities.map(row => [String(row.CODICE_PROVINCIA), row.PROVINCIA]));
+
 /** Fetch exact pins, including inactive law geographies needed to create complete new subjects. No default substitution. */
 export async function loadEditorAssets(s: PoliticsScenario, signal: AbortSignal): Promise<EditorAssets> {
   const values = new Map<string, unknown>();
@@ -27,7 +32,7 @@ export async function loadEditorAssets(s: PoliticsScenario, signal: AbortSignal)
     ...laws.flatMap(law => [s.data.lawAssets[law].geography, s.data.lawAssets[law].seats]),
     ...s.data.lawAssets[s.selection.scrutiny.id].models[s.selection.generatorsByLaw[s.selection.scrutiny.id].id]];
   await Promise.all(pins.map(async pin => {
-    if (pin.schemaVersion !== 1) throw new Error(`Versione dati non supportata: ${pin.id} · schema ${pin.schemaVersion}`);
+    if (pin.schemaVersion !== (pin.id === 'historical' || pin.id === 'catalogue' ? 2 : 1)) throw new Error(`Versione dati non supportata: ${pin.id} · schema ${pin.schemaVersion}`);
     const response = await fetch(asset(`/${pin.uri.replace(/^\//, '')}`), { signal });
     if (!response.ok) throw new Error(`Dati esatti non disponibili: ${pin.id} (${response.status})`);
     const bytes = new Uint8Array(await response.arrayBuffer());
@@ -46,7 +51,15 @@ export async function loadEditorAssets(s: PoliticsScenario, signal: AbortSignal)
     const region = references.find(r => r.scope.kind !== 'national' && r.scope.code === target.region);
     if (!region) continue;
     let province = region.children.find(p => p.scope.kind !== 'national' && p.scope.code === target.province);
-    if (!province) { province = { scope: { kind: 'province', namespace: s.data.referenceGeography.version, code: target.province }, name: `Provincia ${target.province}`, children: [] }; region.children.push(province); }
+    if (!province) {
+      const name = provinceNames.get(target.province);
+      province = {
+        scope: { kind: 'province', namespace: s.data.referenceGeography.version, code: target.province },
+        name: name ? `Provincia: ${name}` : `Provincia ${target.province}`,
+        children: []
+      };
+      region.children.push(province);
+    }
     province.children.push({ scope: { kind: 'municipality', namespace: s.data.referenceGeography.version, code: target.code }, name: target.name, children: [] });
   }
   const filings = Object.fromEntries(laws.map(law => {
@@ -85,11 +98,11 @@ export async function loadEditorAssets(s: PoliticsScenario, signal: AbortSignal)
     const poll = historical.payload.polls.find(p => p.id === source.id);
     const option = poll?.normalized.find(o => choiceId === pollChoiceId(poll!.id, o.label));
     return { sourceId: source.id, questionId: source.questionId, choiceId,
-      name: choice?.label ?? option?.label ?? choiceId, members: choice?.members ?? option?.members ?? [], other: option?.other ?? false };
+      name: choice?.label ?? option?.label ?? choiceId, other: option?.other ?? false };
   }));
-  return { context, components: context.componentIds.map(id => ({ id, name: s.subjects.components.find(c => c.id === id)?.name ??
-      historical.payload.choices.find(c => c.members.length === 1 && c.members[0] === id)?.label ?? id })),
-    sources, references, filings, electorate: get(s.data.electorate) };
+  return { context,
+    sources, electionDates: Object.fromEntries(historical.payload.events.map(event => [event.id, event.date])),
+    polls: historical.payload.polls, references, filings, electorate: get(s.data.electorate) };
 }
 export const referenceScopes = (node: ReferenceNode): ReferenceScope[] => [node.scope, ...node.children.flatMap(referenceScopes)];
 export const filingNodes = (node: FilingNode): FilingNode[] => [node, ...node.children.flatMap(filingNodes)];

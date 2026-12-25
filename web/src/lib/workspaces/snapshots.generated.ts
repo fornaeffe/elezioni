@@ -4,15 +4,15 @@ export const snapshotDescriptors: Partial<Record<'politics' | 'regional-er', Sna
   "politics": {
     "path": "data/v1/politics-static.json",
     "bytes": 78780421,
-    "sha256": "3c56d00fc1acbbb2891fd553da2b0cb627f2ca988c507dafd976a7511c476445",
+    "sha256": "469e49db2afc6286d4bc9829b368c81a6510f6104fcdd2f9e2c02bb38abe5512",
     "schemaVersion": 4,
-    "version": "politics:3c56d00fc1acbbb2891fd553da2b0cb627f2ca988c507dafd976a7511c476445"
+    "version": "politics:469e49db2afc6286d4bc9829b368c81a6510f6104fcdd2f9e2c02bb38abe5512"
   },
   "regional-er": {
     "path": "data/v1/regional-er-static.json",
     "bytes": 5254154,
-    "sha256": "2dfeca47bd14dbd920149e06ba74e586c5b46b2dc8f75ac318e45dcf77c091ef",
+    "sha256": "8bb2f9afef6a5ebd12a04d2c8c8864e211e0b30b25308c2c39b666bf0b918b0a",
     "schemaVersion": 1,
-    "version": "regional-er:2dfeca47bd14dbd920149e06ba74e586c5b46b2dc8f75ac318e45dcf77c091ef"
+    "version": "regional-er:8bb2f9afef6a5ebd12a04d2c8c8864e211e0b30b25308c2c39b666bf0b918b0a"
   }
 };

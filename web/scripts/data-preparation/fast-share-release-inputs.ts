@@ -5,6 +5,7 @@ import { acquireSource, readSource } from './sources';
 import { shareSourceManifests } from './fast-share-history';
 import { prepareFastShareSource } from './fast-share-preparation';
 import { readReformManifest, prepareReformModels } from './reform-models';
+import { readReviewedInputs } from './reviewed-inputs';
 import {
   sourceKey,
   decodeAsset,
@@ -29,24 +30,14 @@ export interface LegacyReleaseInputs {
   modelsVersion: string;
   snapshotVersion: string;
 }
-const reviewed = [
-  'data/source-manifest.json',
-  'data/reform-model-source-manifest.json',
-  'data/fast-share-source-manifest.json',
-  'data/sources/polls/history/elections-manifest.json',
-  'data/sources/polls/archive.json',
-  'data/sources/polls/entities.json',
-  'data/sources/polls/manifest.json',
-  'data/sources/fast-share/memberships-policy.json',
-  'data/sources/fast-share/membership-sources.json',
-  'data/sources/fast-share/poll-refinements.json',
-];
 export async function releaseInputs(
   root: string,
   sources: string,
   cache: string,
   download = false,
 ) {
+  // Validate checkout bytes before acquisitions and before either cache lookup.
+  const review = await readReviewedInputs(root);
   const share = await shareSourceManifests(root),
     reform = await readReformManifest(root),
     entries = new Map<string, (typeof reform.sources)[number]>();
@@ -60,14 +51,6 @@ export async function releaseInputs(
     if (download) await acquireSource(sources, s);
     else await readSource(sources, s);
   }
-  const review = Object.fromEntries(
-    await Promise.all(
-      reviewed.map(async (p) => [
-        p,
-        JSON.parse(await readFile(resolve(root, p), 'utf8')),
-      ]),
-    ),
-  );
   const sourceImplementation = await implementationKey(
       root,
       'web/scripts/data-preparation/fast-share-preparation.ts',

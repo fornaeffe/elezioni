@@ -1,5 +1,5 @@
 import { onDestroy } from 'svelte';
-import type { SimulationProgress, SimulationRequest, SimulationResult, SimulationWorkerMessage } from '../core/types';
+import type { SimulationRequest, SimulationResult, SimulationWorkerMessage } from '../core/types';
 import { validateWorkspaceRequest } from './registry';
 
 export interface WorkspaceWorker {
@@ -22,19 +22,19 @@ export function createWorkspaceExecution(factory: () => WorkspaceWorker) {
   return {
     get running() { return running; }, get phase() { return phase; }, get elapsedMs() { return elapsedMs; },
     cancel,
-    run(request: SimulationRequest, completed: (result: SimulationResult) => void, failed: (error: Error) => void,
-      progress?: (message: SimulationProgress) => void) {
+    run(request: SimulationRequest, completed: (result: SimulationResult) => void, failed: (error: Error) => void) {
       cancel();
       const token = revision;
+      elapsedMs = 0;
       try {
         validateWorkspaceRequest(request);
         const active = factory(); worker = active;
-        running = true; phase = 'validate'; elapsedMs = 0;
+        running = true; phase = 'validate';
         active.onmessage = event => {
           if (revision !== token) return;
           const message = event.data;
           if (message.type === 'progress') {
-            phase = message.phase; elapsedMs = message.elapsedMs; progress?.(message); return;
+            phase = message.phase; elapsedMs = message.elapsedMs; return;
           }
           revision++; active.terminate(); worker = undefined; running = false;
           phase = message.status; elapsedMs = message.benchmark.elapsedMs;
@@ -42,7 +42,7 @@ export function createWorkspaceExecution(factory: () => WorkspaceWorker) {
         };
         active.onerror = event => {
           if (revision !== token) return;
-          cancel(); phase = 'error'; failed(new Error(event.message));
+          cancel(); phase = 'error'; failed(event.error instanceof Error ? event.error : new Error(event.message));
         };
         active.postMessage(request);
       } catch (e) { cancel(); phase = 'error'; failed(e instanceof Error ? e : new Error(String(e))); }

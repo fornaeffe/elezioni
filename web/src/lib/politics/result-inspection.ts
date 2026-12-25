@@ -2,5 +2,11 @@
 export interface ResultInspection {
   simulation: number;
   chamber?: string;
-  revision: number;
 }
+
+/** Return navigation lives only as long as its originating control. */
+export type InspectSimulation = (
+  simulation: number,
+  chamber?: string,
+  source?: HTMLButtonElement,
+) => (() => void) | void;

@@ -22,7 +22,6 @@ export interface ScrutinyExecutionContext { readonly draw: (request: DrawRequest
 export interface ReformWarning extends ScrutinyWarning {
   readonly severity: 'info' | 'warning' | 'error';
   readonly electionKind: 'politiche';
-  readonly simulationId: number;
   readonly chamber?: Chamber;
   readonly interpretationId?: InterpretationId;
   readonly seatId?: string;
@@ -107,7 +106,7 @@ export interface ReformScrutinyResult {
   /** Conditions on candidate/recovery conclusions, independent of stage success. */
   readonly conditions: readonly {
     readonly kind: 'missing-preferences' | 'synthetic-preferences' | 'unknown-ballot-composition' |
-      'provisional-seats' | 'modelled-chamber-votes';
+      'modelled-chamber-votes';
     readonly chamber: Chamber | null;
     readonly affectedIds: readonly string[];
     readonly reference: string;

@@ -6,6 +6,15 @@ Requires **Node 24 and npm**, without R, Python, scenario workbooks, legacy
 `dati/` caches or research exports. Preparation uses `tsconfig.node.json` and
 does not require a pre-existing SvelteKit build or generated configuration.
 
+Reviewed repository JSON must use **LF** line endings, as declared in
+`.gitattributes`. Preparation and checks validate the shared reviewed inputs
+before downloads, generated writes or cache reuse. `REVIEWED_JSON_LINE_ENDINGS`
+names a working file with CRLF/CR: convert it to LF before preparing or reviewing
+dependency pins. Git attributes do not necessarily rewrite an existing working
+copy. Byte provenance is retained; the reader rejects incompatible newlines
+instead of silently changing their hash. Original downloaded files keep their
+separate byte-for-byte size/checksum contract.
+
 ## Complete workflow
 
 From `web/`:
@@ -25,6 +34,14 @@ build or publish a website.
 
 After acquisition, omit `--download` for offline regeneration. Missing/corrupt
 required sources fail; changed archive bytes require a reviewed manifest update.
+GitHub preparation selects the versioned acquisition mirror for the five
+government geography files and the two Gazzetta Ufficiale Bolzano annexes.
+It also mirrors the legal population, municipal registry and fine geography
+originals from ISTAT, covering all three failures in the complete hosted audit.
+Local downloads default to official upstream URLs.
+See [source mirrors](source-mirrors.md) for publication and independent verification.
+For repeated hosted download failures, use [source diagnostics](source-diagnostics.md)
+to test the entire production inventory on GitHub without rerunning preparation.
 The complete command requires the pinned fine Roma geography. The specialized
 geography generator retains its documented missing-input estimation option.
 
@@ -76,7 +93,7 @@ It contains no fitted coefficients or generated observations. The earlier
 politics choices remain a reference scenario; the visible politics default
 comes from the common authored scenario and deterministic packaging. Excel is not a Node pipeline input.
 Original workbooks are available in the pre-retirement Git revision pinned in
-[migration history](migration-history.md#2026-11-02--r-and-temporary-bridge-retirement).
+[migration history](history/2026/2026-11-02-2026-11-02-r-and-temporary-bridge-retirement.md#2026-11-02-r-and-temporary-bridge-retirement).
 
 ISTAT's historical API changes the ordering of rows with the same municipal
 code between identical requests. Its crosswalks are therefore reviewed,
@@ -100,6 +117,20 @@ replaces them. Every acquisition entry point honors `repositoryPath` for sources
 that declare a repository snapshot, including specialized download commands.
 Local mirror paths are excluded from source-data identity; original checksums,
 sizes, URLs and all other provenance remain part of that identity.
+
+The reviewed December 2026 European 2024 archive is
+[`Europee-20240609.zip`](https://dait.interno.gov.it/documenti/opendata/europee/Europee-20240609.zip)
+(capital E). Its members live under `Europee-20240609/`; municipal preferences
+are CSV tables, including the recorded gender and birth date. The reform-model
+and poll-history manifests pin the same archive, including the nested municipal
+and outside-residence vote members. Preference identities retain the original
+workbook date serial convention. See the
+[source adoption record](history/2026/2026-12-16-european-source-csv-adoption.md)
+for the complete comparison with the previous publication. Existing checkouts
+must preserve and move aside both old caches, `data/sources/european-2024.zip`
+and `data/sources/poll-history/europee-20240609.zip`, before acquiring the new
+bytes. These paths are relative to the repository root; fresh clones need no
+cache migration.
 
 HTTP acquisition uses a scoped Node/Undici dispatcher with a **30-second
 connection timeout**, at most **three attempts**, and one **180-second deadline

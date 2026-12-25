@@ -1,3 +1,4 @@
+import type { SourcePoll } from '../reform-2026/vote-share/source-types';
 /** Normalize authored units/identities once, before either statistical model. */
 import { chambers, type PoliticsScenario } from '../scenario/schema';
 import { activeGenerator } from '../scenario/registry';
@@ -16,18 +17,20 @@ export function commonVoteInputs(s: PoliticsScenario, data: ExecutionData, chamb
   const used = new Set(s.memberships.flatMap(m => chambers.flatMap(ch => [...effectiveMembers(s, m.listId, ch)])));
   // A future poll may introduce an identity absent from every historical
   // election. It cannot become a fitted component before that poll is eligible.
+  const sourceMemberships = Object.fromEntries(s.history.sourceMemberships.map(row =>
+    [row.choiceId, { members: [...row.members] }]));
   const datedPollMembers = new Set([...data.source.payload.polls, ...s.history.polls.added]
     .filter(p => s.history.polls.selected.includes(p.id) && !Object.hasOwn(s.history.polls.excluded, p.id) &&
       p.availableDate <= s.referenceDate && p.fieldworkEnd <= s.referenceDate)
-    .flatMap(p => p.normalized.flatMap(a => a.members)));
-  const electionMembers = new Set(data.source.payload.choices.flatMap(c => c.members));
-  const originalIds = data.domain.componentIds.filter(id => !Object.hasOwn(componentMap, id) &&
+    .flatMap(p => p.normalized.flatMap(a => sourceMemberships[pollChoiceId(p.id, a.label)]?.members ?? [])));
+  const electionMembers = new Set(data.source.payload.choices.flatMap(c => sourceMemberships[c.id]?.members ?? []));
+  const originalIds = s.subjects.components.map(c => c.id).filter(id => !Object.hasOwn(componentMap, id) &&
     (electionMembers.has(id) || datedPollMembers.has(id)));
   const components: FastComponent[] = [...new Set([...originalIds, ...s.history.pooling.map(p => p.id), ...used])].sort().map(id => {
     const n = s.newComponents.find(n => n.id === id);
     return n ? { id, kind: 'new', provenance: n.provenance, fallback: {
       geographicLogProfile: n.fallback.M02.geographicLogProfile, profileSd: n.fallback.M02.profileSd,
-      localInnovationSd: n.fallback.M02.localInnovationSd, nationalInnovationSd: n.fallback.M02.nationalInnovationSd } } : { id, kind: 'fitted', provenance: 'Pinned historical component basis' };
+      localInnovationSd: n.fallback.M02.localInnovationSd, nationalInnovationSd: n.fallback.M02.nationalInnovationSd } } : { id, kind: 'fitted', provenance: 'Scenario historical component basis' };
   });
   // An unused owned fallback is retained in the draft, never introduced into the fitted basis.
   const lists = (ch: 'camera' | 'senato'): FastList[] => s.subjects.lists.map(l => {
@@ -43,32 +46,14 @@ export function commonVoteInputs(s: PoliticsScenario, data: ExecutionData, chamb
     scope: scope(r), channel: r.channel, subject: { ...r.subject }, mean: r.mean,
     // M01 never consumes the SD; absence does not acquire a numerical meaning in the draft.
     sdPercentagePoints: r.uncertainty?.sdPercentagePoints ?? 0 }));
-  const edits = new Map(s.history.sourceMemberships.map(r => [r.choiceId, r]));
-  if (edits.size !== s.history.sourceMemberships.length)
-    throw new Error('SOURCE_ENCODING_CONFLICT: original-column choices require globally unique choice IDs');
-  const polls = [...data.source.payload.polls, ...s.history.polls.added].map(p => ({ ...p,
-    original: p.original.map(r => ({ ...r })), normalized: p.normalized.map(r => {
-      const edit = edits.get(pollChoiceId(p.id, r.label));
-      return { ...r, members: [...(edit?.members ?? r.members)] };
-    }), reasons: [...p.reasons] }));
-  for (const edit of edits.values()) {
-    const choice = data.source.payload.choices.find(c => c.id === edit.choiceId);
-    if (choice ? choice.eventId !== edit.sourceId : !polls.some(p => p.id === edit.sourceId && p.normalized.some(g => pollChoiceId(p.id, g.label) === edit.choiceId)))
-      throw new Error('SOURCE_ENCODING_CONFLICT: source/question/choice does not address the pinned original observations');
-  }
-  const sourceMemberships = Object.fromEntries([...edits.values()].filter(r => data.source.payload.choices.some(c => c.id === r.choiceId))
-    .map(r => [r.choiceId, { members: [...r.members], provenance: r.provenance }]));
-  const compositions = model.id === 'M01' ? s.modelSettings.M01.compositions : [];
-  if (new Set(compositions.map(c => c.choiceId)).size !== compositions.length) throw new Error('SOURCE_ENCODING_CONFLICT: ambiguous composition choice');
   const generation = { model: model.id, modelVersion: model.version,
-    compositions: model.id === 'M01' ? Object.fromEntries(compositions.map(c => [c.choiceId,
-      { fractions: { ...c.fractions }, provenance: c.provenance, proxy: c.proxy }])) : {},
+    compositions: model.id === 'M01' ? m01Compositions(s) : {},
     supplementalPolls: model.id === 'M01' ? s.modelSettings.M01.supplementalPolls.map(p => ({ ...p, groups: p.groups.map(g => ({ ...g, members: [...g.members] })) })) : [] };
   const common: M01SourceSettings = { generation, referenceDate: s.referenceDate, electionDate: s.electionDate,
     ...(model.id === 'M01' ? { parameterDate: s.modelSettings.M01.parameterDate } : {}),
     components, componentMap, sourceMemberships, lists: { camera: lists('camera'), senato: lists('senato') }, coverage,
     polls: { selected: s.history.polls.selected.filter(id => !Object.hasOwn(s.history.polls.excluded, id)),
-      added: polls.filter(p => s.history.polls.added.some(a => a.id === p.id) || p.normalized.some(g => edits.has(pollChoiceId(p.id, g.label)))),
+      added: structuredClone(s.history.polls.added) as SourcePoll[],
       excluded: { ...s.history.polls.excluded } },
     references, nonValidReferences: s.nonValidReferences.filter(r => r.appliesTo.includes(model.id)).map(r => ({
       id: r.id, scope: scope(r), channel: r.channel, mean: r.mean, sdPercentagePoints: r.uncertainty?.sdPercentagePoints ?? 0 })),
@@ -84,4 +69,10 @@ export function commonVoteInputs(s: PoliticsScenario, data: ExecutionData, chamb
     pollIds: common.polls.selected, components: components.filter(c => c.kind === 'fitted').map(c => c.id),
     sourceMemberships, componentMap, targets: data.electorates.map(e => ({ code: e.code, electors: e.camera })), targetContext: 'camera' };
   return { common, fast, selection, filings: (listId: string) => effectiveFilings(s, law, listId) };
+}
+
+export function m01Compositions(s: PoliticsScenario) {
+  return Object.fromEntries(s.history.sourceMemberships.flatMap(row => row.m01Fractions === undefined ? [] :
+    [[row.choiceId, { fractions: { ...row.m01Fractions },
+      ...(Object.keys(row.m01Fractions).some(id => !row.members.includes(id)) ? { proxy: true } : {}) }]]));
 }

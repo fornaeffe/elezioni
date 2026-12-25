@@ -2,6 +2,11 @@ import { describe, it, expect } from 'vitest';
 import { originalShareFixture, sourceSelection } from '../../../../../tests/fixtures/fast-share-source-input';
 import { encodeSource } from './source-codec';
 import { compilePairedHistory } from './paired-source';
+function pairedSelection() {
+  const selection = sourceSelection();
+  for (const id of ['a', 'b', 'c']) selection.sourceMemberships['senato-2-' + id] = { members: [id] };
+  return selection;
+}
 function input() {
   const s = originalShareFixture(),
     camera = s.events[2],
@@ -22,7 +27,7 @@ function input() {
 describe('FV-04 paired original source preparation', () => {
   it('retains original grouped counts, pooled observability and explicit exclusions', async () => {
     const source = input(),
-      selection = sourceSelection();
+      selection = pairedSelection();
     selection.components = ['a', 'minor'];
     selection.componentMap = { b: 'minor', c: 'minor' };
     const encoded = await encodeSource(source),
@@ -46,7 +51,7 @@ describe('FV-04 paired original source preparation', () => {
     source.events.at(-1)!.role = 'age-audit';
     let encoded = await encodeSource(source);
     await expect(
-      compilePairedHistory(encoded.envelope, async (p) => encoded.assets.get(p)!, sourceSelection(), {
+      compilePairedHistory(encoded.envelope, async (p) => encoded.assets.get(p)!, pairedSelection(), {
         camera: 'e2',
         senato: 'senato-pair',
         electoratePolicy: 'equal-only'
@@ -56,7 +61,7 @@ describe('FV-04 paired original source preparation', () => {
     mismatch.events.at(-1)!.rows[0].electors++;
     encoded = await encodeSource(mismatch);
     await expect(
-      compilePairedHistory(encoded.envelope, async (p) => encoded.assets.get(p)!, sourceSelection(), {
+      compilePairedHistory(encoded.envelope, async (p) => encoded.assets.get(p)!, pairedSelection(), {
         camera: 'e2',
         senato: 'senato-pair',
         electoratePolicy: 'equal-only'

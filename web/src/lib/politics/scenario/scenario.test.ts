@@ -69,7 +69,7 @@ describe('common politics contract', () => {
     expect(Object.hasOwn(imported.references[1], 'uncertainty')).toBe(false);
     expect(imported.references[2].uncertainty).toBeNull();
     expect(imported.references[0].mean).toBe(0);
-    expect(imported.modelSettings.M01.compositions[0].fractions.cb).toBe(0);
+    expect(imported.history.sourceMemberships[0].m01Fractions?.ca).toBe(1);
     for (const compressed of [false, true]) expect(decodeScenario(encodeScenario(imported, compressed), context)).toEqual(imported);
     expect(encodeScenario(imported, true)).toEqual(encodeScenario(imported, true));
   });
@@ -242,6 +242,36 @@ describe('D11 reciprocal declarations', () => {
 });
 
 describe('reference conventions and retained model meaning', () => {
+  it('deletes only the selected list and its owned component references', () => {
+    const { scenario, context } = fixture();
+    const draft = mutable(scenario);
+    const component = draft.newComponents[0];
+    draft.newComponents.push({ ...component, id: 'older-orphan' });
+    const componentReference = (id: string) => ({ ...draft.references[0], id, subject: { kind: 'component' as const, id } });
+    draft.references.push(componentReference(component.id), componentReference('older-orphan'));
+    draft.references.push({ ...componentReference(component.id), id: 'local', channel: 'senato',
+      scope: { kind: 'region', namespace: draft.data.referenceGeography.version, code: '01' }, appliesTo: ['M01'] });
+    const before = parsePoliticsScenario(draft, context);
+    const after = parsePoliticsScenario(deleteSubject(before, { kind: 'list', id: 'a' }), context);
+
+    expect(after.newComponents).toEqual(draft.newComponents.slice(1));
+    expect(after.references).toEqual([componentReference('older-orphan')]);
+    expect(after.history).toEqual(draft.history);
+    expect(after.memberships).toEqual(draft.memberships.slice(1));
+    expect(after.subjects.lists).toEqual(draft.subjects.lists.slice(1));
+    expect(before).toEqual(draft);
+  });
+
+  it('blocks list deletion when its component is used by an imported source mapping', () => {
+    const { scenario, context } = fixture();
+    const draft = mutable(scenario);
+    draft.history.sourceMemberships[0].members.push(draft.memberships[0].newComponentId);
+    const before = parsePoliticsScenario(draft, context);
+
+    expect(() => deleteSubject(before, { kind: 'list', id: 'a' })).toThrow('nell’appartenenza della scelta «a» della fonte «e-camera»');
+    expect(before).toEqual(draft);
+  });
+
   it('uses explicit units, capped scope defaults, boundary zero and preserves explicit SD', () => {
     const { scenario } = fixture();
     const row = scenario.references[0];
@@ -281,17 +311,28 @@ describe('reference conventions and retained model meaning', () => {
 });
 
 describe('retained advanced declarations', () => {
+  it.each([
+    { members: [] },
+    { members: ['cc'] }
+  ])('rejects imported pools with members $members', ({ members }) => {
+    const { scenario, context } = fixture(), s = mutable(scenario);
+    s.history.pooling = [{ id: 'pool', members }];
+    expect(() => parseScenarioJson(JSON.stringify(s), context))
+      .toThrow('INVALID_POOL_SIZE $.history.pooling[0].members: Pool pool must contain at least 2 original components.');
+  });
+
   it('roundtrips source/poll metadata, pooling, M01 compositions/partial observations and component presentation', () => {
     const { scenario, context } = fixture(), s = mutable(scenario);
-    s.history.pooling = [{ id: 'pool', members: ['cc'], provenance: 'Whole original components, not fractional counts' }];
-    s.subjects.components = [{ id: 'pool', name: 'Componente raggruppato', support: 'fitted' }];
+    s.history.pooling = [{ id: 'pool', members: ['cb', 'cc'] }];
+    s.subjects.components = [...s.subjects.components,{ id: 'pool', name: 'Componente raggruppato', support: 'fitted' }];
     s.history.polls.added = [{ id: 'poll', surveyId: 'survey', context: 'camera', date: '2026-01-01',
       fieldworkStart: '2025-12-29', fieldworkEnd: '2025-12-31', availableDate: '2026-01-02', citation: 'Test citation',
       sampleSize: 1000, questionSampleSize: null, decidedFraction: 0.6, effectiveSample: 600, designEffect: 1,
       effectiveSamplePolicy: 'test-policy', errorGroup: 'survey', roundingWidth: 0.01,
       original: [{ label: 'A', percentage: 40, kind: 'list' }], normalized: [
-        { label: 'A', members: ['ca'], share: 0.4, other: false }, { label: 'Other', members: [], share: 0.6, other: true }],
+        { label: 'A', share: 0.4, other: false }, { label: 'Other', share: 0.6, other: true }],
       otherDefinition: 'offered-complement', status: 'supported', reasons: [], method: 'Test method' }];
+    s.history.sourceMemberships.push({ sourceId: 'poll', questionId: 'ballot', choiceId: 'poll:poll:A', members: ['ca'] });
     s.history.polls.selected = ['poll']; s.history.polls.excluded = { poll: 'Explicit exclusion reason' };
     s.modelSettings.M01.supplementalPolls = [{ id: 'partial', date: '2026-01-01', available: '2026-01-02', end: '2025-12-31',
       context: 'camera', groups: [{ label: 'A', members: ['ca'], share: 0.4 }], sample: 500, source: 'Partial poll citation', enabled: true }];
@@ -300,6 +341,17 @@ describe('retained advanced declarations', () => {
     const conflicting = mutable(s);
     conflicting.history.sourceMemberships.push({ ...s.history.sourceMemberships[0], choiceId: 'b' });
     expect(validateScenario(conflicting, context).map(i => i.code)).toContain('MEMBERSHIP_CONFLICT');
+  });
+  it('allows a special ticket to reuse components across separate historical ballots', () => {
+    const { scenario, context } = fixture(), s = mutable(scenario);
+    s.history.sourceMemberships.push({ ...s.history.sourceMemberships[0], choiceId: 'b',
+      members: ['ca', 'cb'], m01Fractions: { ca: 0.6, cb: 0.4 } });
+    const [election, ...sources] = context.sources;
+    const specialElection = { ...election, specialChoiceIds: ['b'] };
+    const separate = { ...context, sources: [{ ...specialElection, offeredChoiceSets: [['a'], ['b']] }, ...sources] };
+    expect(validateScenario(s, separate)).toEqual([]);
+    const competing = { ...context, sources: [{ ...specialElection, offeredChoiceSets: [['a', 'b']] }, ...sources] };
+    expect(validateScenario(s, competing).map(issue => issue.code)).toContain('MEMBERSHIP_CONFLICT');
   });
   it('retains every supplied vote/preference representation, zero counts, validity evidence and runtime candidate keys', () => {
     const { scenario, context } = fixture();

@@ -8,6 +8,72 @@ import type { ReformGenerationScenario } from '../../src/lib/politics/reform-202
 import { multipleSeriesResult, statisticalResult, refinementResult, constituencyResult, archivedConstituencyResult } from '../fixtures/statistical-result';
 import { positionTable, positionColumns } from '../../src/lib/politics/reform-2026/election-probability';
 
+test('result sections distinguish pending requests, empty bonus results and independent failures', async ({ page }) => {
+  await page.addInitScript(() => {
+    const original = Worker.prototype.postMessage;
+    const held = new Map<string, { worker: Worker; message: any }[]>();
+    const actions = new Set(['statistics-bonus', 'statistics-endowments', 'statistics-box']);
+    Worker.prototype.postMessage = function (message: any, options?: any) {
+      if (message.type === 'result-service' && actions.has(message.action)) {
+        const requests = held.get(message.action) ?? [];
+        requests.push({ worker: this, message });
+        held.set(message.action, requests);
+      } else original.call(this, message, options);
+    };
+    (window as any).releaseStatistics = (action: string, outcome: 'empty' | 'error' | 'real') => {
+      actions.delete(action);
+      for (const { worker, message } of held.get(action) ?? []) {
+        if (outcome === 'real') original.call(worker, message);
+        else worker.dispatchEvent(new MessageEvent('message', { data: {
+          type: 'result-service', requestId: message.requestId, ok: outcome === 'empty',
+          ...(outcome === 'empty' ? { data: [] } : { error: { code: 'RESULT_SERVICE_ERROR', message: 'Controlled section failure' } }),
+        } }));
+      }
+      held.delete(action);
+    };
+  });
+  const session = await currentBrowserSession();
+  const scenario = session.scenario as unknown as ReformGenerationScenario;
+  await page.goto(`${process.env.BASE_PATH ?? ''}/politics`);
+  await seedPresentationSession(page, currentArchive(refinementResult(scenario), session));
+  const statistics = page.getByLabel('Statistiche riforma', { exact: true });
+  const parliament = statistics.getByRole('region', { name: 'Parlamento', exact: true });
+  await expect(parliament).toHaveAttribute('open', '');
+  await expect(statistics.locator(':scope > details').nth(1)).toHaveAttribute('aria-label', 'Parlamento');
+  await expect(parliament.getByRole('img')).toHaveAccessibleName(/^Camera:/);
+  expect(await parliament.locator('circle').count()).toBeGreaterThan(0);
+  await parliament.getByRole('combobox', { name: 'Raggruppamento', exact: true }).selectOption('subject');
+  await parliament.getByRole('combobox', { name: 'Ramo', exact: true }).selectOption('senato');
+  await expect(parliament.getByRole('img')).toHaveAccessibleName(/^Senato:/);
+  expect(await parliament.getByRole('listitem').count()).toBeGreaterThan(0);
+  await page.setViewportSize({ width: 360, height: 800 });
+  await parliament.scrollIntoViewIfNeeded();
+  expect(await parliament.evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true);
+  await parliament.screenshot({ path: test.info().outputPath('parliament-mobile.png') });
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await parliament.getByRole('combobox', { name: 'Ramo', exact: true }).selectOption('camera');
+  await parliament.getByRole('combobox', { name: 'Raggruppamento', exact: true }).selectOption('list');
+  await parliament.screenshot({ path: test.info().outputPath('parliament-desktop.png') });
+  const bonus = statistics.getByRole('region', { name: 'Vincitori del premio', exact: true });
+  await expect(bonus.getByRole('status')).toHaveText('Caricamento dei vincitori del premio…');
+  await expect(bonus).not.toContainText('Nessuna assegnazione del premio disponibile.');
+  const endowments = statistics.getByRole('region', { name: 'Dotazioni dei seggi per collegio e liste del premio', exact: true });
+  await endowments.locator(':scope > summary').click();
+  await expect(endowments.getByRole('status')).toHaveText('Caricamento delle dotazioni dei seggi…');
+  const boxes = statistics.getByRole('region', { name: 'Percentuali simulate per lista', exact: true });
+  await boxes.locator(':scope > summary').click();
+  await expect(boxes.getByRole('status')).toHaveText('Caricamento delle percentuali simulate…');
+  await page.evaluate(() => (window as any).releaseStatistics('statistics-endowments', 'error'));
+  await expect(endowments.getByRole('alert')).toContainText('Impossibile caricare le dotazioni dei seggi');
+  await expect(bonus.getByRole('status')).toBeVisible();
+  await page.evaluate(() => (window as any).releaseStatistics('statistics-bonus', 'empty'));
+  await expect(bonus).toContainText('Nessuna assegnazione del premio disponibile.');
+  await expect(bonus.getByRole('status')).toHaveCount(0);
+  await page.evaluate(() => (window as any).releaseStatistics('statistics-box', 'real'));
+  await expect(boxes.getByRole('status')).toHaveCount(0);
+  await expect(boxes.getByLabel('Raggruppamento dei boxplot')).toBeVisible();
+});
+
 test('disk statistics preserve exact ranks, unknown outcomes, bounded pages, ownership and archive content beyond 1000 runs', async ({ page, context }) => {
   const bundled = await build({ configFile: false, logLevel: 'error', resolve: { alias: { $lib: fileURLToPath(new URL('../../src/lib', import.meta.url)) } },
     build: { write: false, minify: false, lib: { entry: fileURLToPath(new URL('../fixtures/statistics.worker.ts', import.meta.url)), formats: ['es'], fileName: 'statistics-worker' } } });
@@ -92,7 +158,7 @@ test('position probabilities and the last-position spinogram use local ranked ev
     const previous = await results.count() ? await results.inputValue() : null;
     await seedPresentationSession(page, currentArchive(payload, await currentBrowserSession()));
     if (previous !== null) await expect(results).not.toHaveValue(previous, {timeout:30000});
-    await expect(page.getByLabel('Statistiche riforma', { exact: true }).locator('.paired-bars')).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Eletti medi e percentuali sui voti validi', exact: true })).toBeVisible();
   };
   await importArchive(archive, 'positions.json');
   const statistics = page.getByLabel('Statistiche riforma', { exact: true });
@@ -118,12 +184,12 @@ test('position probabilities and the last-position spinogram use local ranked ev
   await expect(conditional.nth(3)).toHaveText('≥ 60%');
   await metric.selectOption('all');
   await expect(cells.nth(0)).toHaveText('≥ 66,7%');
-  const local = statistics.locator('details').filter({ has: page.locator('summary', { hasText: /^Eletti per collegio o circoscrizione$/ }) });
+  const local = statistics.getByRole('region', { name: 'Eletti per collegio o circoscrizione', exact: true });
   await local.locator(':scope > summary').click();
   await local.getByLabel('Misura del collegio').selectOption('last-position');
   const panel = local.locator('.series-panel');
   await panel.scrollIntoViewIfNeeded();
-  await expect(local.locator('.axis-sources')).toContainText('Asse Y: ultima posizione eletta');
+  await expect(panel.getByRole('region', { name: /^Ultima posizione eletta ·/ })).toBeVisible();
   await expect(panel).toContainText('9/12 coppie note · 2 esiti ignoti con percentuale nota · 1 percentuali non disponibili');
   await panel.locator('.spine-panel-button').click();
   await expect(page.getByRole('dialog')).toContainText('Ultima posizione eletta');
@@ -169,7 +235,7 @@ test('college spinogram filters joint bonus decisions and reports plotted simula
   await page.getByLabel('Legge elettorale').selectOption(scenario.algorithmId);
   await seedPresentationSession(page, currentArchive(archive, await currentBrowserSession()));
   const statistics = page.getByLabel('Statistiche riforma', { exact: true });
-  const local = statistics.locator('details').filter({ has: page.locator('summary', { hasText: /^Eletti per collegio o circoscrizione$/ }) });
+  const local = statistics.getByRole('region', { name: 'Eletti per collegio o circoscrizione', exact: true });
   await local.locator(':scope > summary').click();
   const filter = local.getByRole('combobox', { name: 'Simulazioni del collegio', exact: true });
   const panel = local.locator('.series-panel');
@@ -222,7 +288,7 @@ test('territorial spinogram switches geography, measures, categories and groupin
   await page.goto(`${process.env.BASE_PATH ?? ''}/politics`);
   await page.getByLabel('Legge elettorale').selectOption(scenario.algorithmId);
   await seedPresentationSession(page, currentArchive(constituencyResult(scenario), await currentBrowserSession()));
-  const local = page.getByLabel('Statistiche riforma', { exact: true }).locator('details').filter({ has: page.locator('summary', { hasText: /^Eletti per collegio o circoscrizione$/ }) });
+  const local = page.getByLabel('Statistiche riforma', { exact: true }).getByRole('region', { name: 'Eletti per collegio o circoscrizione', exact: true });
   await local.locator(':scope > summary').click();
   const panel = local.locator('.series-panel');
   await local.getByLabel('Lista del collegio').selectOption('list:constructed-2');
@@ -244,7 +310,7 @@ test('territorial spinogram switches geography, measures, categories and groupin
   await expect(page.getByRole('dialog')).toContainText('Eletti ordinari + premio');
   await page.keyboard.press('Escape');
   await local.getByLabel('Seggi inclusi').selectOption('ordinary');
-  await expect(local.locator('.axis-sources')).toContainText('Asse Y: eletti ordinari · camera · camera list 1 · Nord');
+  await expect(panel.getByRole('region', { name: 'Eletti ordinari · camera · camera list 1 · Nord', exact: true })).toBeVisible();
   await expect(panel.locator('.spine-cell').filter({ hasText: /^[34]$/ })).toHaveCount(0);
   await expect(panel).toContainText('10/12 coppie note');
   await local.getByLabel('Simulazioni della circoscrizione').selectOption('awarded');
@@ -256,12 +322,12 @@ test('territorial spinogram switches geography, measures, categories and groupin
   await expect(local.getByLabel('Seggi inclusi')).toHaveValue('ordinary');
   await local.getByLabel('Circoscrizione del grafico').selectOption('south');
   await expect(local.getByLabel('Lista della circoscrizione')).toHaveValue('list:constructed-1');
-  await expect(local.locator('.axis-sources')).toContainText('Asse X: percentuale sui voti validi · camera · camera list 1 · Sud');
+  await expect(panel.getByRole('region', { name: 'Eletti ordinari · camera · camera list 1 · Sud', exact: true })).toContainText('Percentuale sui voti validi');
   await local.getByLabel('Raggruppamento della circoscrizione').selectOption('subject');
   await expect(local.getByLabel('Coalizione / lista singola della circoscrizione')).toHaveValue('coalition:constructed');
   await expect(panel).toContainText('5/6 coppie note');
   await local.getByLabel('Ramo della circoscrizione').selectOption('senato');
-  await expect(local.locator('.axis-sources')).toContainText('senato · Coalizione test · Sud');
+  await expect(panel.getByRole('img', { name: 'senato · Coalizione test · Sud', exact: true })).toBeVisible();
   await local.locator(':scope > summary').click();
   await expect(panel).toHaveCount(0);
   await local.locator(':scope > summary').click();
@@ -293,7 +359,7 @@ test('sparse result tables reconstruct constituency observations solely from sav
   const archive = archivedConstituencyResult(scenario);
   await page.goto(`${process.env.BASE_PATH ?? ''}/politics`);
   await page.getByLabel('Legge elettorale').selectOption(scenario.algorithmId);
-  const local = page.getByLabel('Statistiche riforma', { exact: true }).locator('details').filter({ has: page.locator('summary', { hasText: /^Eletti per collegio o circoscrizione$/ }) });
+  const local = page.getByLabel('Statistiche riforma', { exact: true }).getByRole('region', { name: 'Eletti per collegio o circoscrizione', exact: true });
   for (const sufficient of [true, false]) {
     if (!sufficient) archive.result.tables = archive.result.tables.filter(t => t.name !== 'Candidate outcomes (conditional)');
     const results = page.getByRole('combobox', { name: 'Sessione dei risultati', exact: true });
@@ -346,15 +412,43 @@ test('reform chart families render all available points lazily and keep sparse r
   await spines.locator('.series-panel').scrollIntoViewIfNeeded();
   await expect(spines.getByText('?', { exact: true })).toBeVisible();
   await expect(spines.locator('details')).toHaveCount(0);
-  await spines.getByRole('button').first().click(); await expect(page.getByRole('dialog')).toBeVisible();
-  await page.keyboard.press('Escape'); await expect(page.getByRole('dialog')).toHaveCount(0);
+  const enlarge = spines.getByRole('button').first();
+  const dialog = page.getByRole('dialog');
+  const close = dialog.getByRole('button', { name: 'Chiudi' });
+  await enlarge.press('Enter');
+  await expect(close).toBeFocused();
+  expect(await dialog.evaluate(element => element.matches(':modal'))).toBe(true);
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect(enlarge).toBeFocused();
+  await enlarge.click();
+  await close.click();
+  await expect(dialog).toBeHidden();
+  await expect(enlarge).toBeFocused();
+  await enlarge.click();
+  await expect(dialog).toBeVisible();
+  await page.mouse.click(2, 2);
+  await expect(dialog).toBeHidden();
+  await expect(enlarge).toBeFocused();
   await statistics.getByText('Eletti per collegio o circoscrizione', { exact: true }).click();
   await page.getByRole('combobox', { name: 'Collegio del grafico', exact: true }).selectOption({ label: 'Collegio di prova 2' });
   await page.getByRole('combobox', { name: 'Misura del collegio', exact: true }).selectOption('entitled');
   await statistics.locator('.series-panel').last().scrollIntoViewIfNeeded();
   await expect(statistics.locator('.series-panel').last()).toContainText('1201/1201 coppie note');
   await statistics.getByText('Tabella riepilogativa degli eletti e delle percentuali', { exact: true }).click();
-  await expect(statistics.getByRole('table')).toContainText('Non disponibile');
+  const summary = statistics.getByRole('table', { name: 'Eletti e percentuali medi per lista' });
+  await expect(summary.getByRole('columnheader')).toHaveText([
+    'Ramo', 'Lista', 'Richieste', 'Percentuali note', 'Esiti noti', 'Percentuale media %',
+    'Eletti medi', 'Eletti ordinari medi', 'Eletti premio medi',
+    'Eletti uninominali speciali medi', 'Eletti proporzionali TAA medi',
+  ]);
+  // One partial outcome retains confirmed seats: averages use all 1201 requests
+  // and display lower bounds, while the fully observed vote mean stays exact.
+  await expect(summary.locator('tbody tr')).toHaveCount(1);
+  await expect(summary.locator('tbody td')).toHaveText([
+    'camera', scenario.lists.camera[0].name, '1201', '1201', '1200', '4,97',
+    '≥ 4', '≥ 4', '≥ 0', '≥ 0', '≥ 0',
+  ]);
   await page.screenshot({ path: 'test-results/reform-statistics.png', fullPage: true });
   await page.setViewportSize({ width: 390, height: 844 });
   const localControl = page.getByRole('combobox', { name: 'Collegio del grafico', exact: true });
@@ -382,6 +476,11 @@ test('reform selectors display one chart per family and replace the selected dat
   await seedPresentationSession(page, currentArchive(multipleSeriesResult(scenario), await currentBrowserSession()));
   const statistics = page.getByLabel('Statistiche riforma', { exact: true });
   const means = statistics.locator('.paired-bars');
+  const meanSection = statistics.getByRole('region', { name: 'Eletti medi e percentuali sui voti validi', exact: true });
+  await expect(meanSection).toHaveJSProperty('open', false);
+  await expect(means).toBeHidden();
+  await meanSection.locator(':scope > summary').click();
+  await expect(means).toBeVisible();
   await expect(means).toHaveCount(1);
   await expect(means.locator('.row')).toHaveCount(2);
   await expect(means).toContainText('camera list 1');
@@ -449,6 +548,7 @@ test('refinements preserve probabilities, coalition data, bonus decisions, local
   await page.getByLabel('Legge elettorale').selectOption(scenario.algorithmId);
   await seedPresentationSession(page, currentArchive(refinementResult(scenario), await currentBrowserSession()));
   const statistics = page.getByLabel('Statistiche riforma', { exact: true });
+  await statistics.getByRole('region', { name: 'Eletti medi e percentuali sui voti validi', exact: true }).locator(':scope > summary').click();
   await expect(statistics.locator('.paired-bars')).toBeVisible();
   await statistics.getByRole('region', { name: 'Eletti medi e percentuali sui voti validi' }).getByRole('combobox', { name: 'Raggruppamento', exact: true }).selectOption('subject');
   await expect(statistics.locator('.paired-bars')).toContainText('camera subject 1');
@@ -474,7 +574,7 @@ test('refinements preserve probabilities, coalition data, bonus decisions, local
   await expect(table.locator('tbody tr')).toHaveCount(3);
   await probabilities.getByLabel('Ramo delle probabilità').selectOption('senato');
   await expect(table.locator('tbody tr').first()).toContainText('100%');
-  const local = statistics.locator('details').filter({ has: page.locator('summary', { hasText: /^Eletti per collegio o circoscrizione$/ }) });
+  const local = statistics.getByRole('region', { name: 'Eletti per collegio o circoscrizione', exact: true });
   await local.locator(':scope > summary').click();
   const list = local.getByLabel('Lista del collegio');
   await list.selectOption('list:constructed-2');
@@ -485,9 +585,16 @@ test('refinements preserve probabilities, coalition data, bonus decisions, local
   await expect(list).toHaveValue('list:constructed-2');
   await local.getByLabel('Ramo del collegio').selectOption('senato');
   await expect(list).toHaveValue('list:constructed-2');
-  const single = page.getByText('Seggi della singola simulazione', { exact: true });
-  await expect(page.getByRole('figure')).not.toBeVisible();
-  await single.click(); await expect(page.getByRole('figure')).toBeVisible();
+  const single = page.getByRole('region', { name: 'Seggi della singola simulazione', exact: true });
+  const singleChart = single.getByRole('figure', { name: 'Seggi per categoria e titolare', exact: true });
+  const parliament = statistics.getByRole('region', { name: 'Parlamento', exact: true });
+  await expect(parliament.getByRole('figure')).toBeVisible();
+  await expect(singleChart).toHaveCount(0);
+  await single.locator(':scope > summary').click();
+  await expect(singleChart).toBeVisible();
+  await single.locator(':scope > summary').click();
+  await expect(singleChart).toHaveCount(0);
+  await expect(parliament.getByRole('figure')).toBeVisible();
   await page.getByLabel('Carica scenario', {exact:true}).setInputFiles({name:'invalid.json',mimeType:'application/json',buffer:Buffer.from('{')});
   await expectStatusError(page, /Scenario non caricato/);
   await page.screenshot({ path: 'test-results/reform-refinements-desktop.png', fullPage: true });

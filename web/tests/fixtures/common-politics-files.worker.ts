@@ -32,8 +32,23 @@ self.onmessage = async () => {
       .pipeThrough(new CompressionStream('gzip'))).blob()], 'standalone-result.json.gz');
     const resultOnlyId = crypto.randomUUID();
     const resultOnly = await handleResultService({ type: 'result-service', requestId: 3, action: 'import', resultId: resultOnlyId, owner, file: resultFile });
+    const v1ResultId = crypto.randomUUID();
+    const v1Events = {
+      name: 'Diagnostic events v1',
+      columns: ['Simulation', 'Scope', 'Code', 'Severity', 'Message', 'Occurrences', 'Chamber', 'Reason',
+        'Law', 'TODO', 'Interpretation', 'Seat', 'Draw'],
+      rows: [[2, 'simulation', 'FAILED', 'error', 'Retained failure', 1, 'camera', 'scrutiny-failed', null, null, null, null, null]],
+    };
+    // Keep the supported archive and scenario envelopes to isolate the message version check.
+    const v1Archive = { ...original, run: { ...original.run,
+      result: { ...original.run.result, tables: [...original.run.result.tables, v1Events] } } };
+    const v1File = new File([JSON.stringify(v1Archive)], 'messages-v1.json');
+    const v1Import = await handleResultService({ type: 'result-service', requestId: 4, action: 'import', resultId: v1ResultId, owner, file: v1File });
+    const v1Manifest = await handleResultService({ type: 'result-service', requestId: 5, action: 'manifest', resultId: v1ResultId, owner });
+    if (v1Manifest.ok) await deleteStoredResult(v1ResultId, owner);
     if (resultOnly.ok) await deleteStoredResult(resultOnlyId, owner);
     if (current.ok) await deleteStoredResult(resultId, owner);
-    self.postMessage({ ok: true, rows, warnings, header, metadata, committed, aborted, rejected, progress, currentAccepted: current.ok, oldRejected: !old.ok, resultOnlyAccepted: resultOnly.ok });
+    self.postMessage({ ok: true, rows, warnings, header, metadata, committed, aborted, rejected, progress,
+      currentAccepted: current.ok, oldRejected: !old.ok, resultOnlyAccepted: resultOnly.ok, v1Import, v1Manifest });
   } catch (error) { self.postMessage({ ok: false, error: String(error) }); }
 };

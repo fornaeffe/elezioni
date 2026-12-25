@@ -8,19 +8,19 @@ for execution/recovery use the [application guide](politics-reform-2026-applicat
 
 1. **Informazioni e avvisi generali** shows conditions applicable to every
    simulation once. Errors and warnings precede compact informational details.
-   Codes, law references and original wording remain accessible. Execution
+   Codes and law references remain visible. The archive retains original wording. Execution
    failures are labelled separately, with saved/requested coverage when
    interrupted. A message without a simulation ID has no inferred global scope.
 2. **Messaggi delle simulazioni** groups by severity and diagnostic code.
    The main count is distinct affected simulations / requested simulations,
    followed by its percentage. Occurrences count repeated events separately.
    Rows sort by error, warning, information, then affected frequency. Severity,
-   chamber and original-text search filters apply when submitted. Severity
+   chamber and text filters apply when submitted. Search includes the catalog copy, formatted details, and original evidence. Severity
    totals are ID unions across codes, rather than sums of overlapping rows.
 3. Selecting a frequency opens **Simulazioni interessate**. Ascending unique
    IDs have pages of at most 50, an exact ID search and an original-reason text
    filter. Chamber filtering is inherited from the summary. Each ID can reveal
-   its original matching messages and structured context, or select its result
+   its matching messages, formatted context and original wording, or select its result
    chart. The CSV button streams every filtered ID, including other pages.
 
 All three lists and original-context pages are bounded to 50 entries. A message
@@ -33,29 +33,25 @@ reason fields distinguish contexts only when explicitly supplied by the source.
 
 ## Storage and archive contract
 
-New results append `Diagnostic events v1`, with explicit scope, simulation ID,
-code, severity, original text, occurrences, chamber, reason, law/TODO reference,
-interpretation, seat and draw context. Identical full-context events within a
-run may share an occurrence count; different contexts remain separate. No
-occurrence suffix is added to the original message text. The existing warning
-ledger remains for compatible diagnostic exports and consumers.
+Results store `Diagnostic events v2`. Each row records the code, severity,
+scope, simulation ID, original text, occurrences and available context such as
+the chamber, legal reference, seat or draw ID. The optional JSON `Details`
+cell carries validated, code-specific facts. Identical full-context events
+within a run may share an occurrence count. The warning stream also keeps
+original evidence and execution messages.
 
-The schema-v2 version is unchanged. Optional result `completedSimulations`
-preserves saved coverage even when interruption precedes the first run table;
-explicit zero coverage proves an empty simulation ledger. When present the count
-must agree with any run table. Old archives without the field
-remain readable and are not given new header fields on re-export.
-Optional warning fields `scope`, `occurrences` and `reason` survive import/export.
-The versioned event table
-proves membership after import, including JSON with rows before column labels.
-Old native sessions can establish frequencies from their run-indexed warning
-ledger; their lost chamber/seat/draw context cannot be recovered. Missing structured
-context disables the chamber filter with an explicit explanation. Old imported
-aggregates containing only a first simulation ID expose occurrence counts and
-explicitly unavailable frequencies/IDs, with saved original texts still accessible.
-No membership is fabricated. Missing scope is classified globally only for
-the established reform condition codes;
-other messages with no ID are labelled as having undocumented scope.
+The [Italian catalog](../web/src/lib/results/diagnostic-copy.ts) supplies one
+title and general description per known code and formats occurrence details
+where available. Group descriptions depend on the code and stay stable under
+filters. New structured diagnostic codes require a formatter in the catalog.
+Unknown codes can still display their archived original text.
+
+The application reads v2 event tables. Convert released v1 archives offline
+with [migrate:politics](common-politics-scenario/files.md#upgrade-files-from-the-previous-public-release).
+The converter preserves saved simulation membership and original text.
+When the released record does not provide enough information for structured
+details, the converted event keeps the original text. A historical aggregate
+with only a first simulation ID cannot establish membership.
 
 Queries read only durably published chunks, including raw execution messages
 outside the manifest's short information preview. Summaries retain counters
@@ -70,17 +66,18 @@ register their temporary files atomically for eventual session cleanup.
 
 | Task | Entry points |
 |---|---|
-| Scope, titles, distinct counting, filters | `web/src/lib/core/diagnostic-messages.ts` |
+| Event representation, scope and distinct counting | `web/src/lib/core/diagnostic-messages.ts` |
+| Italian titles, descriptions, formatting and text search | `web/src/lib/results/diagnostic-copy.ts` |
 | Bounded archived queries and ID iteration | `web/src/lib/core/stored-diagnostics.ts` |
 | Event creation and context preservation | `web/src/lib/politics/reform-2026/result-presentation.ts` |
-| Three-level message UI | `web/src/lib/results/DiagnosticMessages.svelte` |
+| Message UI | `web/src/lib/results/GeneralMessages.svelte`, `SimulationMessages.svelte`, `AffectedSimulations.svelte` |
 | Requests, exports, ownership, cleanup | `web/src/lib/workers/result-service.ts`, `core/result-store.ts`, `core/result-export.ts` |
 
 Unit checks: `core/diagnostic-messages.test.ts`, `core/stored-diagnostics.test.ts`,
 `reform-2026/result-presentation.test.ts`, `workers/reform-compute.test.ts`.
 Browser check: `reform-messages.spec.ts` covers 1,201 affected IDs, overlapping
 severities/codes, preserved contexts, interruption, global notes beyond the
-preview limit, complete CSV, mobile layout and old aggregate archives.
+preview limit, complete CSV and mobile layout.
 `result-store.spec.ts` also checks concurrent export registration.
 Run `npm run acceptance:reform` for production validation, types, full unit
 coverage, project-base browser regressions and a root routing/worker smoke.

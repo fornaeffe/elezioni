@@ -134,6 +134,7 @@ export function allocateTerritorialMatrix(input: TerritorialMatrixInput, executi
   if (disjoinedGroups) warnings.push({ code: 'I15_DISJOINED_GROUP_CORRECTION', severity: 'warning',
     electionKind: 'politiche', simulationId: input.simulationId, chamber: 'camera', interpretationId: 'I15',
     lawReference: input.lawReference,
+    details: { kind: 'I15_DISJOINED_GROUP_CORRECTION', capacity, entitlement: targetSeats },
     message: `Provisional I15-v2: ${input.contextId}; C3 college capacity ${capacity}, communicated constituency entitlement ${targetSeats}. Independently remove surplus group seats and add deficit group seats by descending unused decimals, then repeated descending used-decimal passes without a reuse limit. Initial C3 quotas retained; final college totals may differ. Upstream group/list entitlements remain binding.` });
   const resolutions: TieResolution[] = [];
   const finish = (failure?: { phase: 'initial' | 'remainders' | 'correction'; reason: string }): TerritorialMatrixResult => structuredClone({
@@ -147,6 +148,7 @@ export function allocateTerritorialMatrix(input: TerritorialMatrixInput, executi
       ...(excludedZeroVoteRecipients.size ? [{ code: 'I17_ZERO_VOTE_CORRECTION_RECIPIENT', severity: 'warning' as const,
         electionKind: 'politiche' as const, simulationId: input.simulationId, chamber: input.chamber,
         interpretationId: 'I17' as const, lawReference: input.lawReference, reason: 'zero-vote-correction-recipient',
+        details: { kind: 'I17_ZERO_VOTE_CORRECTION_RECIPIENT' as const, recipients: [...excludedZeroVoteRecipients].sort() },
         message: `Provisional I17-v1: ${input.contextId}; Camera cap-path N16 corrections exclude zero-vote list/constituency recipients ${JSON.stringify([...excludedZeroVoteRecipients].sort())}; search other eligible recipients using the existing same-area/cross-area rules. No fallback if recipients exhaust.` }] : [])],
     ...(failure ? { status: 'non-computable' as const, ...failure } : { status: 'complete' as const })
   });
@@ -229,11 +231,13 @@ export function allocateTerritorialMatrix(input: TerritorialMatrixInput, executi
   const warnRecipientReuse = (cell: TerritorialMatrixCell) => warnings.push({
     code: 'I16_REUSED_RECIPIENT_REMAINDER', severity: 'warning', electionKind: 'politiche',
     simulationId: input.simulationId, chamber: input.chamber, interpretationId: 'I16', lawReference: input.lawReference,
+    details: { kind: 'I16_REUSED_RECIPIENT_REMAINDER', area: cell.areaId, target: cell.targetId, before: cell.seats, after: cell.seats + 1, pass: recipientPass },
     message: `Provisional I16-v1: ${input.contextId}; unused recipient decimals exhausted; used-decimal pass ${recipientPass}, reuse ${cell.targetId} in ${cell.areaId} (${cell.seats} -> ${cell.seats + 1}). Repeated descending passes have no reuse limit; original decimal and used state preserved.`
   });
   const warnIntegerRemoval = (cell: TerritorialMatrixCell) => warnings.push({
     code: 'I13_INTEGER_SEAT_REMOVAL', severity: 'warning', electionKind: 'politiche',
     simulationId: input.simulationId, chamber: input.chamber, interpretationId: 'I13', lawReference: input.lawReference,
+    details: { kind: 'I13_INTEGER_SEAT_REMOVAL', area: cell.areaId, target: cell.targetId, before: cell.seats, after: cell.seats - 1 },
     message: `Provisional I13-v1: ${input.contextId}; remove an integer seat from ${cell.targetId} in ${cell.areaId} by ascending decimal part after eligible remainder-seat donors are exhausted (${cell.seats} -> ${cell.seats - 1}). Decimal value and remainder state preserved.`
   });
 
@@ -330,6 +334,7 @@ export function allocateTerritorialMatrix(input: TerritorialMatrixInput, executi
       for (const c of awards) change(c, { provisionalSeats: c.seats + 1, seats: c.seats + 1 });
       warnings.push({ code: 'I14_REPEATED_REMAINDER_PASS', severity: 'warning', electionKind: 'politiche',
         simulationId: input.simulationId, chamber: input.chamber, interpretationId: 'I14', lawReference: input.lawReference,
+        details: { kind: 'I14_REPEATED_REMAINDER_PASS', area: area.id, pass, remaining: residual, targets: awards.map(c => c.targetId) },
         message: `Provisional I14-v2: ${input.contextId}; ${area.id}, initial remainder pass ${pass}: ${residual} seats remained; reuse the established ranking for ${awards.map(c => c.targetId).join(', ')}. Reached ${input.chamber === 'senato' ? 'regional' : 'constituency'} targets excluded; decimal values and used state retained.` });
     }
   }

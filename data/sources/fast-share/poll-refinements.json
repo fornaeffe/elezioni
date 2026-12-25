@@ -14,80 +14,43 @@
       "answers": [
         {
           "label": "FRATELLI D'ITALIA",
-          "percentage": 27.3,
-          "members": [
-            "fdi"
-          ]
+          "percentage": 27.3
         },
         {
           "label": "PARTITO DEMOCRATICO",
-          "percentage": 22,
-          "members": [
-            "pd",
-            "art1"
-          ]
+          "percentage": 22
         },
         {
           "label": "MOVIMENTO 5 STELLE",
-          "percentage": 14.7,
-          "members": [
-            "m5s"
-          ]
+          "percentage": 14.7
         },
         {
           "label": "LEGA",
-          "percentage": 8.6,
-          "members": [
-            "lega"
-          ]
+          "percentage": 8.6
         },
         {
           "label": "FORZA ITALIA-NOI MODERATI",
-          "percentage": 8.6,
-          "members": [
-            "fi-pdl",
-            "noi-residual",
-            "udc",
-            "scelta-civica",
-            "idv"
-          ]
+          "percentage": 8.6
         },
         {
           "label": "VERDI E SINISTRA",
-          "percentage": 4.6,
-          "members": [
-            "verdi",
-            "sel-si"
-          ]
+          "percentage": 4.6
         },
         {
           "label": "STATI UNITI D'EUROPA",
-          "percentage": 4.2,
-          "members": [
-            "italia-viva",
-            "piu-europa",
-            "psi-civici"
-          ]
+          "percentage": 4.2
         },
         {
           "label": "AZIONE",
-          "percentage": 4,
-          "members": [
-            "azione"
-          ]
+          "percentage": 4
         },
         {
           "label": "PACE TERRA DIGNITA",
-          "percentage": 2.5,
-          "members": [
-            "prc",
-            "ptd-residual"
-          ]
+          "percentage": 2.5
         },
         {
           "label": "LIBERTA",
-          "percentage": 2,
-          "sourceLabel": "LIBERTA'"
+          "percentage": 2
         },
         {
           "label": "ALTRE LISTE (sotto 1%)",
@@ -108,80 +71,43 @@
       "answers": [
         {
           "label": "Fratelli d'Italia",
-          "percentage": 27,
-          "members": [
-            "fdi"
-          ]
+          "percentage": 27
         },
         {
           "label": "Partito Democratico",
-          "percentage": 21,
-          "members": [
-            "pd",
-            "art1"
-          ]
+          "percentage": 21
         },
         {
           "label": "Movimento 5 Stelle",
-          "percentage": 15.5,
-          "members": [
-            "m5s"
-          ]
+          "percentage": 15.5
         },
         {
           "label": "Forza Italia/Noi Moderati",
-          "percentage": 9.5,
-          "members": [
-            "fi-pdl",
-            "noi-residual",
-            "udc",
-            "scelta-civica",
-            "idv"
-          ]
+          "percentage": 9.5
         },
         {
           "label": "Lega",
-          "percentage": 8,
-          "members": [
-            "lega"
-          ]
+          "percentage": 8
         },
         {
           "label": "Verdi e Sinistra",
-          "percentage": 4.5,
-          "members": [
-            "verdi",
-            "sel-si"
-          ]
+          "percentage": 4.5
         },
         {
           "label": "Stati Uniti d'Europa",
-          "percentage": 4.5,
-          "members": [
-            "italia-viva",
-            "piu-europa",
-            "psi-civici"
-          ]
+          "percentage": 4.5
         },
         {
           "label": "Azione",
-          "percentage": 4,
-          "members": [
-            "azione"
-          ]
+          "percentage": 4
         },
         {
           "label": "Liberta",
-          "percentage": 2,
-          "sourceLabel": "LIBERTA'"
+          "percentage": 2
         },
         {
           "label": "Pace Terra Dignita",
-          "percentage": 2,
-          "members": [
-            "prc",
-            "ptd-residual"
-          ]
+          "percentage": 2
         },
         {
           "label": "Altri partiti",

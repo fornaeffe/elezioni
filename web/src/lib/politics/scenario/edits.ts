@@ -93,10 +93,14 @@ export function createList(s: PoliticsScenario, list: PoliticsScenario['subjects
       isListFilingLocation(l, context.geographyRelations)).map(l => ({ ...l })) });
   }, context);
 }
+export function assumedCandidateBirthDate(electionDate: string): string {
+  return `${Number(electionDate.slice(0, 4)) - 50}-01-01`;
+}
+
 export function createCandidate(s: PoliticsScenario, input: { readonly id: string; readonly name: string;
   readonly gender: Candidate['gender']; readonly birthDate?: string | null; readonly availability: Candidate['availability'] }): PoliticsScenario {
   const supplied = input.birthDate != null && input.birthDate.trim() !== '';
-  const birthDate = supplied ? input.birthDate! : `${Number(s.electionDate.slice(0, 4)) - 50}-01-01`;
+  const birthDate = supplied ? input.birthDate! : assumedCandidateBirthDate(s.electionDate);
   if (!isCalendarDate(birthDate)) throw new Error('INVALID_BIRTH_DATE');
   return edit(s, n => { n.candidates.push({ id: input.id, name: input.name, gender: input.gender, birthDate,
     birthDateOrigin: supplied ? 'declared' : 'assumed', availability: structuredClone(input.availability) }); });
@@ -144,15 +148,32 @@ export function removeBonusLink(s: PoliticsScenario, pair: ExplicitBonusLink): P
   return edit(s, n => { n.lawSettings[REFORM].bonusLinks = n.lawSettings[REFORM].bonusLinks.filter(p =>
     !(sameSubject(p.camera, pair.camera) && sameSubject(p.senato, pair.senato))); });
 }
+
+function assertFallbackCanBeRemoved(s: PoliticsScenario, id: string): void {
+  const name = s.newComponents.find(c => c.id === id)?.name ?? id;
+  const message = `Il componente «${name}» (${id}) è usato`;
+  const membership = s.history.sourceMemberships.find(row => row.members.includes(id));
+  if (membership) throw new Error(`${message} nell’appartenenza della scelta «${membership.choiceId}» della fonte «${membership.sourceId}».`);
+  const composition = s.history.sourceMemberships.find(row => row.m01Fractions && Object.hasOwn(row.m01Fractions, id));
+  if (composition) throw new Error(`${message} nella composizione M01 della scelta «${composition.choiceId}» della fonte «${composition.sourceId}».`);
+  const supplementalPoll = s.modelSettings.M01.supplementalPolls.find(p => p.groups.some(group => group.members.includes(id)));
+  if (supplementalPoll) throw new Error(`${message} nel sondaggio supplementare M01 «${supplementalPoll.id}».`);
+}
+
 export function deleteSubject(s: PoliticsScenario, subject: Subject): PoliticsScenario {
   return edit(s, n => {
     if (subject.kind === 'coalition') {
       n.subjects.coalitions = n.subjects.coalitions.filter(c => c.id !== subject.id);
       for (const l of n.subjects.lists) if (l.coalitionId === subject.id) l.coalitionId = null;
     } else {
+      const fallbackId = n.memberships.find(m => m.listId === subject.id)?.newComponentId;
+      if (fallbackId !== undefined) {
+        assertFallbackCanBeRemoved(n, fallbackId);
+        n.newComponents = n.newComponents.filter(c => c.id !== fallbackId);
+      }
       n.subjects.lists = n.subjects.lists.filter(l => l.id !== subject.id);
       n.memberships = n.memberships.filter(m => m.listId !== subject.id);
-      n.references = n.references.filter(r => r.subject.kind !== 'list' || r.subject.id !== subject.id);
+      n.references = n.references.filter(r => r.subject.id !== (r.subject.kind === 'list' ? subject.id : fallbackId));
       n.modelSettings.M02.uncertaintyMultipliers = n.modelSettings.M02.uncertaintyMultipliers.filter(r => r.listId !== subject.id);
     }
     for (const law of laws) {

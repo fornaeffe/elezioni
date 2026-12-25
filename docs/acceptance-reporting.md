@@ -4,6 +4,10 @@ Use this guide when running or reviewing acceptance. The
 [common-politics acceptance guide](common-politics-scenario/acceptance.md) owns
 the criteria and campaign commands. Reporting does not change those criteria.
 
+Source download failures can be investigated independently with the
+[source diagnostic report](source-diagnostics.md#read-the-result), before another
+production/hosting campaign.
+
 ## Production gate
 
 `npm run acceptance:reform`, from `web/`, writes under `ACCEPTANCE_OUTPUT`

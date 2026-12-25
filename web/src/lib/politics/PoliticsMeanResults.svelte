@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ResultFilters from '../results/ResultFilters.svelte';
   import type { StatisticsOverview } from '../results/statistics';
   import PairedBars from '../results/PairedBars.svelte';
   import ResultSection from '../results/ResultSection.svelte';
@@ -9,25 +10,26 @@
   const meanLists = $derived(overview.series.filter((s) => s.chamber === meanChamber && s.kind === meanKind));
 </script>
 
-<ResultSection title="Eletti medi e percentuali sui voti validi" open>
+<ResultSection title="Eletti medi e percentuali sui voti validi">
   <p>
-    {overview.saved}/{overview.requested} simulazioni conservate. Eletti per affiliazione personale finale; coalizioni
-    per titolarità del seggio. Sono inclusi ordinari, premio, uninominali speciali e proporzionali TAA; Estero escluso.
+    {overview.saved}/{overview.requested} simulazioni salvate. Sono inclusi ordinari, premio, uninominali speciali e proporzionali TAA; Estero escluso.
   </p>
   <p>
-    ≥ indica una media minima di eletti confermati sulle simulazioni richieste. Le medie complete richiedono
-    tutti gli esiti noti; i dati mancanti non valgono zero.
+    Nel caso siano presenti 
+    simulazioni dove non è stato possibile completare lo scrutinio, ≥ 
+    indica la percentuale minima.
   </p>
-  {#if isReform}<p>Identità e recuperi restano condizionati ai dati/modelli delle preferenze.</p>
-  {:else}<p>
+  {#if !isReform}
+    <p>
       Rosatellum: le liste riportano i soli seggi plurinominali; le coalizioni e i sostegni comprendono anche
       gli eletti uninominali.
-    </p>{/if}
+    </p>
+  {/if}
   {#if overview.legacy}<p role="note">
       Archivio precedente: alcune affiliazioni non sono ricostruibili; i grafici locali richiedono una nuova
       esecuzione. L’apertura dell’archivio non esegue simulazioni.
     </p>{/if}
-  <div class="mean-controls">
+  <ResultFilters>
     <label>
       Raggruppamento
       <select bind:value={meanKind}>
@@ -42,7 +44,7 @@
         <option value="senato">Senato</option>
       </select>
     </label>
-  </div>
+  </ResultFilters>
   {#if meanLists.length}
     <h4>{meanChamber === 'camera' ? 'Camera' : 'Senato'}</h4>
     <PairedBars
@@ -63,33 +65,6 @@
   p {
     font-size: 0.85rem;
     line-height: 1.5;
-    color: #4d5963;
-  }
-  label {
-    display: grid;
-    gap: 0.5rem;
-    margin: 1rem 0;
-  }
-  select {
-    font: inherit;
-    padding: 0.5rem;
-  }
-  select {
-    box-sizing: border-box;
-    width: 100%;
-    min-width: 0;
-  }
-  @media (min-width: 768px) {
-    .mean-controls {
-      display: flex;
-      align-items: end;
-      gap: 1rem;
-    }
-    .mean-controls label {
-      flex: 0 1 auto;
-    }
-    .mean-controls select {
-      width: auto;
-    }
+    color: var(--color-text-muted);
   }
 </style>

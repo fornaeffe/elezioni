@@ -1,17 +1,17 @@
 <script lang="ts">
-  import { useStatus } from '$lib/app-status.svelte';
-  const appStatus = useStatus();
+  import { useAppStatus, type StatusEntry, type StatusError } from '$lib/app-status.svelte';
   import WorkspaceMessages from './WorkspaceMessages.svelte';
+  import Notice from '$lib/ui/Notice.svelte';
   import { navigateWorkspaceImport } from './navigation';
   import { takeWorkspaceImport } from './handoff';
   import WorkspaceShell from './WorkspaceShell.svelte';
   import RunControls from './RunControls.svelte';
   import ResultTableView from './ResultTable.svelte';
   import { createWorkspaceExecution } from './controller.svelte';
-  import { persistWorkspaceDraft, confirmWorkspaceReset } from './draft.svelte';
   import { snapshotDescriptors } from './snapshots.generated';
   import { fileWorkspace, regionalScenarioWorkspace as scenarioWorkspace } from './import-routing';
   import { isOtherList, setOtherListEnabled, OTHER_LIST_COLOR } from '$lib/core/other-list';
+  import { errorDiagnostic, type ErrorDiagnostic } from '$lib/core/operation-error';
   import { resolve } from '$app/paths';
   import { Download, Play, Plus, RotateCcw, Trash2, Upload } from '@lucide/svelte';
   import { onMount, tick } from 'svelte';
@@ -48,14 +48,21 @@
   } from '$lib/scenario/regional-er';
   import { generatedPoliticsMunicipalities } from '$lib/scenario/politics-municipalities.generated';
 
-  let { onBusyChange }: { onBusyChange?: (busy: boolean) => void } = $props();
   type UiMessageSeverity = 'info' | 'warning' | 'error';
 
   interface UiMessage {
     code: string;
     message: string;
     severity: UiMessageSeverity;
+    diagnostic?: ErrorDiagnostic;
   }
+
+  const statusErrorLabels = new Map([
+    ['WORKER_ERROR', 'Simulazione regionale non riuscita'],
+    ['SCENARIO_LOAD_ERROR', 'Scenario regionale non caricato'],
+    ['RESULT_LOAD_ERROR', 'Risultati regionali non caricati'],
+    ['DOWNLOAD_ERROR', 'Risultati regionali non scaricati'],
+  ]);
 
   interface LocationOption {
     scope: ScenarioLocalShareOverrideScope;
@@ -75,8 +82,6 @@
   const execution = createWorkspaceExecution(() => new SimulationWorker());
   const running = $derived(execution.running);
   let busyAction = $state('');
-  let phase = $state('idle');
-  let elapsedMs = $state(0);
   let tables = $state<ResultTable[]>([]);
   let messages = $state<UiMessage[]>([]);
   let lastResult = $state<SimulationResult | null>(null);
@@ -85,6 +90,7 @@
   let showDiagnostics = $state(false);
   let showAdvancedScenario = $state(false);
   let scenarioDraft = $state<Scenario>(createDefaultRegionalErScenario());
+  let draftStorageReady = false;
   let compressionSupported = $state(false);
   let selectedLocalOverrideScope = $state<ScenarioLocalShareOverrideScope>('municipality');
   let localOverrideSearch = $state('');
@@ -98,7 +104,7 @@
   const validationMessages = $derived(validateRegionalErScenario(scenario));
   const isBusy = $derived(running || busyAction !== '');
   const canRun = $derived(!isBusy && validationMessages.length === 0);
-  const elapsedLabel = $derived(`${elapsedMs.toFixed(0)} ms`);
+  const elapsedLabel = $derived(`${(lastResult?.benchmark.elapsedMs ?? execution.elapsedMs).toFixed(0)} ms`);
   const scenarioFingerprint = $derived(serializeRegionalErScenario(scenario));
   const resultScenarioChanged = $derived(
     lastResult !== null && resultScenario !== null && scenarioFingerprint !== resultScenarioFingerprint
@@ -118,50 +124,96 @@
   const localOverrideSearchResults = $derived(searchLocations(localOverrideSearch, localOverrideLocationOptions));
   const selectedLocalOverrideListName = $derived(selectedLocalOverrideList || scenarioDraft.lists[0]?.name || '');
 
-  persistWorkspaceDraft({ key: regionalErScenarioStorageKey, read: () => scenarioDraft,
-    restore: draft => { scenarioDraft = draft; }, parse: parseRegionalErScenario, serialize: serializeRegionalErScenario,
-    error: e => { messages = [uiMessage('SCENARIO_STORAGE_ERROR', e.message, 'warning')]; } });
+  const statusId = $props.id();
+  const operation = $derived<StatusEntry>(running
+    ? { state: 'working', label: 'Simulazione regionale', detail: execution.phase, cancel: execution.cancel }
+    : busyAction ? { state: 'working', label: busyAction }
+    : { state: 'ready', label: execution.phase === 'cancelled' ? 'Calcolo annullato' : 'Pronto' });
+  let operationError = $derived.by((): StatusError | null => {
+    const errors = messages.filter(message => statusErrorLabels.has(message.code));
+    if (!errors.length) return null;
+    return { state: 'error', label: statusErrorLabels.get(errors[0].code) ?? 'Operazione regionale non riuscita',
+      diagnostics: errors.map(error => error.diagnostic ?? error) };
+  });
+  useAppStatus(
+    { id: `${statusId}-operation`, get current() { return operation; } },
+    { id: `${statusId}-error`, get current() { return operationError; },
+      dismiss(error) { if (operationError === error) operationError = null; } },
+  );
+
   onMount(() => {
+    try {
+      const saved = localStorage.getItem(regionalErScenarioStorageKey);
+      if (saved) scenarioDraft = parseRegionalErScenario(saved);
+    } catch (error) {
+      reportDraftStorageError(error);
+    }
+    draftStorageReady = true;
+
     compressionSupported = 'CompressionStream' in globalThis && 'DecompressionStream' in globalThis;
     const incoming = takeWorkspaceImport('regional-er');
-    if (incoming?.file) void importScenarioFile(incoming.file);
-    else if (incoming?.payload) applyResultExport(incoming.payload);
-    
+    if (incoming?.payload) {
+      applyResultExport(incoming.payload);
+    } else {
+      commitScenarioDraft();
+      if (incoming?.file) void importScenarioFile(incoming.file);
+    }
+    return () => { draftStorageReady = false; };
   });
-  $effect(() => onBusyChange?.(isBusy));
-  $effect(() => { appStatus.set('regional-operation', running ? { state: 'working', label: 'Simulazione regionale', detail: phase, cancel: () => { execution.cancel(); phase = 'cancelled'; } } : busyAction ? { state: 'working', label: busyAction } : { state: 'ready', label: phase === 'cancelled' ? 'Calcolo annullato' : 'Pronto' }); });
-  $effect(() => { const errors = messages.filter(m => ['WORKER_ERROR', 'SCENARIO_LOAD_ERROR', 'RESULT_LOAD_ERROR', 'DOWNLOAD_ERROR'].includes(m.code)); if (errors.length) appStatus.set('regional-error', { state: 'error', label: 'Operazione regionale non riuscita', detail: errors.map(m => m.message).join('\n') }); else appStatus.clear('regional-error'); });
-  onMount(() => () => { appStatus.clear('regional-operation'); appStatus.clear('regional-error'); });
 
+  function reportDraftStorageError(error: unknown): void {
+    messages = [uiMessage('SCENARIO_STORAGE_ERROR', error instanceof Error ? error.message : String(error))];
+  }
+
+  function commitScenarioDraft(next = scenarioDraft): void {
+    scenarioDraft = next;
+    // Bindings can run during hydration, and an import can finish after unmount.
+    if (!draftStorageReady) return;
+    const text = serializeRegionalErScenario(scenarioDraft);
+    try {
+      localStorage.setItem(regionalErScenarioStorageKey, text);
+    } catch (error) {
+      reportDraftStorageError(error);
+    }
+  }
+
+  function updateDraftFields<T extends object>(target: T, fields: Partial<T>): void {
+    Object.assign(target, fields);
+    commitScenarioDraft();
+  }
 
   function addList(): void {
-    scenarioDraft.lists = [...scenarioDraft.lists, createRegionalErScenarioList(scenarioDraft.coalitions, scenarioDraft.lists)];
+    const list = createRegionalErScenarioList(scenarioDraft.coalitions, scenarioDraft.lists);
+    updateDraftFields(scenarioDraft, { lists: [...scenarioDraft.lists, list] });
   }
 
   function removeList(id: string): void {
-    scenarioDraft = removeRegionalErScenarioList(scenarioDraft, id);
+    commitScenarioDraft(removeRegionalErScenarioList(scenarioDraft, id));
   }
 
   function addCoalition(): void {
-    scenarioDraft.coalitions = [...scenarioDraft.coalitions, createRegionalErScenarioCoalition(scenarioDraft.coalitions)];
+    const coalition = createRegionalErScenarioCoalition(scenarioDraft.coalitions);
+    updateDraftFields(scenarioDraft, { coalitions: [...scenarioDraft.coalitions, coalition] });
   }
 
   function updateCoalitionName(id: string, name: string): void {
-    scenarioDraft = renameRegionalErScenarioCoalition(scenarioDraft, id, name);
+    commitScenarioDraft(renameRegionalErScenarioCoalition(scenarioDraft, id, name));
   }
 
   function removeCoalition(id: string): void {
-    scenarioDraft = removeRegionalErScenarioCoalition(scenarioDraft, id);
+    commitScenarioDraft(removeRegionalErScenarioCoalition(scenarioDraft, id));
   }
 
   function updateCorrespondence(id: string, patch: Partial<ScenarioListCorrespondence>): void {
-    scenarioDraft = updateRegionalErScenarioHistoricalCorrespondence(scenarioDraft, id, patch);
+    commitScenarioDraft(updateRegionalErScenarioHistoricalCorrespondence(scenarioDraft, id, patch));
   }
 
   function resetScenario(): void {
-    if (isBusy || !confirmWorkspaceReset()) return;
-    scenarioDraft = createDefaultRegionalErScenario();
+    if (isBusy || !window.confirm(
+      'Ripristinare lo scenario predefinito? Le modifiche allo scenario corrente saranno perse. I risultati già calcolati saranno conservati.'
+    )) return;
     messages = [uiMessage('SCENARIO_RESET', 'Scenario Emilia-Romagna ripristinato.', 'info')];
+    commitScenarioDraft(createDefaultRegionalErScenario());
   }
 
   function catalogCode(value: string | number): string {
@@ -262,20 +314,20 @@
 
   function addSelectedLocalOverride(): void {
     if (!selectedLocalOverrideLocationCode || !selectedLocalOverrideListName) return;
-    scenarioDraft = upsertRegionalErScenarioLocalShareOverride(scenarioDraft, {
+    commitScenarioDraft(upsertRegionalErScenarioLocalShareOverride(scenarioDraft, {
       scope: selectedLocalOverrideScope,
       locationCode: selectedLocalOverrideLocationCode,
       list: selectedLocalOverrideListName,
       startingShare: localOverrideShare
-    });
+    }));
   }
 
   function updateLocalOverride(id: string, patch: Partial<ScenarioLocalShareOverride>): void {
-    scenarioDraft = updateRegionalErScenarioLocalShareOverride(scenarioDraft, id, patch);
+    commitScenarioDraft(updateRegionalErScenarioLocalShareOverride(scenarioDraft, id, patch));
   }
 
   function removeLocalOverride(id: string): void {
-    scenarioDraft = removeRegionalErScenarioLocalShareOverride(scenarioDraft, id);
+    commitScenarioDraft(removeRegionalErScenarioLocalShareOverride(scenarioDraft, id));
   }
 
   function scenarioFilename(): string {
@@ -293,7 +345,7 @@
       await new Promise<void>(resolve => setTimeout(resolve, 0));
       return await action();
     } catch (error) {
-      messages = [uiMessage('DOWNLOAD_ERROR', error instanceof Error ? error.message : String(error), 'error')];
+      messages = [uiError('DOWNLOAD_ERROR', error)];
     } finally {
       busyAction = '';
     }
@@ -373,6 +425,11 @@
     return { code, message, severity };
   }
 
+  function uiError(code: string, error: unknown): UiMessage {
+    const diagnostic = errorDiagnostic(error, code);
+    return { ...uiMessage(code, diagnostic.message, 'error'), diagnostic };
+  }
+
   function workerMessage(warning: ScrutinyWarning): UiMessage {
     return uiMessage(warning.code, warning.message, warning.severity ?? 'warning');
   }
@@ -389,18 +446,17 @@
   function applyResultExport(payload: SimulationResultExport): void {
     if (scenarioWorkspace(payload.scenario).id !== 'regional-er') { void navigateWorkspaceImport({ payload }); return; }
     const importedScenario = parseRegionalErScenario(JSON.stringify({ scenario: payload.scenario }));
-    scenarioDraft = importedScenario;
     resultScenario = cloneRegionalErScenario(importedScenario);
     resultScenarioFingerprint = serializeRegionalErScenario(importedScenario);
     lastResult = payload.result;
     tables = payload.result.tables;
     messages = [uiMessage('RESULT_IMPORT', `Risultati importati dal JSON esportato il ${payload.exportedAt}.`, 'info')];
-    elapsedMs = payload.result.benchmark.elapsedMs;
+    commitScenarioDraft(importedScenario);
   }
 
   function restoreResultScenario(): void {
     if (!resultScenario) return;
-    scenarioDraft = cloneRegionalErScenario(resultScenario);
+    commitScenarioDraft(cloneRegionalErScenario(resultScenario));
   }
 
   function chooseScenarioFile(): void {
@@ -424,11 +480,12 @@
       if (looksLikeResultJson(text)) {
         applyResultExport(parseSimulationResultExport(text));
       } else {
-        scenarioDraft = parseRegionalErScenario(text);
+        const importedScenario = parseRegionalErScenario(text);
         messages = [uiMessage('SCENARIO_IMPORT', `Scenario importato da ${file.name}.`, 'info')];
-          }
+        commitScenarioDraft(importedScenario);
+      }
     } catch (error) {
-      messages = [uiMessage('SCENARIO_LOAD_ERROR', error instanceof Error ? error.message : String(error), 'error')];
+      messages = [uiError('SCENARIO_LOAD_ERROR', error)];
     } finally { busyAction = ''; }
   }
 
@@ -443,7 +500,7 @@
       if ((await fileWorkspace(file)).id !== 'regional-er') { await navigateWorkspaceImport({ file }); return; }
       applyResultExport(parseSimulationResultExport(await readJsonFile(file)));
     } catch (error) {
-      messages = [uiMessage('RESULT_LOAD_ERROR', error instanceof Error ? error.message : String(error), 'error')];
+      messages = [uiError('RESULT_LOAD_ERROR', error)];
     } finally {
       busyAction = ''; input.value = '';
     }
@@ -456,13 +513,12 @@
       scrutinyAlgorithmId: 'regionali-er-r-parity-v1',
       scenario: scenarioSnapshot, electionDate: scenarioSnapshot.electionDate, simulations, seed, dataVersion };
     tables = []; messages = []; lastResult = null; resultScenario = null; resultScenarioFingerprint = '';
-    showDiagnostics = false; elapsedMs = 0; phase = 'validate';
+    showDiagnostics = false;
     execution.run(request, message => {
       lastResult = message; tables = message.tables;
       resultScenario = cloneRegionalErScenario(scenarioSnapshot); resultScenarioFingerprint = serializeRegionalErScenario(scenarioSnapshot);
-      messages = message.warnings.map(workerMessage); elapsedMs = message.benchmark.elapsedMs; phase = message.status;
-    }, error => { messages = [uiMessage('WORKER_ERROR', error.message, 'error')]; phase = 'error'; },
-      progress => { phase = progress.phase; elapsedMs = progress.elapsedMs; });
+      messages = message.warnings.map(workerMessage);
+    }, error => { messages = [uiError('WORKER_ERROR', error)]; });
   }
 
   function resultTablePriority(name: string): number {
@@ -484,7 +540,7 @@
 </svelte:head>
 
 <WorkspaceShell id="regional-er" busy={isBusy}>
-<main>
+<div class="regional-content">
   <section class="toolbar" aria-label="Simulazione">
     <div>
       <h1>{scenarioDraft.name || 'Regionali Emilia-Romagna'}</h1>
@@ -496,14 +552,14 @@
   </section>
 
   {#if validationMessages.length > 0}
-    <section class="message-list warning" aria-label="Validazione scenario">
+    <Notice as="section" severity="warning" aria-label="Validazione scenario">
       {#each validationMessages as message, i (i)}
         <p>{message}</p>
       {/each}
-    </section>
+    </Notice>
   {/if}
 
-  <WorkspaceMessages messages={messages.filter(m => !['WORKER_ERROR', 'SCENARIO_LOAD_ERROR', 'RESULT_LOAD_ERROR', 'DOWNLOAD_ERROR'].includes(m.code))} result={lastResult} />
+  <WorkspaceMessages messages={messages.filter(m => !statusErrorLabels.has(m.code))} result={lastResult} />
 
 
   <section class="panel">
@@ -536,11 +592,11 @@
     <div class="form-grid">
       <label>
         Nome scenario
-        <input type="text" bind:value={scenarioDraft.name} />
+        <input type="text" bind:value={() => scenarioDraft.name, name => updateDraftFields(scenarioDraft, { name })} />
       </label>
       <label>
         Data elezione
-        <input type="date" bind:value={scenarioDraft.electionDate} />
+        <input type="date" bind:value={() => scenarioDraft.electionDate, electionDate => updateDraftFields(scenarioDraft, { electionDate })} />
       </label>
       <label>
         Astensione elettori
@@ -549,12 +605,12 @@
           min="0"
           max="99"
           step="0.1"
-          bind:value={scenarioDraft.abstentionShare}
-          oninput={() => (scenarioDraft.abstentionOverride = true)}
+          bind:value={() => scenarioDraft.abstentionShare, abstentionShare =>
+            updateDraftFields(scenarioDraft, { abstentionShare, abstentionOverride: true })}
         />
       </label>
       <label class="checkbox">
-        <input type="checkbox" bind:checked={scenarioDraft.abstentionOverride} />
+        <input type="checkbox" bind:checked={() => scenarioDraft.abstentionOverride, abstentionOverride => updateDraftFields(scenarioDraft, { abstentionOverride })} />
         Usa astensione
       </label>
     </div>
@@ -575,7 +631,8 @@
             value={coalition.name}
             oninput={(event) => updateCoalitionName(coalition.id, (event.currentTarget as HTMLInputElement).value)}
           />
-          <input aria-label="Colore coalizione" type="color" bind:value={coalition.color} />
+          <input aria-label="Colore coalizione" type="color"
+            bind:value={() => coalition.color, color => updateDraftFields(coalition, { color })} />
           <button type="button" aria-label={`Rimuovi coalizione ${coalition.name}`} disabled={scenarioDraft.coalitions.length <= 1} onclick={() => removeCoalition(coalition.id)}>
             <Trash2 size={16} aria-hidden="true" />
           </button>
@@ -591,12 +648,21 @@
       </button>
     </div>
     <div class="rows">
-      <label class="checkbox"><input type="checkbox" role="switch" aria-label="Includi Altre liste" checked={scenarioDraft.lists.some(isOtherList)} onchange={e => { scenarioDraft = setOtherListEnabled(scenarioDraft, e.currentTarget.checked); }} />Includi Altre liste</label>
+      <label class="checkbox">
+        <input type="checkbox" role="switch" aria-label="Includi Altre liste" checked={scenarioDraft.lists.some(isOtherList)}
+          onchange={e => commitScenarioDraft(setOtherListEnabled(scenarioDraft, e.currentTarget.checked))} />
+        Includi Altre liste
+      </label>
       {#each scenarioDraft.lists as list (list.id)}
         {#if isOtherList(list)}
           <div class="list-row other-list-row" data-testid="other-list-row"><span><span style:color={OTHER_LIST_COLOR} aria-hidden="true">●</span> Altre liste</span><span>Escluse dai seggi</span>
-            <input aria-label="Quota Altre liste" type="number" min="0" max="100" step="0.1" bind:value={list.startingShare} oninput={() => { list.shareOverride = true; }} />
-            <label><input type="checkbox" bind:checked={list.shareOverride} aria-label="Usa quota Altre liste" />Usa quota</label>
+            <input aria-label="Quota Altre liste" type="number" min="0" max="100" step="0.1"
+              bind:value={() => list.startingShare, startingShare => updateDraftFields(list, { startingShare, shareOverride: true })} />
+            <label>
+              <input type="checkbox" aria-label="Usa quota Altre liste"
+                bind:checked={() => list.shareOverride, shareOverride => updateDraftFields(list, { shareOverride })} />
+              Usa quota
+            </label>
           </div>
         {:else}
         <div class="list-row">
@@ -604,25 +670,26 @@
             aria-label="Nome lista"
             type="text"
             value={list.name}
-            oninput={(event) => (scenarioDraft = renameRegionalErScenarioList(scenarioDraft, list.id, (event.currentTarget as HTMLInputElement).value))}
+            oninput={event => commitScenarioDraft(renameRegionalErScenarioList(scenarioDraft, list.id, event.currentTarget.value))}
           />
-          <select bind:value={list.coalition} aria-label={`Coalizione ${list.name}`}>
+          <select aria-label={`Coalizione ${list.name}`}
+            bind:value={() => list.coalition, coalition => updateDraftFields(list, { coalition })}>
             {#each scenarioDraft.coalitions as coalition (coalition.id)}
               <option value={coalition.name}>{coalition.name}</option>
             {/each}
           </select>
-          <input aria-label={`Colore ${list.name}`} type="color" bind:value={list.color} />
+          <input aria-label={`Colore ${list.name}`} type="color" bind:value={() => list.color, color => updateDraftFields(list, { color })} />
           <input
             aria-label="Quota iniziale"
             type="number"
             min="0"
             max="100"
             step="0.1"
-            bind:value={list.startingShare}
-            oninput={() => (list.shareOverride = true)}
+            bind:value={() => list.startingShare, startingShare => updateDraftFields(list, { startingShare, shareOverride: true })}
           />
           <label class="checkbox small">
-            <input aria-label={`Usa quota ${list.name}`} type="checkbox" bind:checked={list.shareOverride} />
+            <input aria-label={`Usa quota ${list.name}`} type="checkbox"
+              bind:checked={() => list.shareOverride, shareOverride => updateDraftFields(list, { shareOverride })} />
             Usa
           </label>
           <button type="button" aria-label={`Rimuovi lista ${list.name}`} disabled={scenarioDraft.lists.length <= 1} onclick={() => removeList(list.id)}>
@@ -778,7 +845,7 @@
     <RegionalErResultCharts charts={resultCharts} />
 
     {#if resultScenarioChanged}
-      <div class="stale-result-warning" role="alert" data-testid="regional-stale-result-warning">
+      <Notice severity="warning" role="alert" data-testid="regional-stale-result-warning">
         <p>
           <strong>Scenario modificato.</strong> I risultati mostrati si riferiscono allo scenario precedente.
           Riesegui la simulazione per aggiornarli oppure ripristina lo scenario associato ai risultati.
@@ -793,7 +860,7 @@
             Ripristina scenario dei risultati
           </button>
         </div>
-      </div>
+      </Notice>
     {/if}
 
     {#if primaryTables.length === 0}
@@ -803,9 +870,7 @@
         {#each primaryTables as table (table.name)}
           <section class="table-block">
             <h3>{table.name}</h3>
-            <div class="table-wrap">
-              <ResultTableView {table} />
-            </div>
+            <ResultTableView {table} />
           </section>
         {/each}
       </div>
@@ -820,35 +885,30 @@
           {#each diagnosticTables as table (table.name)}
             <section class="table-block">
               <h3>{table.name}</h3>
-              <div class="table-wrap">
-                <ResultTableView {table} />
-              </div>
+              <ResultTableView {table} />
             </section>
           {/each}
         </div>
       {/if}
     {/if}
   </section>
-</main>
+</div>
 </WorkspaceShell>
 
 <style>
 
-  main {
-    width: min(1500px, calc(100% - 3rem));
-    margin: 0 auto;
-    padding: 1rem 0 3rem;
+  .regional-content {
+    margin-block-start: 1rem;
     display: grid;
     gap: 1rem;
   }
 
   .toolbar,
-  .panel,
-  .message-list {
-    background: #ffffff;
-    border: 1px solid #dce5e9;
-    border-radius: 8px;
-    padding: 1rem;
+  .panel {
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-panel);
+    padding: var(--space-4);
   }
 
   .toolbar {
@@ -874,7 +934,7 @@
 
   .toolbar p,
   .empty {
-    color: #60727e;
+    color: var(--color-text-muted);
     margin-top: 0.35rem;
   }
 
@@ -909,29 +969,10 @@
     display: grid;
     gap: 0.25rem;
     font-size: 0.8rem;
-    color: #4b5f6c;
+    color: var(--color-text-muted);
   }
 
-  input,
-  select,
-  button {
-    font: inherit;
-  }
-
-  input,
-  select {
-    min-height: 2.2rem;
-    border: 1px solid #cfdce3;
-    border-radius: 6px;
-    padding: 0.35rem 0.5rem;
-    background: #ffffff;
-    color: #182733;
-  }
-
-  input[type='color'] {
-    width: 2.5rem;
-    padding: 0.15rem;
-  }
+  label :is(input, select) { color: var(--color-text); }
 
   input[type='number'] {
     width: 7rem;
@@ -939,20 +980,9 @@
 
   button {
     min-height: 2.2rem;
-    border: 1px solid #c5d4dc;
-    border-radius: 6px;
-    padding: 0.4rem 0.7rem;
     display: inline-flex;
     align-items: center;
-    gap: 0.4rem;
-    color: #182733;
-    background: #ffffff;
-    cursor: pointer;
-  }
-
-  button:disabled {
-    opacity: 0.55;
-    cursor: not-allowed;
+    gap: var(--space-2);
   }
 
 
@@ -961,7 +991,7 @@
     border: 0;
     padding: 0;
     min-height: auto;
-    color: #245d73;
+    color: var(--color-accent);
     background: transparent;
   }
 
@@ -997,32 +1027,11 @@
     justify-content: start;
   }
 
-  .message-list {
-    display: grid;
-    gap: 0.4rem;
-  }
-
-
-  .message-list.warning {
-    border-color: #e4c785;
-    background: #fff7df;
-  }
-
-  .stale-result-warning {
-    display: grid;
-    gap: 10px;
-    margin: 16px;
-    border-left: 4px solid #c4822e;
-    background: #fff7ec;
-    padding: 10px 12px;
-    color: #6f4315;
-    font-size: 13px;
-  }
-
   .stale-result-actions {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px;
+    gap: var(--space-2);
+    margin-block-start: var(--space-2);
   }
 
   .hidden-input {
@@ -1030,12 +1039,11 @@
   }
 
   details {
-    border-top: 1px solid #e3ebef;
+    border-top: 1px solid var(--color-border);
     padding-top: 1rem;
   }
 
   summary {
-    cursor: pointer;
     font-weight: 700;
   }
 
@@ -1058,8 +1066,8 @@
   .location-results {
     display: grid;
     min-width: min(30rem, 100%);
-    border: 1px solid #d6e1e6;
-    border-radius: 6px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-control);
     overflow: hidden;
   }
 
@@ -1067,21 +1075,23 @@
     justify-content: space-between;
     border: 0;
     border-radius: 0;
-    border-bottom: 1px solid #e5edf1;
+    border-bottom: 1px solid var(--color-border);
   }
+
+  .location-results button:focus-visible { outline-offset: -2px; }
 
   .location-results button:last-child {
     border-bottom: 0;
   }
 
   .location-results span:last-child {
-    color: #667984;
+    color: var(--color-text-muted);
     font-size: 0.78rem;
   }
 
   .local-group {
-    border: 1px solid #dce5e9;
-    border-radius: 8px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-panel);
     padding: 0.75rem;
     display: grid;
     gap: 0.5rem;
@@ -1093,18 +1103,10 @@
     align-items: center;
   }
 
-  .table-wrap {
-    overflow: auto;
-    border: 1px solid #dce5e9;
-    border-radius: 8px;
-  }
-
-
-
-
+  .table-block { min-inline-size: 0; --result-table-border: 1px solid var(--color-border); }
 
   .elapsed {
-    color: #637783;
+    color: var(--color-text-muted);
     font-variant-numeric: tabular-nums;
   }
 

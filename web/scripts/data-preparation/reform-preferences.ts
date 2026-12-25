@@ -3,7 +3,7 @@ import type { Gender } from '../../src/lib/politics/reform-2026/input';
 import { mean, variance, sum } from '../../src/lib/politics/reform-2026/generation-math';
 import type { PreferenceParameters } from '../../src/lib/politics/reform-2026/generation-types';
 import { archiveMember, decode, delimited, normalizeName } from './formats';
-import { ministryWorkbookRows } from './ministry-workbook';
+import { european2024Root, european2024VotesMember, visitEuropeanPreferenceRows } from './european-source';
 import { sourceInteger } from './reform-history';
 import { sha256 } from './sources';
 
@@ -95,11 +95,11 @@ export async function prepareErPreferences(source: (id: string) => Promise<Buffe
     marksDifference: publishedMarks - sum(rawPrefs.map(r => sourceInteger(r.PREFERENZE))) } };
 }
 
-/** National European municipal workbooks include recorded gender and birth
+/** National European municipal CSV tables include recorded gender and birth
  * metadata. The source has no protected capolista. These are intensity and
  * dispersion observations, never future named-candidate strength estimates. */
 export function prepareEuropeanPreferences(bytes: Uint8Array) {
-  const votes = delimited(archiveMember(bytes, 'EUROPEE_SCRUTINI&LISTE_ITALIA_LivComune.csv'), ';');
+  const votes = delimited(archiveMember(bytes, european2024VotesMember), ';');
   const voteMap = new Map<string, { ballots: number; region: string }>();
   for (const r of votes) {
     const k = key(r.DESCREGIONE, r.DESCPROVINCIA, r.DESCCOMUNE, r.DESCLISTA);
@@ -110,21 +110,22 @@ export function prepareEuropeanPreferences(bytes: Uint8Array) {
   for (let i = 1; i <= 5; i++) {
     const groups = new Map<string, PreferenceObservation>();
     let rows = 0;
-    const sheet = ministryWorkbookRows(archiveMember(bytes, `Europee_Preferenze_Circ${i}_LivComune.xlsx`));
-    const header = sheet.next().value;
-    if (header?.join('|') !== `DATAELEZIONE|CIRCOSCRIZIONE|REGIONE|PROVINCIA|COMUNE|${i === 1 ? 'DESCRLISTA' : i === 2 ? 'DESCRLISTACONTR' : 'DESCRLISTACCP'}|COGNOME|NOME|DATANASCITA|LUOGONASCITA|SESSO|PREFERENZE`) throw new Error('European workbook schema changed');
-    for (const r of sheet) {
+    visitEuropeanPreferenceRows(archiveMember(bytes, `${european2024Root}Europee_Preferenze_Circ${i}_LivComune.csv`), i, r => {
       rows++;
-      const k = key(r[2], r[3], r[4], r[5]), v = voteMap.get(k);
+      const k = key(r.region, r.province, r.municipality, r.list), v = voteMap.get(k);
       if (!v) throw new Error(`Missing European ballot budget ${k}`);
-      const o = groups.get(k) ?? { election: 'european-2024', region: v.region, province: normalizeName(r[3]),
-        municipality: key(r[2], r[3], r[4]), list: normalizeName(r[5]), ballots: v.ballots, candidates: [] };
-      o.candidates.push({ id: personId(r[6], r[7], r[8]), gender: recordedGender(r[10]), marks: sourceInteger(r[11]) });
+      const o = groups.get(k) ?? { election: 'european-2024', region: v.region, province: normalizeName(r.province),
+        municipality: key(r.region, r.province, r.municipality), list: normalizeName(r.list), ballots: v.ballots, candidates: [] };
+      o.candidates.push({ id: personId(r.surname, r.name, r.birthDateSerial), gender: recordedGender(r.sex), marks: sourceInteger(r.marks) });
       groups.set(k, o);
-    }
+    });
     const rosters = new Map<string, Set<string>>();
     for (const o of groups.values()) rosters.set(o.list, new Set([...(rosters.get(o.list) ?? []), ...o.candidates.map(c => c.id)]));
-    for (const o of groups.values()) if (o.candidates.length !== rosters.get(o.list)?.size) throw new Error(`Incomplete European roster ${i}/${o.municipality}/${o.list}`);
+    for (const o of groups.values()) {
+      const people = new Set(o.candidates.map(c => c.id));
+      if (people.size !== o.candidates.length || people.size !== rosters.get(o.list)?.size)
+        throw new Error(`Incomplete or duplicate European roster ${i}/${o.municipality}/${o.list}`);
+    }
     observations.push(...groups.values());
     audit.push({ constituency: i, rows, observations: groups.size, marks: sum([...groups.values()].flatMap(g => g.candidates.map(c => c.marks))) });
   }

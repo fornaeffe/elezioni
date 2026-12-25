@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ResultFilters from '../results/ResultFilters.svelte';
   import { onMount } from 'svelte';
   import type { ResultServiceClient } from '../core/result-service-client';
   import type { Distribution, SeriesSummary, StatisticsOverview } from '../results/statistics';
@@ -19,13 +20,13 @@
     owner: string;
     overview: StatisticsOverview;
   } = $props();
-  let boxes = $state.raw<BoxPlotResultChart[]>([]);
+  let boxes = $state.raw<BoxPlotResultChart[] | null>(null);
   let boxBySeries = $state.raw(new Map<string, { distribution: Distribution; max: number }>());
   let boxKind = $state('list'),
     boxChamber = $state<'camera' | 'senato'>('camera');
   let error = $state('');
   const selectedBoxes = $derived(
-    boxes
+    (boxes ?? [])
       .filter((chart) => chart.id.endsWith(boxKind))
       .map((chart) => ({ ...chart, panels: chart.panels.filter((panel) => panel.label === boxChamber) })),
   );
@@ -61,29 +62,33 @@
   });
 </script>
 
-{#if error}<p role="alert">{error}</p>{/if}
-{#if boxes.length}
-  <ResultSection
-    title={boxKind === 'list'
-      ? 'Percentuali simulate per lista'
-      : 'Percentuali simulate per coalizione / lista singola'}
-  >
-    {#snippet children(open)}
-      {#if open}
-        <label>
-          Raggruppamento dei boxplot
-          <select bind:value={boxKind}>
-            <option value="list">Liste</option>
-            <option value="subject">Coalizioni / liste singole</option>
-          </select>
-        </label>
-        <label>
-          Ramo dei boxplot
-          <select bind:value={boxChamber}>
-            <option value="camera">Camera</option>
-            <option value="senato">Senato</option>
-          </select>
-        </label>
+<ResultSection
+  title={boxKind === 'list'
+    ? 'Percentuali simulate per lista'
+    : 'Percentuali simulate per coalizione / lista singola'}
+>
+  {#snippet children(open)}
+    {#if open}
+      {#if error}<p role="alert">Impossibile caricare le percentuali simulate: {error}</p>
+      {:else if boxes === null}<p role="status">Caricamento delle percentuali simulate…</p>
+      {:else if !boxes.length}<p>Nessuna percentuale disponibile.</p>
+      {:else}
+        <ResultFilters>
+          <label>
+            Raggruppamento dei boxplot
+            <select bind:value={boxKind}>
+              <option value="list">Liste</option>
+              <option value="subject">Coalizioni / liste singole</option>
+            </select>
+          </label>
+          <label>
+            Ramo dei boxplot
+            <select bind:value={boxChamber}>
+              <option value="camera">Camera</option>
+              <option value="senato">Senato</option>
+            </select>
+          </label>
+        </ResultFilters>
         {#key boxChamber + boxKind}
           <ResultCharts charts={selectedBoxes} collapsible={false}>
             {#snippet outliers(item)}
@@ -107,26 +112,14 @@
             </p>{/if}
         {/key}
       {/if}
-    {/snippet}
-  </ResultSection>
-{/if}
+    {/if}
+  {/snippet}
+</ResultSection>
 
 <style>
-  label {
-    display: grid;
-    gap: 0.5rem;
-    margin: 1rem 0;
-  }
-  select {
-    box-sizing: border-box;
-    width: 100%;
-    min-width: 0;
-    font: inherit;
-    padding: 0.5rem;
-  }
   p {
     font-size: 0.85rem;
     line-height: 1.5;
-    color: #4d5963;
+    color: var(--color-text-muted);
   }
 </style>

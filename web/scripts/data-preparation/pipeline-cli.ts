@@ -12,6 +12,7 @@ import { releaseInputs } from './fast-share-release-inputs';
 import { prepareShareRelease } from './fast-share-release';
 import { verifyShareRelease } from './fast-share-release-check';
 import { immutableBytes, readBytes, selectCandidate } from './fast-share-release-io';
+import { readReviewedInputs } from './reviewed-inputs';
 
 const root = fileURLToPath(new URL('../../../', import.meta.url)), web = resolve(root, 'web');
 const [command, ...args] = process.argv.slice(2);
@@ -32,6 +33,8 @@ const sources = resolve(options.get('--sources') ?? resolve(root, 'data/sources'
   started = performance.now();
 const npm = process.env.npm_execpath;
 if (!npm) throw new Error('Run through npm run data:prepare or npm run data:check');
+// Catch incompatible local checkout bytes before downloads or generated writes.
+await readReviewedInputs(root);
 const run = (name: string, more: string[] = []) => execFileSync(process.execPath, [npm, 'run', name, ...(more.length ? ['--', ...more] : [])], { cwd: web, stdio: 'inherit' });
 const script = (name: string, checkOnly = command === 'check') => execFileSync(process.execPath, [resolve(root, 'scripts', name), ...(checkOnly ? ['--check'] : [])], { cwd: root, stdio: 'inherit' });
 const workspaceCompilers = ['export_politics_municipality_catalog.mjs', 'export_politics_candidate_slots.mjs', 'export_regional_er_scenario_defaults.mjs'];

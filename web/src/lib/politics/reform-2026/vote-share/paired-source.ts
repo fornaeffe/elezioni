@@ -1,3 +1,4 @@
+import { sourceMembers } from './correspondences';
 /** Original compact-source boundary for the declared common-18+ Senate adapter. */
 import { decodeSourceRows, rowFlags, validateSourceEnvelope, type AssetBytes } from './source-codec';
 import { observableGroups, type SourceSelection } from './source-compiler';
@@ -16,8 +17,7 @@ export async function compilePairedHistory(
 ) {
   await validateSourceEnvelope(source);
   if (pair.electoratePolicy !== 'equal-only') throw new Error('PAIRED_ELECTORATE_POLICY_REQUIRED');
-  const choices = new Map(source.payload.choices.map((c) => [c.id, c])),
-    units = new Map(source.payload.units.map((u) => [u.id, u])),
+  const units = new Map(source.payload.units.map((u) => [u.id, u])),
     known = new Set(selection.components);
   if (!known.size || known.size !== selection.components.length)
     throw new Error('Invalid paired component basis');
@@ -51,16 +51,7 @@ export async function compilePairedHistory(
         });
         continue;
       }
-      const raw = row.choices.map((c) => {
-        const choice = choices.get(c.id)!,
-          edit = selection.sourceMemberships?.[c.id];
-        if (
-          edit &&
-          (!edit.provenance.trim() || !edit.members.length || (choice.opaque && edit.members.length > 1))
-        )
-          throw new Error('Invalid paired membership edit');
-        return edit?.members ?? choice.members;
-      });
+      const raw = row.choices.map(c => sourceMembers(selection.sourceMemberships, c.id));
       if (new Set(raw.flat()).size !== raw.flat().length)
         throw new Error('Overlapping original paired source memberships');
       const groups = raw.map((g) => [...new Set(g.map((id) => selection.componentMap?.[id] ?? id))].sort());

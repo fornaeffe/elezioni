@@ -119,7 +119,7 @@ export async function fastReleaseFixture(implementation = 'fixture-implementatio
   };
   const selection = {
     referenceDate: scenario.referenceDate,
-    electionIds: [],
+    electionIds: [], sourceMemberships: {},
     pollIds: [],
     components: f.assets.fit.componentIds,
     targets: e.map((r) => ({ code: r.code, electors: r.camera })),

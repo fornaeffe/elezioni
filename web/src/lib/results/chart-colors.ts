@@ -31,7 +31,7 @@ export function spineColor(baseColor: string, index: number, total: number): str
   if (total <= 1) return mixColor(baseColor, '#ffffff', 0.35);
   const amount = index / (total - 1);
   return amount < 0.5
-    ? mixColor('#000000', baseColor, amount * 2)
-    : mixColor(baseColor, '#ffffff', (amount - 0.5) * 2);
+    ? mixColor('#ffffff', baseColor, amount * 2)
+    : mixColor(baseColor, '#000000', (amount - 0.5) * 2);
 }
 

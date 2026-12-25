@@ -10,18 +10,20 @@
   let replacements = $derived(pending ? scenario.lawSettings['politiche-reform-2026-v1'].bonusLinks.filter(p => sameSubject(p.camera, pending!.camera) || sameSubject(p.senato, pending!.senato)) : []);
   const reason = (value: string) => value.replace('camera:', 'Camera: ').replace('senato:', 'Senato: ').replace('automatic-counterpart', 'collegamento automatico per presenza in entrambe le camere').replace('endpoint-chamber-or-affiliation', 'camera dichiarata o affiliazione non eleggibile');
 </script>
-<p>I collegamenti conservati si riattivano automaticamente quando entrambi gli estremi tornano eleggibili. Il rinnovo di una sola camera conserva le dichiarazioni.</p>
-{#each links as link (`${link.status}:${link.camera.kind}:${link.camera.id}:${link.senato.kind}:${link.senato.id}`)}
-  <p>{subjectName(scenario, link.camera)} ↔ {subjectName(scenario, link.senato)} ·
-    {link.status === 'automatic' ? 'Automatico' : link.status === 'explicit-active' ? 'Esplicito attivo' : 'Esplicito conservato, inattivo'}
-    {#if link.reasons.length}— {link.reasons.map(reason).join('; ')}{/if}
-  </p>
-  {#if link.status !== 'automatic'}<button onclick={() => edit(s => removeBonusLink(s, link))}>Rimuovi collegamento conservato</button>{/if}
-{/each}
+{#if links.length > 0}
+  <p>Collegamenti:</p>
+  {#each links as link (`${link.status}:${link.camera.kind}:${link.camera.id}:${link.senato.kind}:${link.senato.id}`)}
+    <p>{subjectName(scenario, link.camera)} ↔ {subjectName(scenario, link.senato)} ·
+      {link.status === 'automatic' ? 'Automatico' : link.status === 'explicit-active' ? 'Esplicito attivo' : 'Esplicito conservato, inattivo'}
+      {#if link.reasons.length}— {link.reasons.map(reason).join('; ')}{/if}
+    </p>
+    {#if link.status !== 'automatic'}<button onclick={() => edit(s => removeBonusLink(s, link))}>Rimuovi collegamento conservato</button>{/if}
+  {/each}
+{/if}
 {#each chambers as chamber (chamber)}
   {#if eligibleBonusEndpoint(scenario, subject, chamber)}
     {@const opposite = chamber === 'camera' ? 'senato' : 'camera'}
-    <label>Controparte {opposite === 'camera' ? 'Camera' : 'Senato'}
+    <label data-field>Controparte {opposite === 'camera' ? 'Camera' : 'Senato'}
       <select value="" onchange={e => { const counterpart = subjects.find(x => `${x.kind}:${x.id}` === e.currentTarget.value); pending = counterpart ? (chamber === 'camera' ? { camera: subject, senato: counterpart } : { camera: counterpart, senato: subject }) : null; }}>
         <option value="">Scegli una controparte</option>
         {#each subjects.filter(x => eligibleBonusEndpoint(scenario, x, opposite)) as item (`${item.kind}:${item.id}`)}

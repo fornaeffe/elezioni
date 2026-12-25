@@ -1,3 +1,4 @@
+import type { RetiredCompactSource } from './source-types';
 // Test-only retained default compiler; never a production input.
 /** Explicit candidate policy, independent of research inventories/derived exports. */
 import type {
@@ -6,7 +7,6 @@ import type {
   TargetElectorate,
 } from "../../../src/lib/politics/reform-2026/vote-share/forecast-types";
 import type {
-  CompactSource,
   OriginalRow,
 } from "../../../src/lib/politics/reform-2026/vote-share/source-types";
 import type { ReformGenerationScenario } from "../../../src/lib/politics/reform-2026/generation-types";
@@ -42,7 +42,7 @@ export interface DefaultSharePolicy {
   profileRegionCorrelation?: number;
 }
 export function defaultSharePlan(
-  source: CompactSource,
+  source: RetiredCompactSource,
   old: Pick<ReformGenerationScenario, "lists" | "coverage">,
   policy: DefaultSharePolicy,
   camera: OriginalRow[],

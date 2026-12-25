@@ -4,7 +4,7 @@ import { createDiagnosticFrequency } from '../core/result-diagnostics';
 import { streamStoredResult, streamDiagnosticIdsCsv } from '../core/result-export';
 import { storedMessageSummary, storedMessageContext, storedMessageIdPage, storedMessageIds } from '../core/stored-diagnostics';
 import type { DiagnosticFilter } from '../core/diagnostic-messages';
-import { diagnosticEvent, diagnosticScope, diagnosticTableName } from '../core/diagnostic-messages';
+import { diagnosticEvent, diagnosticScope, diagnosticTableIndex } from '../core/diagnostic-messages';
 import type { SimulationProgress, SimulationRequest, SimulationResult } from '../core/types';
 import type { ReformGenerationSnapshot } from '../politics/reform-2026/generation-types';
 import { ensureStatistics, requireSeries, seriesStatistics, statisticalDistribution, storedSeatEndowments } from '../politics/reform-2026/stored-statistics';
@@ -14,6 +14,7 @@ import { importStoredPolitics } from '../politics/files/stored-archive';
 import { encodedExportStream } from '../core/export-stream';
 import type { ArchiveProgress, ArchiveProgressListener } from '../core/archive-progress';
 import type { PositionMetric } from '../politics/reform-2026/election-probability';
+import { errorDiagnostic, type ErrorDiagnostic } from '../core/operation-error';
 
 export interface ResultServiceRequest {
   type: 'result-service'; requestId: number;
@@ -29,7 +30,7 @@ export interface ResultServiceRequest {
 }
 export interface ResultServiceReply {
   type: 'result-service'; requestId: number; ok: boolean; data?: unknown;
-  error?: { code: string; message: string };
+  error?: ErrorDiagnostic;
 }
 export interface ResultServiceProgress {
   type: 'result-service-progress'; requestId: number; progress: ArchiveProgress;
@@ -40,7 +41,6 @@ const active = new Set<string>();
 export function setResultActive(id: string, running: boolean) { if (running) active.add(id); else active.delete(id); }
 const deleting = new Set<string>();
 const resultJobs = new Map<string, Set<Promise<unknown>>>();
-const describe = (error: unknown) => error instanceof Error ? `${error.name}: ${error.message}` : String(error);
 
 async function exportStoredFile(record: StoredResult, format: 'json' | 'csv', values?: AsyncGenerator<string>, progress?: ArchiveProgressListener): Promise<File> {
   if (!navigator.storage?.getDirectory) throw new Error('Questo browser richiede il supporto ai file temporanei OPFS per esportare risultati grandi. I risultati locali sono conservati.');
@@ -80,7 +80,7 @@ export async function handleResultService(request: ResultServiceRequest, onProgr
       if (request.action === 'manifest') {
         if (record.result.storage?.state === 'writing' && !active.has(record.id)) {
           record.result.storage.state = 'interrupted'; record.result.status = 'not_implemented';
-          record.result.warnings.push({ code: 'RESULT_INTERRUPTED', severity: 'warning', electionKind: 'politiche', message: 'Calcolo interrotto: sono disponibili solo le simulazioni conservate. Nessuna simulazione viene riestratta.' });
+          record.result.warnings.push({ code: 'RESULT_INTERRUPTED', scope: 'execution', severity: 'warning', electionKind: 'politiche', message: 'Calcolo interrotto: sono disponibili solo le simulazioni salvate. Nessuna simulazione viene riestratta.' });
           if (record.politics) { const run = record.politics.run; record.politics.run = { ...run,
             session: { ...run.session, state: 'interrupted' }, result: { ...run.result, status: 'not_implemented' } }; }
           await saveStoredResult(record).catch(() => undefined);
@@ -90,20 +90,13 @@ export async function handleResultService(request: ResultServiceRequest, onProgr
       else if(request.action==='fit-session'){const fitted=await withStoredFittedState(record);if(!fitted.fitFile)throw new Error('No fitted state is stored for this result');data=fitted.fitFile;}
       else if (request.action === 'diagnostics') {
         if (active.has(record.id)) throw new Error('Wait for calculation completion before querying diagnostic frequencies');
-        const events = record.result.storage!.tables.findIndex(t => t.name === diagnosticTableName);
-        const index = events >= 0 ? events : record.result.storage!.tables.findIndex(t => t.name === 'Warnings and errors');
+        const index = diagnosticTableIndex(record.result.storage!.tables);
         if (index < 0) throw new Error('Diagnostic ledger is unavailable');
-        const descriptor = record.result.storage!.tables[index];
-        // Older/imported archives can contain a whole-run aggregation with only
-        // its first simulation ID. Do not invent distinct-run frequencies.
-        if (events < 0 && !descriptor.runIndexed) throw new Error('Per-simulation diagnostic ledger is unavailable for this imported result');
+        const { columns } = record.result.storage!.tables[index];
         const frequencies = createDiagnosticFrequency(record.result.benchmark.simulations, record.result.storage!.completedSimulations);
         for await (const cells of storedRows(record.id, index)) {
-          if (events < 0) frequencies.add(Object.fromEntries(descriptor.columns.map((c, i) => [c, cells[i]])));
-          else {
-            const w = diagnosticEvent(cells, descriptor.columns);
-            frequencies.add({ Code: w.code, Severity: w.severity ?? 'warning', 'First simulation': diagnosticScope(w) === 'simulation' ? w.simulationId ?? null : null, Message: w.message, Occurrences: w.occurrences ?? 1 });
-          }
+          const w = diagnosticEvent(cells, columns);
+          frequencies.add({ Code: w.code, Severity: w.severity ?? 'warning', 'First simulation': diagnosticScope(w) === 'simulation' ? w.simulationId ?? null : null, Message: w.message, Occurrences: w.occurrences ?? 1 });
         }
         data = frequencies.finish();
       }
@@ -154,5 +147,5 @@ export async function handleResultService(request: ResultServiceRequest, onProgr
       } else throw new Error('Unknown result operation');
     }
     return { type: 'result-service', requestId: request.requestId, ok: true, data };
-  } catch (error) { return { type: 'result-service', requestId: request.requestId, ok: false, error: { code: 'RESULT_SERVICE_ERROR', message: describe(error) } }; }
+  } catch (error) { return { type: 'result-service', requestId: request.requestId, ok: false, error: errorDiagnostic(error, 'RESULT_SERVICE_ERROR') }; }
 }

@@ -6,6 +6,7 @@
   let { overview, isReform }: { overview: StatisticsOverview; isReform: boolean } = $props();
   let summaryPage = $state(0);
   const table = $derived(summaryTable(overview));
+  const columns = $derived(table.columns.filter((column) => column !== 'List' && column !== 'Mean elected'));
   const headings: Record<string, string> = {
     Chamber: 'Ramo',
     Name: 'Lista',
@@ -13,12 +14,11 @@
     'Vote observations': 'Percentuali note',
     'Election observations': 'Esiti noti',
     'Mean vote share %': 'Percentuale media %',
-    'Mean elected': 'Eletti medi',
-    'Confirmed elected minimum / requested': 'Eletti confermati minimi / richieste',
-    'Ordinary minimum / requested': 'Ordinari minimi / richieste',
-    'Bonus minimum / requested': 'Premio minimo / richieste',
-    'Special minimum / requested': 'Uninominali speciali minimi / richieste',
-    'TAA minimum / requested': 'Proporzionali TAA minimi / richieste',
+    'Confirmed elected minimum / requested': 'Eletti medi',
+    'Ordinary minimum / requested': 'Eletti ordinari medi',
+    'Bonus minimum / requested': 'Eletti premio medi',
+    'Special minimum / requested': 'Eletti uninominali speciali medi',
+    'TAA minimum / requested': 'Eletti proporzionali TAA medi',
   };
 </script>
 
@@ -27,18 +27,11 @@
     {#if open}
       <p>
         Richieste: tutte le simulazioni previste, incluse quelle fallite o interrotte. Percentuali note ed
-        esiti noti: numero di osservazioni disponibili per la lista e il ramo. Percentuale media ed eletti
-        medi sono disponibili solo con tutte le osservazioni note.
+        esiti noti: numero di osservazioni disponibili per la lista e il ramo. La percentuale media è
+        disponibile solo con tutte le percentuali note. Le medie degli eletti sono calcolate su tutte le
+        simulazioni richieste; il simbolo ≥ indica un minimo quando includono esiti non risolti.
       </p>
-      <p>
-        Le colonne «minimi / richieste» dividono gli eletti confermati per tutte le simulazioni richieste:
-        sono medie minime, non percentuali né probabilità. Estero escluso.
-      </p>
-      {#if isReform}<p>
-          Ordinari, premio, uninominali speciali e proporzionali TAA suddividono quel minimo per categoria;
-          possono includere recuperi nella sede finale.
-        </p>
-      {:else}<p>
+      {#if !isReform}<p>
           Rosatellum: le liste riportano i soli seggi plurinominali; le coalizioni e i sostegni comprendono
           anche gli eletti uninominali.
         </p>{/if}
@@ -47,7 +40,7 @@
           <caption>Eletti e percentuali medi per lista</caption>
           <thead>
             <tr>
-              {#each table.columns.filter((c) => c !== 'List') as column (column)}<th>
+              {#each columns as column (column)}<th>
                   {headings[column] ?? column}
                 </th>{/each}
             </tr>
@@ -55,7 +48,8 @@
           <tbody>
             {#each table.rows.slice(summaryPage * 50, summaryPage * 50 + 50) as row (String(row.Chamber) + String(row.List))}<tr
               >
-                {#each table.columns.filter((c) => c !== 'List') as column (column)}<td>
+                {#each columns as column (column)}<td>
+                    {#if typeof row[column] === 'number' && column.endsWith(' / requested') && Number(row['Election observations']) < Number(row.Requested)}≥ {/if}
                     {typeof row[column] === 'number'
                       ? displayNumber(row[column] as number)
                       : (row[column] ?? 'Non disponibile')}
@@ -78,11 +72,7 @@
   p {
     font-size: 0.85rem;
     line-height: 1.5;
-    color: #4d5963;
-  }
-  button {
-    font: inherit;
-    padding: 0.5rem;
+    color: var(--color-text-muted);
   }
   .table-scroll {
     overflow: auto;
@@ -94,7 +84,7 @@
   th,
   td {
     padding: 0.5rem;
-    border-bottom: 1px solid #e5e9ed;
+    border-bottom: 1px solid var(--color-border);
     text-align: left;
   }
 </style>

@@ -1,3 +1,4 @@
+import { readDiagnosticDetails } from './diagnostic-details';
 import type { ReformGenerationScenario } from '../politics/reform-2026/generation-types';
 import type { ReleasedScenario } from '../politics/reform-2026/vote-share/release';
 import { loadCandidate } from '../politics/reform-2026/vote-share/release';
@@ -242,6 +243,7 @@ function parseWarning(value: unknown, index: number): SimulationResult['warnings
     if (value !== undefined) parsedWarning[key] = value;
   }
 
+  if (warning.details !== undefined) parsedWarning.details = readDiagnosticDetails(warning.details, parsedWarning.code);
   return parsedWarning;
 }
 

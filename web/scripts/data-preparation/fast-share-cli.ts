@@ -39,7 +39,7 @@ if (command === 'download') {
   await writeVersion(resolve(output, stem + '.asset.json'), prepared.descriptor);
   const auditFile = await sourceKey('source-audit-v1', prepared.audit) + '.json';
   await writeVersion(resolve(output, auditFile), prepared.audit);
-  console.log(JSON.stringify({ id: stem, asset: resolve(output, stem + '.asset.json'), auditFile: resolve(output, auditFile), milliseconds: performance.now() - started, audit: { ...prepared.audit, sourceEvents: undefined, targetMissingHistories: undefined, membershipWarnings: undefined } }, null, 2));
+  console.log(JSON.stringify({ id: stem, asset: resolve(output, stem + '.asset.json'), auditFile: resolve(output, auditFile), milliseconds: performance.now() - started, audit: { ...prepared.audit, sourceEvents: undefined, targetMissingHistories: undefined } }, null, 2));
 } else if (command === 'check') {
   const { source, directory, asset } = await readBundle();
   const rows: { event: string; municipalities: number; explicitZeros: number; decodedBytes: number }[] = [];

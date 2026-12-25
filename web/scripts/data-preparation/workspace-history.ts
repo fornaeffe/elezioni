@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import { archiveMember, delimited, normalizeName } from './formats';
+import { european2024VotesMember } from './european-source';
 import { readSource, type Source } from './sources';
 import { historicalRegion } from './fast-share-history';
 import type { DefinitiveGeography } from './definitive-geography';
@@ -89,7 +90,7 @@ export async function prepareWorkspaceHistory(root: string, directory: string, g
     ['camera 2018', 'camera-20180304', 'Camera2018_livComune.txt'],
     ['camera 2022', 'camera-2022', 'camera2022_Italia_LivComune.csv'],
     ['europee 2019', 'europee-20190526', 'europee-20190526.txt'],
-    ['europee 2024', 'european-2024', 'EUROPEE_SCRUTINI&LISTE_ITALIA_LivComune.csv'],
+    ['europee 2024', 'european-2024', european2024VotesMember],
     ['regionali 2020', 'regional-2020', 'regionali-20200126.txt'],
     ['regionali 2024', 'regional-2024', 'Regionali_EmiliaRomagna_2024_Scrutini.csv'],
   ];

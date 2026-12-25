@@ -15,6 +15,7 @@ import { politicsDraftKey, readPoliticsDraft, writePoliticsDraft } from './draft
 import { importPoliticsArchiveFile, parsePoliticsArchive, parsePoliticsResult, readPoliticsResultFile,
   serializePoliticsResult, streamPoliticsArchive, type PoliticsArchiveSink } from '../../core/result-export';
 import { fileWorkspace } from '../../workspaces/import-routing';
+import { diagnosticCells, diagnosticColumns, diagnosticTableName } from '../../core/diagnostic-messages';
 
 async function text(value: PoliticsArchiveEnvelope) {
   let result = ''; for await (const chunk of streamPoliticsArchive(value)) result += chunk; return result;
@@ -34,6 +35,23 @@ function sink() {
 }
 
 describe('CP-05 common politics files', () => {
+  it('roundtrips structured diagnostics and rejects the released event version on direct import', async () => {
+    const original = archive();
+    const warning = { ...original.run.result.warnings[0], code: 'I03_DRAW',
+      details: { kind: 'I03_DRAW', stage: 'N16', chosen: 'lista-a' } } as const;
+    const diagnostics = { name: diagnosticTableName, columns: diagnosticColumns, rows: [diagnosticCells(warning)] };
+    const current = { ...original, run: { ...original.run,
+      result: { ...original.run.result, warnings: [warning], tables: [...original.run.result.tables, diagnostics] } } };
+    const destination = sink();
+    const encoded = await text(current);
+    await importPoliticsArchiveFile(file(encoded, true), destination);
+    expect(destination.warning).toHaveBeenCalledWith(warning);
+    expect(destination.row).toHaveBeenCalledWith(1, diagnostics.rows[0]);
+    const rejected = sink();
+    await expect(importPoliticsArchiveFile(file(encoded.replace(diagnosticTableName, 'Diagnostic events v1')), rejected))
+      .rejects.toThrow('migrate:politics');
+    expect(rejected.commit).not.toHaveBeenCalled();
+  });
   it('roundtrips all supported results and inactive settings through strict JSON/gzip readers', async () => {
     const s = fixture().scenario;
     for (const scenario of [s, selectGenerator(s, 'M01', '2.0.0'), selectLaw(s, ROSATELLUM)]) for (const gzip of [false, true]) {
@@ -106,14 +124,14 @@ describe('CP-05 common politics files', () => {
   });
   it('inspects metadata before any large or malformed result body and rejects old politics headers', async () => {
     const a = archive(), s = a.run.executedScenario;
-    const prefix = `{"kind":"politics-result-archive","schemaVersion":1,"run":{"kind":"politics-result","schemaVersion":1,"executedScenario":{"kind":"politics-scenario","schemaVersion":1,"selection":${JSON.stringify(s.selection)},"rest":INVALID`;
+    const prefix = `{"kind":"politics-result-archive","schemaVersion":1,"run":{"kind":"politics-result","schemaVersion":1,"executedScenario":{"kind":"politics-scenario","schemaVersion":2,"selection":${JSON.stringify(s.selection)},"rest":INVALID`;
     expect((await inspectPoliticsFile(file(prefix))).selection).toEqual(s.selection);
     expect((await fileWorkspace(file(prefix))).algorithm).toBe(s.selection.scrutiny.id);
     // Inspection is routing evidence only; full imports still fail and abort.
     await expect(importPoliticsArchiveFile(file(prefix), sink())).rejects.toThrow();
     for (const json of [prefix.replace('"schemaVersion":1', '"schemaVersion":2'),
       prefix.replace('"kind":"politics-result","schemaVersion":1', '"kind":"politics-result","schemaVersion":2'),
-      prefix.replace('"kind":"politics-scenario","schemaVersion":1', '"kind":"politics-scenario","schemaVersion":2')])
+      prefix.replace('"kind":"politics-scenario","schemaVersion":2', '"kind":"politics-scenario","schemaVersion":1')])
       await expect(inspectPoliticsFile(file(json))).rejects.toThrow('VERSION');
     for (const value of [{ kind: 'politics-reform-scenario', schemaVersion: 5 }, { kind: 'politics-reform-session', schemaVersion: 1 },
       { schema_version: 9, scenario: { defaultSource: { electionKind: 'politiche' } } },

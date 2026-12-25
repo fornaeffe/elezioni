@@ -13,6 +13,7 @@ export type LawId = Infer<typeof lawShape>;
 export type GeneratorId = Infer<typeof generatorShape>;
 export const chambers: readonly Chamber[] = ['camera', 'senato'];
 export const laws: readonly LawId[] = [ROSATELLUM, REFORM];
+export const MIN_POOL_MEMBERS = 2;
 export const nonnegative = scalar<number>(v => typeof v === 'number' && Number.isFinite(v) && v >= 0, 'a finite nonnegative number');
 const finite = scalar<number>(v => typeof v === 'number' && Number.isFinite(v), 'a finite number');
 const color = scalar<string>(v => typeof v === 'string' && /^#[a-f\d]{6}$/i.test(v), 'a six-digit hex color');
@@ -76,7 +77,7 @@ export const pollShape = object({
   fieldworkEnd: date, availableDate: date, citation: text, sampleSize: positive, questionSampleSize: nullable(positive),
   decidedFraction: share, effectiveSample: nonnegative, designEffect: nonnegative, effectiveSamplePolicy: text,
   errorGroup: text, roundingWidth: nonnegative, original: array(object({ label: text, percentage: nonnegative, kind: text })),
-  normalized: array(object({ label: text, members: array(text), share, other: boolean })),
+  normalized: array(object({ label: text, share, other: boolean })),
   otherDefinition: literal('offered-complement'), status: literal('supported', 'excluded'), reasons: array(text), method: text });
 const selection = object({ id: generatorShape, version: literal('2.0.0', '3.0.0') });
 export const selectionShape = object({ scrutiny: object({ id: lawShape, version: literal('1.0.0') }),
@@ -84,16 +85,17 @@ export const selectionShape = object({ scrutiny: object({ id: lawShape, version:
 const policies = object({ numerical: literal('fast-share-float64-v1'), references: literal('fixed-turnout-reference-v1'),
   chambers: literal('fast-share-paired-v1'), rng: literal('fast-share-forecast-streams-v1'),
   fittingRng: literal('fast-share-fit-streams-v1') });
+export const POLITICS_SCENARIO_VERSION = 2;
 export const scenarioShape = object({
-  kind: literal('politics-scenario'), schemaVersion: literal(1), id: text, name: text, electionDate: date, referenceDate: date,
+  kind: literal('politics-scenario'), schemaVersion: literal(POLITICS_SCENARIO_VERSION), id: text, name: text, electionDate: date, referenceDate: date,
   renewal: literal('joint', 'camera', 'senato'),
   selection: selectionShape,
   data: object({ historical: assetShape, catalogue: assetShape, referenceGeography: assetShape, electorate: assetShape,
     lawAssets: object({ [ROSATELLUM]: lawAssets, [REFORM]: lawAssets }) }),
   history: object({ electionIds: array(text), pairedCamera: nullable(text), pairedSenato: nullable(text),
     polls: object({ selected: array(text), added: array(pollShape), excluded: dictionary(text) }),
-    sourceMemberships: array(object({ sourceId: text, questionId: text, choiceId: text, members: array(text), provenance: text })),
-    pooling: array(object({ id: text, members: array(text), provenance: text })) }),
+    sourceMemberships: array(object({ sourceId: text, questionId: text, choiceId: text, members: array(text), m01Fractions: optional(dictionary(nonnegative)) })),
+    pooling: array(object({ id: text, members: array(text) })) }),
   subjects: object({ coalitions: array(object({ id: text, name: text, color, chambers: array(chamberShape) })),
     components: array(object({ id: text, name: text, support: literal('fitted', 'reference') })),
     lists: array(object({ id: text, name: text, color, kind: literal('list', 'other'), coalitionId: nullable(text),
@@ -104,8 +106,7 @@ export const scenarioShape = object({
   candidates: array(candidateShape), lawSettings: object({ [ROSATELLUM]: rosatellumShape, [REFORM]: reformShape }),
   modelSettings: object({
     M01: object({ schemaVersion: literal(1), probabilityLawVersion: literal('2.0.0'), policies,
-      parameterDate: date, compositions: array(object({ sourceId: text, questionId: text, choiceId: text,
-        fractions: dictionary(nonnegative), provenance: text, proxy: boolean })),
+      parameterDate: date,
       supplementalPolls: array(object({ id: text, date, available: date, end: date, context: literal('camera', 'european', 'senato'),
         groups: array(object({ label: text, members: array(text), share })), sample: nonnegative, source: text, enabled: boolean })) }),
     M02: object({ schemaVersion: literal(1), probabilityLawVersion: literal('3.0.0'), policies,

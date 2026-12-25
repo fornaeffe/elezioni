@@ -1,4 +1,6 @@
-# Keep reviewed poll JSON consistent across Windows and Linux.
+# Keep reviewed JSON consistent across Windows and Linux.
+data/source-manifest.json text eol=lf
+data/reform-model-source-manifest.json text eol=lf
 data/sources/polls/*.json text eol=lf
 data/sources/polls/history/*.json text eol=lf
 data/sources/fast-share/*.json text eol=lf

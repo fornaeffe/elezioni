@@ -5,6 +5,7 @@ import type { ReleasedScenario } from './vote-share/release';
 import type { ReformScrutinyInput } from './input';
 import type { ComposedReformScrutinyResult } from './scrutiny';
 import { seatTableMessages } from './endowments';
+import { territorialEligibilityNotice } from './territorial-eligibility';
 import { finalAffiliations, reformRunSeries, reformSeriesColumns, reformSeriesTable, reformCollegeSeriesTable, reformConstituencySeriesTable } from './result-series';
 import { summaryTableName, summaryColumns } from '../../results/statistics';
 import { diagnosticTableName, diagnosticColumns, diagnosticCells } from '../../core/diagnostic-messages';
@@ -85,11 +86,17 @@ export function createReformPresentation(scenario: ReformGenerationScenario|Rele
   const warn = (w: ScrutinyWarning) => {
     const { occurrences = 1, ...context } = w;
     const key = json([context.code, context.severity, context.message, context.simulationId, context.chamber,
-      context.lawReference, context.todoReference, context.interpretationId, context.seatId, context.drawContextId, context.scope, context.reason]), existing = warnings.get(key);
+      context.lawReference, context.todoReference, context.interpretationId, context.seatId, context.drawContextId, context.scope, context.reason, context.details]), existing = warnings.get(key);
     if (existing) existing.occurrences += occurrences;
     else warnings.set(key, { ...context, scope: context.scope ?? (context.simulationId ? 'simulation' : undefined), occurrences });
   };
   if (options.includeContext !== false) {
+    const eligibilityNotice = territorialEligibilityNotice(snapshot.seats.chambers
+      .filter(c => scenario.renewal === 'joint' || scenario.renewal === c.chamber)
+      .map(c => ({ ...c, lists: scenario.lists[c.chamber], ordinarySlates: scenario.coverage
+        .filter(row => row.chamber === c.chamber && c.colleges.some(p => p.id === row.collegeId && p.kind !== 'special-uninominal'))
+        .flatMap(row => row.listIds.map(listId => ({ collegeId: row.collegeId, listId }))) })));
+    if (eligibilityNotice) warn(eligibilityNotice);
     meta('Result presentation contract', { version: 2, series: reformSeriesTable, constituencies: reformConstituencySeriesTable, affiliation: 'final-personal', local: 'actual-election-location' });
     if (options.identity) meta('Algorithm and model identity', options.identity);
     else if(('data' in scenario))meta('Algorithm and model identity',{algorithm:scenario.algorithmId,generationModel:scenario.generation?.model??'selected',models:scenario.models,data:scenario.data,referenceDate:scenario.referenceDate,fitSeed:scenario.fitSeed,seed:scenario.seed,
@@ -101,7 +108,10 @@ export function createReformPresentation(scenario: ReformGenerationScenario|Rele
     meta('Chamber covariance profile (sensitivity assumption)', snapshot.models.chambers.profiles.find(p => p.id === scenario.chamberProfileId));
     meta('Source versions', [...snapshot.sourceVersions, ...snapshot.models.sourceVersions]);
     meta('Model and geography assumptions', [...snapshot.assumptions, ...snapshot.models.assumptions]);
-    seatTableMessages(snapshot.seats).forEach((notice, i) => warn({ code: `R26_SEAT_TABLE_${i + 1}`, electionKind: 'politiche', ...notice, scope: 'global' }));
+    seatTableMessages(snapshot.seats).forEach(notice => warn({
+      ...notice, electionKind: 'politiche', scope: 'global',
+      chamber: notice.code === 'R26_SEAT_SOURCE' && scenario.renewal !== 'joint' ? scenario.renewal : undefined,
+    }));
     warn({ code: 'R26_CONDITIONAL_CANDIDATES', scope: 'global', electionKind: 'politiche', severity: 'warning', message:
       'Identità, seggi coperti e recuperi con preferenze sintetiche sono condizionati al modello e al profilo scelto; non sono previsioni individuali. I profili descrivono sensibilità, non intervalli di incertezza calibrata.' });
     if(('data' in scenario))warn({code:'R26_FAST_SHARE_REFERENCE',scope:'global',electionKind:'politiche',severity:'info',message:'Le quote di lista intervengono sul riferimento conservando la probabilità di voto valido. Non valido e affluenza hanno input separati. Componenti senza stima diretta usano riferimenti e ipotesi dichiarati; la dipendenza tra rami è un’ipotesi di sensibilità.'});
@@ -173,7 +183,10 @@ export function createReformPresentation(scenario: ReformGenerationScenario|Rele
       for (const t of result.transfers) transfers.rows.push({ Simulation: sim, Trace: json(t) });
       for (const t of result.recoveries) recovery.rows.push({ Simulation: sim, Trace: json(t) });
       for (const d of result.draws) draws.rows.push({ Simulation: sim, Rule: d.rule, Norm: d.norm, Context: d.contextId, Chosen: d.chosenId, Alternatives: json(d.alternativeIds), Stream: d.streamId });
-      result.warnings.forEach(w => warn({ ...w, simulationId: w.simulationId ?? sim }));
+      for (const w of result.warnings) {
+        if (w.code !== 'I08_PROVISIONAL_SEATS' && w.code !== 'I12_TERRITORIAL_ELIGIBILITY')
+          warn(w.scope === 'global' ? w : { ...w, simulationId: w.simulationId ?? sim });
+      }
       trace.warnings.forEach(w => warn({ ...w, severity: 'warning', simulationId: sim, electionKind: 'politiche' }));
       result.provenance.forEach(p => meta('Supplied/generated provenance', p));
       result.conditions.forEach(c => meta('Candidate/vote condition', c));

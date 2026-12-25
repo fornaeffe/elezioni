@@ -49,7 +49,7 @@ export async function compileLegacy(s: ReleasedScenario, source: CompactSource,
     version: compiled.inputKey,
     historicalDate: compiled.snapshot.historicalDate,
     historicalLists: source.payload.choices.filter(c => c.eventId === pair.camera.id || c.eventId === pair.senato.id)
-      .map(c => ({ id: c.id, name: c.label, kind: c.opaque ? 'special-ballot-group' : 'list' })),
+      .map(c => ({ id: c.id, name: c.label, kind: c.specialBallot ? 'special-ballot-group' : 'list' })),
     historicalCoalitions: [],
     memberships: compiled.snapshot.memberships,
     municipalities: compiled.snapshot.municipalities,

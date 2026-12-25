@@ -7,7 +7,7 @@ import { REFORM, type PoliticsScenario, type Reference, type NonValidReference, 
   type Placement, type Candidate, type Subject } from '../scenario/schema';
 
 export type Edit = (scenario: PoliticsScenario) => PoliticsScenario;
-export type ApplyEdit = (edit: Edit) => boolean;
+export type ApplyEdit = (edit: Edit, onError?: (message: string) => void) => boolean;
 export type Mutable<T> = T extends object ? { -readonly [K in keyof T]: Mutable<T[K]> } : T;
 export function editScenario(s: PoliticsScenario, change: (draft: Mutable<PoliticsScenario>) => void, context?: DomainContext) {
   const next = structuredClone(s) as Mutable<PoliticsScenario>;
@@ -18,7 +18,10 @@ export const scopeKey = (scope: ReferenceScope) => scope.kind === 'national' ? '
 export type ReferenceTarget = Reference['subject'] | null;
 const sameReferenceTarget = (a: NonNullable<ReferenceTarget>, b: NonNullable<ReferenceTarget>) => a.kind === b.kind && a.id === b.id;
 export function referenceRows(s: PoliticsScenario, target: ReferenceTarget): readonly (Reference | NonValidReference)[] {
-  return target ? s.references.filter(r => sameReferenceTarget(r.subject, target)) : s.nonValidReferences;
+  if (!target) return s.nonValidReferences;
+  const model = activeGenerator(s).id;
+  return s.references.filter(r => sameReferenceTarget(r.subject, target) &&
+    (target.kind !== 'component' || r.appliesTo.includes(model)));
 }
 export function setReference(s: PoliticsScenario, target: ReferenceTarget, scope: ReferenceScope,
   channel: Reference['channel'], percent: string, sd?: string) {
@@ -27,6 +30,7 @@ export function setReference(s: PoliticsScenario, target: ReferenceTarget, scope
     const sameAddress = (r: Reference | NonValidReference) => scopeKey(r.scope) === scopeKey(scope) && r.channel === channel &&
       (!target || 'subject' in r && sameReferenceTarget(r.subject, target));
     const model = activeGenerator(s).id;
+    const historicalComponent = target?.kind === 'component' && !n.newComponents.some(c => c.id === target.id);
     const matches = (r: Reference | NonValidReference) => sameAddress(r) && r.appliesTo.includes(model);
     const old = rows.find(matches);
     if (percent.trim() === '') {
@@ -35,7 +39,7 @@ export function setReference(s: PoliticsScenario, target: ReferenceTarget, scope
       return;
     }
     const row = withReferenceDefault({ id: old?.id ?? `reference:${target ? `${target.kind}:${target.id}` : 'non-valid'}:${scopeKey(scope)}:${channel}:${model}`, scope, channel,
-      mean: Number(percent) / 100, appliesTo: old?.appliesTo ?? (rows.some(sameAddress) ? [model] : ['M01', 'M02']), uncertainty: sd === undefined ? old?.uncertainty :
+      mean: Number(percent) / 100, appliesTo: historicalComponent ? ['M01'] : old?.appliesTo ?? (rows.some(sameAddress) ? [model] : ['M01', 'M02']), uncertainty: sd === undefined ? old?.uncertainty :
         sd.trim() === '' ? null : { sdPercentagePoints: Number(sd), origin: 'explicit', policyVersion: null },
       ...(target ? { subject: target, denominator: 'valid-votes' as const } : { denominator: 'electors' as const }) });
     if (target) n.references = [...n.references.filter(r => !matches(r)), row as Reference] as Mutable<Reference[]>;
@@ -44,9 +48,10 @@ export function setReference(s: PoliticsScenario, target: ReferenceTarget, scope
 }
 export function removeReferences(s: PoliticsScenario, target: ReferenceTarget, scopes: readonly ReferenceScope[]) {
   const keys = new Set(scopes.map(scopeKey));
+  const ids = new Set(referenceRows(s, target).filter(r => keys.has(scopeKey(r.scope))).map(r => r.id));
   return editScenario(s, n => {
-    if (target) n.references = n.references.filter(r => !(sameReferenceTarget(r.subject, target) && keys.has(scopeKey(r.scope))));
-    else n.nonValidReferences = n.nonValidReferences.filter(r => !keys.has(scopeKey(r.scope)));
+    if (target) n.references = n.references.filter(r => !ids.has(r.id));
+    else n.nonValidReferences = n.nonValidReferences.filter(r => !ids.has(r.id));
   });
 }
 /** Candidate options explain incompatibilities before the user pins a slot. Adapter validation remains authoritative. */

@@ -1,3 +1,4 @@
+import { pollChoiceId } from '../../src/lib/politics/reform-2026/vote-share/correspondences';
 /** Test-only construction from retained observations and frozen legal geography; no production converter. */
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
@@ -17,7 +18,7 @@ export async function commonPoliticsFixture(law: LawId = REFORM, model: 'M01' | 
   const bytes = new Map<string, Uint8Array<ArrayBuffer>>();
   const put = async (id: string, version: string, value: unknown): Promise<Asset> => {
     const b = new TextEncoder().encode(JSON.stringify(value)); bytes.set(id, b);
-    return { id, version, schemaVersion: 1, bytes: b.length, sha256: await byteHash(b), uri: `/constructed/${id}.json` };
+    return { id, version, schemaVersion: id === 'historical' || id === 'catalogue' ? 2 : 1, bytes: b.length, sha256: await byteHash(b), uri: `/constructed/${id}.json` };
   };
   scenario.id = 'common-execution'; scenario.name = 'Constructed execution fixture';
   scenario.selection.scrutiny.id = law; scenario.selection.generatorsByLaw[law] = { id: model, version: model === 'M02' ? '3.0.0' : '2.0.0' };
@@ -25,13 +26,19 @@ export async function commonPoliticsFixture(law: LawId = REFORM, model: 'M01' | 
   scenario.execution.fittingSeed = prior.fitSeed; scenario.execution.simulationSeed = prior.seed;
   scenario.history = { electionIds: [...prior.historySelection.electionIds], pairedCamera: prior.historySelection.pairedCamera,
     pairedSenato: prior.historySelection.pairedSenato, polls: { selected: [...prior.polls.selected], added: [], excluded: {} },
-    sourceMemberships: original.source.payload.choices.map(c => ({ sourceId: c.eventId, questionId: 'q', choiceId: c.id,
-      members: [...c.members], provenance: 'Constructed exact observation' })), pooling: [] };
+    sourceMemberships: [
+      ...original.source.payload.choices.map(c => ({ sourceId: c.eventId, questionId: 'ballot', choiceId: c.id,
+        members: [...prior.sourceMemberships[c.id].members] })),
+      ...original.source.payload.polls.flatMap(p => p.normalized.filter(row => !row.other).map(row => {
+        const choiceId = pollChoiceId(p.id, row.label);
+        return { sourceId: p.id, questionId: 'ballot', choiceId, members: [...prior.sourceMemberships[choiceId].members] };
+      })),
+    ], pooling: [] };
   const lists = prior.lists.camera;
   scenario.subjects.coalitions = [...new Set(lists.flatMap(l => l.coalitionId === null ? [] : [l.coalitionId]))]
     .map(id => ({ id, name: id, color: '#123456', chambers: ['camera', 'senato'] }));
   scenario.subjects.lists = lists.map(l => ({ id: l.id, name: l.name, color: '#123456', kind: l.kind ?? 'list', coalitionId: l.coalitionId, minority: null }));
-  scenario.subjects.components = [];
+  scenario.subjects.components = prior.components.map(c => ({ id: c.id, name: c.id, support: 'fitted' }));
   const fallback = domainFixture().scenario.newComponents[0].fallback;
   scenario.memberships = lists.map(l => ({ listId: l.id, camera: [...l.componentIds],
     senato: [...prior.lists.senato.find(s => s.id === l.id)!.componentIds], locked: true, newComponentId: `new-${l.id}` }));
@@ -43,8 +50,6 @@ export async function commonPoliticsFixture(law: LawId = REFORM, model: 'M01' | 
     uncertainty: { sdPercentagePoints: r.sdPercentagePoints, origin: 'explicit', policyVersion: null } }));
   // The common grammar owns the SD encoding; old statistical input fields stay outside it.
   for (const r of [...scenario.references, ...scenario.nonValidReferences]) delete (r as unknown as { sdPercentagePoints?: number }).sdPercentagePoints;
-  scenario.modelSettings.M01.compositions = original.source.payload.choices.map(c => ({ sourceId: c.eventId, questionId: 'q', choiceId: c.id,
-    fractions: Object.fromEntries(c.members.map(id => [id, 1 / c.members.length])), provenance: 'Observed singleton', proxy: false }));
   scenario.modelSettings.M01.supplementalPolls = [];
   scenario.modelSettings.M01.parameterDate = '2026-10-16'; // Retained compiler's distinct latest-poll parameter date.
   scenario.modelSettings.M02.forecast = prior.models.forecast ?? 'bounded-mass-pair-field-v2';
@@ -89,14 +94,17 @@ export async function commonPoliticsFixture(law: LawId = REFORM, model: 'M01' | 
   scenario.lawSettings[REFORM].candidateGeneration = { ...prior.candidateGeneration, bonusPolicy: 'reference-proportional-v1' };
   scenario.lawSettings[REFORM].preferenceProfileId = prior.preferenceProfileId;
   scenario.lawSettings[REFORM].chamberProfileId = prior.chamberProfileId;
-  scenario.data.historical = await put('source', original.source.id, original.source);
+  scenario.data.historical = await put('historical', original.source.id, original.source);
   scenario.data.electorate = await put('electorate', 'conditional-electors-test', { schemaVersion: 1, kind: 'politics-electorate', minimumAge: 18, targets: original.accepted.assets.electorates });
   scenario.data.referenceGeography = await put('reference-geography', 'reference-test', [
     ...new Set(geography.targets.map(t => t.region))].map(code => ({ kind: 'region', code })).concat(
       [...new Set(geography.targets.map(t => t.province))].map(code => ({ kind: 'province', code })),
       geography.targets.map(t => ({ kind: 'municipality', code: t.code }))));
-  const catalogue: ExecutionCatalogue = { componentIds: ['a', 'b', 'c', 'd'], pollIds: original.source.payload.polls.map(p => p.id),
-    sources: original.source.payload.events.map(e => ({ id: e.id, questionId: 'q', choiceIds: original.source.payload.choices.filter(c => c.eventId === e.id).map(c => c.id), availableDate: e.availableDate })),
+  const catalogue: ExecutionCatalogue = { pollIds: original.source.payload.polls.map(p => p.id),
+    sources: [
+      ...original.source.payload.events.map(e => ({ id: e.id, questionId: 'ballot', choiceIds: original.source.payload.choices.filter(c => c.eventId === e.id).map(c => c.id), availableDate: e.availableDate })),
+      ...original.source.payload.polls.map(p => ({ id: p.id, questionId: 'ballot', choiceIds: p.normalized.map(a => pollChoiceId(p.id, a.label)), availableDate: p.availableDate })),
+    ],
     locations, geographyRelations: relations };
   scenario.data.catalogue = await put('catalogue', 'test-catalogue', catalogue);
   for (const l of [ROSATELLUM, REFORM] as const) {

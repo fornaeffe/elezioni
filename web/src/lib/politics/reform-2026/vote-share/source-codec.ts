@@ -81,20 +81,19 @@ export async function encodeSource(input: OriginalSource) {
     events.push({ ...metadata, national: { electors: rows.reduce((n, r) => n + r.electors, 0), voters: rows.some(r => r.voters === null) ? null : rows.reduce((n, r) => n + r.voters!, 0),
       valid: arrays.count.reduce((n, x) => n + x, 0), direct: arrays.direct.reduce((n, x) => n + x, 0) }, chunk: { ...encoded.descriptor, byteOrder: 'little-endian', rows: rows.length, values, columns } });
   }
-  const body = { schemaVersion: 1 as const, kind: 'fast-share-source' as const, modelId: FAST_SHARE_MODEL,
+  const body = { schemaVersion: 2 as const, kind: 'fast-share-source' as const, modelId: FAST_SHARE_MODEL,
     sourceVersions: [...new Set(input.sourceVersions)].sort(), methodVersions: [...new Set([...input.methodVersions, SOURCE_METHOD])].sort(), assumptions: input.assumptions,
     payload: { range: { first: events.map(e => e.date).sort()[0], latestObservation: events.map(e => e.date).sort().at(-1)!, latestPollPublication: input.polls.map(p => p.availableDate).sort().at(-1) ?? events.map(e => e.date).sort().at(-1)! },
       missing: 'Absent rows mean missing history. Offered choices include explicit observed zeros. No absent count becomes zero.', flags: ROW_FLAGS,
-      correspondencePolicy: input.correspondencePolicy, citations: [...input.citations].sort((a, b) => a.id.localeCompare(b.id)),
       units, choices, polls: [...input.polls].sort((a, b) => a.id.localeCompare(b.id)), geography: input.geography, events } };
-  const envelope: CompactSource = { ...body, id: await sourceKey('fast-share-source-v1', body) };
+  const envelope: CompactSource = { ...body, id: await sourceKey('fast-share-source-v2', body) };
   await validateSourceEnvelope(envelope);
   return { envelope, assets };
 }
 export async function validateSourceEnvelope(source: CompactSource) {
-  if (source.schemaVersion !== 1 || source.kind !== 'fast-share-source' || source.modelId !== FAST_SHARE_MODEL || !source.methodVersions.includes(SOURCE_METHOD)) throw new Error('Unsupported compact source version');
+  if (source.schemaVersion !== 2 || source.kind !== 'fast-share-source' || source.modelId !== FAST_SHARE_MODEL || !source.methodVersions.includes(SOURCE_METHOD)) throw new Error('Unsupported compact source version');
   const { id, ...body } = source;
-  if (id !== await sourceKey('fast-share-source-v1', body)) throw new Error('SOURCE_CONTENT_ID');
+  if (id !== await sourceKey('fast-share-source-v2', body)) throw new Error('SOURCE_CONTENT_ID');
   const p = source.payload;
   for (const values of [p.units, p.choices, p.events, p.polls]) if (new Set(values.map(x => x.id)).size !== values.length) throw new Error('Duplicate source metadata ID');
   if (!p.events.length || !p.units.length || !p.choices.length) throw new Error('Empty compact history');
@@ -108,8 +107,11 @@ export async function validateSourceEnvelope(source: CompactSource) {
     cells.add(key); const parent = c.chamber + ':' + c.municipality; mass.set(parent, (mass.get(parent) ?? 0) + c.population);
   }
   for (const t of p.geography.targets) if (!Number.isSafeInteger(t.population) || t.population <= 0 || ['camera', 'senato'].some(ch => mass.get(ch + ':' + t.code) !== t.population)) throw new Error('Incomplete physical geography/population conservation');
-  for (const c of p.choices) if (!p.events.some(e => e.id === c.eventId) || !c.members.length || new Set(c.members).size !== c.members.length || !c.citations.length) throw new Error('Incomplete source membership');
-  if (!p.correspondencePolicy.id || !p.correspondencePolicy.status || new Set(p.citations.map(c => c.id)).size !== p.citations.length || p.choices.some(c => c.citations.some(id => !p.citations.some(s => s.id === id)))) throw new Error('Incomplete membership provenance');
+  const eventIds = new Set(p.events.map(e => e.id));
+  if (p.choices.some(c => !eventIds.has(c.eventId) || !c.label || typeof c.specialBallot !== 'boolean' ||
+      Object.keys(c).length !== 4) || 'correspondencePolicy' in p || 'citations' in p ||
+      p.polls.some(q => q.normalized.some(a => 'members' in a)))
+    throw new Error('Invalid observation metadata');
   for (const e of p.events) {
     if (!['camera', 'european', 'senato'].includes(e.context) || ![18, 25].includes(e.minimumAge) || day(e.availableDate) < day(e.date) ||
       (e.minimumAge === 25 && e.role !== 'age-audit')) throw new Error('Invalid source date/context/electorate');

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { openConstructedPolitics as setup } from '../fixtures/constructed-page';
-import { openResultTables } from '../fixtures/common-page';
+import { openResultTables, staleResultNotice } from '../fixtures/common-page';
 import { politicsDraftKey } from '../../src/lib/politics/files/draft';
 import { politicsSessionsKey } from '../../src/lib/politics/workspace-controller';
 import { REFORM, ROSATELLUM, type PoliticsScenario } from '../../src/lib/politics/scenario/schema';
@@ -38,7 +38,7 @@ async function observations(page: Page, id: string) {
       const record = await get(db.transaction('results').objectStore('results').get(id));
       const result: unknown[] = [];
       for (const [index, table] of record.result.storage.tables.entries()) {
-        if (!['Reform vote shares', 'List seat-vote plot data', 'Reform statistical series v1', 'Diagnostic events v1'].includes(table.name)) continue;
+        if (!['Reform vote shares', 'List seat-vote plot data', 'Reform statistical series v1', 'Diagnostic events v2'].includes(table.name)) continue;
         const chunks = await get(db.transaction('chunks').objectStore('chunks').getAll(IDBKeyRange.bound([id, index, 0], [id, index, Number.MAX_SAFE_INTEGER])));
         const rows = [];
         for (const chunk of chunks.slice(0, table.chunks)) {
@@ -61,6 +61,8 @@ for (const [law, model] of [[ROSATELLUM, 'M01'], [ROSATELLUM, 'M02'], [REFORM, '
     const firstObservations = await observations(page, first.id); expect(firstObservations.length).toBeGreaterThan(0);
     const mean = page.getByRole('region', { name: 'Eletti medi e percentuali sui voti validi', exact: true });
     await expect(mean).toBeVisible();
+    await expect(mean).toHaveJSProperty('open', false);
+    await mean.locator(':scope > summary').click();
     await mean.getByRole('combobox', { name: 'Ramo', exact: true }).selectOption('senato');
     await mean.getByRole('combobox', { name: 'Raggruppamento', exact: true }).selectOption('subject');
     await expect(mean.getByRole('heading', { name: 'Senato', exact: true })).toBeVisible();
@@ -72,7 +74,7 @@ for (const [law, model] of [[ROSATELLUM, 'M01'], [ROSATELLUM, 'M02'], [REFORM, '
     await expect(rawTables.getByRole('table', { name: first.result.storage.tables[tableIndex].name, exact: true })).toBeVisible();
     await expect(page.getByRole('alert')).toHaveCount(0);
     await page.getByLabel('Nome scenario', { exact: true }).fill('Edited after execution'); await page.getByLabel('Nome scenario', { exact: true }).blur();
-    await expect(page.getByText('Scenario modificato. Risultati ed export conservano lo scenario eseguito.', { exact: true })).toBeVisible();
+    await expect(staleResultNotice(page)).toBeVisible();
     await page.evaluate(() => {
       const node = document.querySelector('aside[aria-label="Stato dell\'applicazione"]')!;
       const seen: string[] = [];
@@ -95,7 +97,7 @@ for (const [law, model] of [[ROSATELLUM, 'M01'], [ROSATELLUM, 'M02'], [REFORM, '
     await page.reload();
     await openTransfers(page);
     await openResultTables(page);
-    await expect(page.getByText('Scenario modificato. Risultati ed export conservano lo scenario eseguito.', { exact: true })).toBeVisible();
+    await expect(staleResultNotice(page)).toBeVisible();
     await expect(page.getByRole('combobox', { name: 'Tabella dei risultati', exact: true })).toBeVisible();
     if (model === 'M02') await expect(page.locator('aside[aria-label="Stato dell\'applicazione"]')).toContainText('fitting riutilizzato', { timeout: 60000 });
     await page.getByRole('button', { name: 'Carica lo scenario di questa sessione', exact: true }).click();
@@ -123,7 +125,7 @@ for (const [law, model] of [[ROSATELLUM, 'M01'], [ROSATELLUM, 'M02'], [REFORM, '
     await expect(page.getByRole('combobox', { name: 'Sessione dei risultati', exact: true })).toHaveValue(selected);
     // Scenario exports still describe the draft, never whichever archive was viewed.
     const scenarioDownload = page.waitForEvent('download');
-    await page.getByRole('button', { name: 'Scarica scenario JSON', exact: true }).click();
+    await page.getByRole('button', { name: 'Scarica scenario JSON.gz', exact: true }).click();
     const sf = await scenarioDownload;
     const current: PoliticsScenario = decodeScenario(new Uint8Array(await readFile((await sf.path())!)));
     expect(current.execution.workers).toEqual({ kind: 'fixed', count: 2 });
@@ -141,7 +143,7 @@ test('quota interruption retains only committed simulation membership and the re
   expect(result.politics.run.session.simulations).toEqual([{ id: 1, outcome: 'complete' }]);
   expect(result.result.benchmark.simulations).toBe(3);
   expect(result.result.warnings.some((w: any) => w.code === 'RESULT_STORAGE_ERROR')).toBe(true);
-  await page.reload(); await expect(page.getByText(/^Scenario eseguito:.*1\/3 simulazioni conservate/)).toBeVisible();
+  await page.reload(); await expect(page.getByText(/^Scenario eseguito:.*1\/3 simulazioni salvate/)).toBeVisible();
 });
 
 test('native common compute failure retains the committed prefix as an infrastructure interruption', async ({page, context}) => {
@@ -157,7 +159,7 @@ test('native common compute failure retains the committed prefix as an infrastru
   expect(result.result.benchmark.simulations).toBe(3);
   expect(result.result.warnings.some((w: any) => w.code === 'RESULT_EXECUTION_ERROR')).toBe(true);
   await page.reload();
-  await expect(page.getByText(/^Scenario eseguito:.*1\/3 simulazioni conservate/)).toBeVisible();
+  await expect(page.getByText(/^Scenario eseguito:.*1\/3 simulazioni salvate/)).toBeVisible();
 });
 test('explicit cancellation locks execution and retains assigned simulation IDs across reload', async ({ page, context }) => {
   await setup(context, page, ROSATELLUM, 'M01');
@@ -167,8 +169,12 @@ test('explicit cancellation locks execution and retains assigned simulation IDs 
   await page.getByRole('button', { name: 'Avvia simulazione', exact: true }).click();
   await expect(page.getByRole('combobox', { name: 'Legge elettorale', exact: true })).toBeDisabled();
   await expect(page.getByRole('button', { name: 'Genera seed casuale delle simulazioni', exact: true })).toBeDisabled();
+  const scenarioDownload = page.getByRole('group', { name: 'Download dello scenario' });
+  await expect(scenarioDownload.getByRole('button', { name: 'Scarica scenario JSON.gz' })).toBeDisabled();
+  await expect(scenarioDownload.getByRole('button', { name: 'Opzioni di download dello scenario' })).toBeDisabled();
   await page.getByRole('button', { name: /^Stato:/ }).click(); await page.getByRole('button', { name: 'Annulla', exact: true }).first().click();
   await expect(page.locator('aside[aria-label="Stato dell\'applicazione"]')).toContainText('Esecuzione interrotta', { timeout: 60000 });
+  await expect(scenarioDownload.getByRole('button', { name: 'Opzioni di download dello scenario' })).toBeEnabled();
   const result = await saved(page), n = result.result.completedSimulations;
   expect(n).toBeLessThan(10); expect(result.result.benchmark.simulations).toBe(10);
   expect(result.politics.run.session.simulations.map((s: any) => s.id)).toEqual(Array.from({ length: n }, (_, i) => i + 1));

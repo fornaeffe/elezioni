@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { basename, join, relative } from 'node:path';
 import { downloadSource } from './source-download';
 import { acquireSource, sha256, type Source } from './sources';
+import { mirroredSources, sourceMirrorUrl } from './source-mirrors';
 
 const { agentOptions } = vi.hoisted(() => ({ agentOptions: vi.fn() }));
 vi.mock('undici', async importOriginal => {
@@ -24,7 +25,7 @@ function setup() {
 }
 function timers() { vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] }); }
 afterEach(async () => {
-  vi.useRealTimers(); vi.restoreAllMocks(); agentOptions.mockClear();
+  vi.useRealTimers(); vi.restoreAllMocks(); vi.unstubAllEnvs(); agentOptions.mockClear();
   for (const d of directories.splice(0)) {
     if (!basename(d).startsWith('elezioni-source-download-') || relative(tmpdir(), d).startsWith('..')) throw new Error('Unsafe cleanup');
     await rm(d, { recursive: true, force: true });
@@ -126,6 +127,57 @@ describe('bounded source transport', () => {
 });
 
 describe('strict acquisition after transport', () => {
+  const mirrored = { ...source, id: 'camera-a1', path: 'camera-a1.xlsx' };
+  it.each([
+    ['camera-a1', 'camera-a1.xlsx'],
+    ['bolzano-annex-4', 'bolzano-annex-4.html'],
+    ['bolzano-annex-5', 'bolzano-annex-5.html'],
+    ['municipalities-2021', 'municipalities-2021.json'],
+    ['legal-population-2021', 'legal-population-2021.csv'],
+    ['submunicipal-geography-2021', 'submunicipal-geography-2021.zip'],
+  ])('acquires %s from the versioned release without forwarding upstream headers', async (id, path) => {
+    vi.stubEnv('ELEZIONI_SOURCE_ORIGIN', 'mirror');
+    const d = await directory(), { fetch } = setup(); fetch.mockResolvedValue(new Response(bytes));
+    await acquireSource(d, { ...source, id, path });
+    expect(fetch).toHaveBeenCalledWith(
+      `https://github.com/fornaeffe/elezioni/releases/download/sources-geography-2022-v3/${path}`,
+      expect.objectContaining({ headers: {} }));
+    expect(await readFile(join(d, path))).toEqual(bytes);
+  });
+  it('keeps upstream as the local default, even for mirrored sources', async () => {
+    vi.stubEnv('ELEZIONI_SOURCE_ORIGIN', undefined);
+    const { fetch } = setup(); fetch.mockResolvedValue(new Response(bytes));
+    await downloadSource(mirrored);
+    expect(fetch).toHaveBeenCalledWith(source.url, expect.objectContaining({ headers: source.headers }));
+  });
+  it('retains the upstream location for sources outside the mirror', async () => {
+    const { fetch } = setup(); fetch.mockResolvedValue(new Response(bytes));
+    await downloadSource(source, 'mirror');
+    expect(fetch).toHaveBeenCalledWith(source.url, expect.objectContaining({ headers: source.headers }));
+  });
+  it('fails on an unpublished asset without requesting upstream or writing a cache', async () => {
+    vi.stubEnv('ELEZIONI_SOURCE_ORIGIN', 'mirror');
+    const d = await directory(), { fetch } = setup(); fetch.mockResolvedValue(new Response('missing asset', { status: 404 }));
+    await expect(acquireSource(d, mirrored)).rejects.toThrow('host=github.com; attempts=1/3');
+    expect(fetch).toHaveBeenCalledOnce(); expect(await readdir(d)).toEqual([]);
+  });
+  it('rejects altered mirror bytes without fallback or cache writes', async () => {
+    vi.stubEnv('ELEZIONI_SOURCE_ORIGIN', 'mirror');
+    const d = await directory(), { fetch } = setup(); fetch.mockResolvedValue(new Response('altered'));
+    await expect(acquireSource(d, mirrored)).rejects.toThrow('differs from its pinned version');
+    expect(fetch).toHaveBeenCalledOnce(); expect(await readdir(d)).toEqual([]);
+  });
+  it('rejects unknown origins before opening the network', async () => {
+    vi.stubEnv('ELEZIONI_SOURCE_ORIGIN', 'miror');
+    const { fetch } = setup();
+    await expect(downloadSource(mirrored)).rejects.toThrow('ELEZIONI_SOURCE_ORIGIN must be upstream or mirror');
+    expect(fetch).not.toHaveBeenCalled();
+  });
+  it('requires every configured mirror source to have exactly one authoritative pin', () => {
+    expect(() => mirroredSources([mirrored])).toThrow('Mirror requires one pinned source: camera-a2');
+    expect(() => mirroredSources([mirrored, mirrored])).toThrow('Mirror requires one pinned source: camera-a1');
+    expect(() => sourceMirrorUrl({ ...mirrored, path: '../outside' })).toThrow('Invalid mirror asset name');
+  });
   it('rejects changed bytes after DNS recovery without a third attempt or a cached file', async () => {
     const d = await directory(), { fetch } = setup();
     timers();
