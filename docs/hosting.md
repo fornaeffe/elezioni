@@ -69,6 +69,9 @@ selected cases, limits and local commands. Each fresh release Linux runner:
    compiled `_app`, directory-index routes, selected pinned bundles/chunks,
    `.nojekyll` and deterministic `release.json`. Missing/corrupt files fail;
    research, fixtures, source maps, receipts and unused versions stay outside.
+   HTML pages are discovered from the build outside `data/`; public assets
+   declared in `static/` outside `data/` must also exist in the build and are
+   included automatically. Data remains restricted to the pinned graph.
 4. Runs the hosted Playwright suite against that exact staged tree, covering direct
    routes/refreshes/navigation, all four real national law/model worker pairs,
    regional execution, and structured/CSV exports. Raw gzip delivery and encoded

@@ -9,11 +9,10 @@ meantime, the linked file has been edited and the link has not been updated.
 
 ## Release 0.2.0
 
-- [ ] Complete the [hosting gates and explicit publication](docs/hosting.md)
-  for the final candidate and merged `main`; then create the release tag and
-  GitHub Release using the [prepared notes](docs/releases/0.2.0.md), and record
-  the deployed revision and actual evidence in history. See
-  [release preparation](docs/history/2026/2026-12-16-release-0.2.0-preparation.md).
+- [ ] Create the GitHub Release for the published tag `v0.2.0` using the
+  [prepared notes](docs/releases/0.2.0.md). Hosting gates, deployment, remote
+  tag and evidence recording are complete; see
+  [publication evidence](docs/history/2026/2026-12-25-release-0.2.0-publication.md).
 
 ## Future work
 

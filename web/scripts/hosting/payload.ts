@@ -9,7 +9,6 @@ import { authoredPoliticsDefault } from '../../src/lib/politics/scenario/default
 import { snapshotDescriptors } from '../../src/lib/workspaces/snapshots.generated';
 import generation from '../../src/lib/politics/reform-2026/data/generation-catalog.generated.json' with { type: 'json' };
 
-export const routes = ['', 'politics', 'politics/editor', 'emilia-romagna'];
 export const digest = (bytes: Uint8Array | string) => createHash('sha256').update(bytes).digest('hex');
 export function inside(root: string, path: string) {
   if (!path || path.includes('\\') || path.split('/').includes('..') || isAbsolute(path)) throw new Error(`Unsafe payload path: ${path}`);
@@ -27,6 +26,23 @@ export async function files(root: string, prefix = ''): Promise<string[]> {
     else throw new Error(`Unsupported payload entry: ${path}`);
   }
   return result.sort();
+}
+
+/** Pages come from the completed static build; public assets from static/.
+ * Large data stays outside this selection and must enter through pinned graphs. */
+export async function applicationPayloadFiles(web: string): Promise<string[]> {
+  const built = await files(resolve(web, 'build'));
+  const publicAssets = (await files(resolve(web, 'static'))).filter(path => !path.startsWith('data/'));
+  const selected = new Set([
+    ...publicAssets,
+    ...built.filter(path => path.startsWith('_app/') || (!path.startsWith('data/') && path.endsWith('.html'))),
+  ]);
+  if (!selected.has('index.html')) throw new Error('Production entry page required: index.html');
+  for (const path of selected) {
+    if (path.endsWith('.map')) throw new Error(`Unexpected production source map: ${path}`);
+    if (!built.includes(path)) throw new Error(`Production application file required: ${path}`);
+  }
+  return [...selected].sort();
 }
 
 /** Follow and verify compressed metadata and column/chunk descriptors transitively. */
@@ -75,13 +91,7 @@ export async function stagePayload(web: string, output: string, revision: string
   required.set(pointerPath, {});
   const graph = await compressedGraph(inside(build, pointer.assetRoot), pointer);
   for (const asset of graph.values()) required.set(pointer.assetRoot + asset.path, { bytes: asset.compressedBytes, sha256: asset.sha256 });
-  // Explicit route and compiled client trees exclude historical static versions,
-  // archives, source maps, preparation receipts, fixtures and research output.
-  for (const route of routes) required.set(route ? `${route}/index.html` : 'index.html', {});
-  for (const path of await files(inside(build, '_app'))) {
-    if (path.endsWith('.map')) throw new Error(`Unexpected production source map: ${path}`);
-    required.set(`_app/${path}`, {});
-  }
+  for (const path of await applicationPayloadFiles(web)) required.set(path, {});
   await mkdir(output, { recursive: false }); // Existing output must never silently survive.
   for (const [path, pin] of required) {
     const source = inside(build, path);

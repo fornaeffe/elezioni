@@ -69,12 +69,16 @@ test('Pages direct routes refresh navigation and revision', async ({ page, reque
   const metadata = await release.json();
   expect(metadata.base).toBe(base);
   if (process.env.HOSTING_EXPECTED_REVISION) expect(metadata.revision).toBe(process.env.HOSTING_EXPECTED_REVISION);
-  for (const route of ['/', '/politics/', '/politics/editor/', '/emilia-romagna/']) {
+  for (const route of ['/', '/politics/', '/politics/editor/', '/politics/guide/', '/emilia-romagna/']) {
     expect((await page.goto(base + route))?.status()).toBe(200);
     await expect(page.locator('h1')).toBeVisible();
     expect((await page.reload())?.status()).toBe(200);
     await expect(page.locator('h1')).toBeVisible();
   }
+  const icon = await request.get(`${base}/favicon.svg`);
+  expect(icon.status()).toBe(200);
+  expect(icon.headers()['content-type']).toContain('image/svg+xml');
+  expect(await icon.text()).toContain('<svg');
   await page.goto(base + '/');
   await page.getByRole('link', { name: /politiche/i }).click();
   await expect(page.getByLabel('Legge elettorale')).toBeVisible();
