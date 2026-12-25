@@ -7,7 +7,12 @@ tasks when the evidence changes; detailed execution plans belong near their work
 Keep in mind that links with a line number might point to the wrong line if, in the 
 meantime, the linked file has been edited and the link has not been updated.
 
-## Release 0.2.0
+## Releases
+
+- [ ] Publish 0.2.1 through the [hosting gates](docs/hosting.md), then tag the
+  exact deployed revision, create its GitHub Release using the
+  [prepared notes](docs/releases/0.2.1.md), and record publication evidence.
+  See [preparation](docs/history/2026/2026-12-25-release-0.2.1-preparation.md).
 
 - [ ] Create the GitHub Release for the published tag `v0.2.0` using the
   [prepared notes](docs/releases/0.2.0.md). Hosting gates, deployment, remote
