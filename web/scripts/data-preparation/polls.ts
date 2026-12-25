@@ -1,6 +1,6 @@
-import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { sha256 } from './sources';
+import { readReviewedJson } from './reviewed-inputs';
 import { pollNameKey } from '../../src/lib/polls/reconciliation';
 import type { NormalizedPollQuestion, PollAnswer, PollEntityCatalog, PollSource, ReviewedPollArchive, ReviewedPollQuestion } from '../../src/lib/polls/types';
 
@@ -110,7 +110,7 @@ export function normalizeReviewedPoll(question: ReviewedPollQuestion, source: Po
 
 export async function prepareSelectedPolls(root: string, directory = resolve(root, 'data/sources/polls')) {
   const files = await Promise.all(['manifest.json', 'archive.json', 'entities.json'].map(async path =>
-    ({ path, bytes: await readFile(resolve(directory, path)) })));
+    ({ path, bytes: await readReviewedJson(resolve(directory, path)) })));
   const json = (path: string): unknown => JSON.parse(files.find(f => f.path === path)!.bytes.toString('utf8'));
   const m = row(json('manifest.json'), 'schemaVersion id reviewedOn maximumArchiveBytes sources');
   literal(m.schemaVersion, [2]);

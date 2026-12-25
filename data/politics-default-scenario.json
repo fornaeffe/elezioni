@@ -25,11 +25,11 @@
   "data": {
     "historical": {
       "id": "historical",
-      "version": "fast-share-source-v2-0f9f0b910815aa3abd2f827a830f6ca3025318ed3120f606ff88ab999547e6c0",
+      "version": "fast-share-source-v2-773cede852e102dd4be9cbfa091301be927638aa4fe0eea06b7e1520eb33a43a",
       "schemaVersion": 2,
       "bytes": 3776164,
-      "sha256": "6381f1b808324577ce9ea1cd7ed528d7d481d803b2ca3b3a607f338672d48031",
-      "uri": "data/politics/historical-6381f1b80832.json"
+      "sha256": "171bc9f5c030610f72346be301182abc82138db4157383870ecb893daec58f0a",
+      "uri": "data/politics/historical-171bc9f5c030.json"
     },
     "catalogue": {
       "id": "catalogue",

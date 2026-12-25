@@ -1,8 +1,8 @@
-import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import type { SourcePoll } from '../../src/lib/politics/reform-2026/vote-share/source-types';
 import { prepareSelectedPolls } from './polls';
 import { sha256 } from './sources';
+import { readReviewedJson } from './reviewed-inputs';
 
 export const SHARE_POLL_POLICY = { version: 'fast-share-effective-sample-v1', designEffect: 2, maximumEffectiveSample: 600, unknownDecidedFraction: 0.5 } as const;
 export function reviewedEarlyView(original: { id: string; shares: number[] }, refined?: { id: string; shares: number[] }) {
@@ -14,7 +14,7 @@ export function reviewedEarlyView(original: { id: string; shares: number[] }, re
 }
 export async function prepareSharePolls(root: string) {
   const versions: string[] = [], polls: SourcePoll[] = [];
-  const json = async (path: string) => { const bytes = await readFile(resolve(root, path)); versions.push(path + ':' + sha256(bytes)); return JSON.parse(bytes.toString()); };
+  const json = async (path: string) => { const bytes = await readReviewedJson(resolve(root, path)); versions.push(path + ':' + sha256(bytes)); return JSON.parse(bytes.toString()); };
   const refinements = await json('data/sources/fast-share/poll-refinements.json') as { questions: { id: string; sourceFile: string; sourceSha256: string; answers: { label: string; percentage: number; other?: boolean }[] }[] };
   for (const q of refinements.questions) if (Math.abs(q.answers.reduce((n, a) => n + a.percentage, 0) - 100) > 1e-8) throw new Error('Refinement does not conserve shares');
   // Reviewed JSON is authoritative; optional documents never become required inputs.
@@ -58,7 +58,7 @@ export async function prepareSharePolls(root: string) {
   if (six.panel.join(',') !== 'pd,m5s,lega,fdi,fi-pdl,other') throw new Error('Unknown early poll panel');
   for (const pin of six.inputPins) {
     if (!['archive.json','manifest.json','elections-manifest.json','generation-horizon-observations.json','generation-horizon-manifest.json'].includes(pin.path) ||
-      sha256(await readFile(resolve(root, 'data/sources/polls/history', pin.path))) !== pin.sha256) throw new Error('Reviewed early poll input pin changed');
+      sha256(await readReviewedJson(resolve(root, 'data/sources/polls/history', pin.path))) !== pin.sha256) throw new Error('Reviewed early poll input pin changed');
   }
   for (const p of early.observations) {
     const refined = six.earlyObservations.find((r: { id: string }) => r.id === p.id);

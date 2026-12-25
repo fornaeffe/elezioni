@@ -9,11 +9,6 @@ meantime, the linked file has been edited and the link has not been updated.
 
 ## Release 0.2.0
 
-- [ ] Publish and verify the ten source assets in GitHub Release
-  `sources-geography-2022-v3` before pushing the updated mirror configuration.
-  The approved additions are the three ISTAT originals from the
-  [complete audit](docs/history/2026/2026-12-25-complete-source-download-diagnostics.md#hosted-audit-reviewed).
-  Follow the [mirror procedure](docs/source-mirrors.md), then run the hosting gate.
 - [ ] Complete the [hosting gates and explicit publication](docs/hosting.md)
   for the final candidate and merged `main`; then create the release tag and
   GitHub Release using the [prepared notes](docs/releases/0.2.0.md), and record

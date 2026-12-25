@@ -58,6 +58,12 @@ rewrites pins or substitutes a latest bundle. Standalone descriptor generation
 also validates dependencies for all four supported pairs. Missing production
 assets fail release; dependent development tests skip with a preparation message.
 
+Before reviewing pin differences, check for `REVIEWED_JSON_LINE_ENDINGS`.
+Reviewed JSON uses LF on every platform; CRLF in an existing working copy can
+change raw-byte provenance even when the parsed JSON is identical. The shared
+input preflight rejects those files before cache lookup, and direct poll readers
+apply the same guard. Keep original downloaded source checksums unchanged.
+
 Do not edit generated defaults, descriptors or catalogues. The former authored
 choice/policy JSON and retired compiler helpers are retained only as historical
 comparison evidence in tests; production no longer reads them.

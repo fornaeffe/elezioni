@@ -6,6 +6,15 @@ Requires **Node 24 and npm**, without R, Python, scenario workbooks, legacy
 `dati/` caches or research exports. Preparation uses `tsconfig.node.json` and
 does not require a pre-existing SvelteKit build or generated configuration.
 
+Reviewed repository JSON must use **LF** line endings, as declared in
+`.gitattributes`. Preparation and checks validate the shared reviewed inputs
+before downloads, generated writes or cache reuse. `REVIEWED_JSON_LINE_ENDINGS`
+names a working file with CRLF/CR: convert it to LF before preparing or reviewing
+dependency pins. Git attributes do not necessarily rewrite an existing working
+copy. Byte provenance is retained; the reader rejects incompatible newlines
+instead of silently changing their hash. Original downloaded files keep their
+separate byte-for-byte size/checksum contract.
+
 ## Complete workflow
 
 From `web/`:
