@@ -69,22 +69,33 @@ includendo premio, recuperi e territori speciali già presenti nel totale.
 Le coalizioni sono scorciatoie per selezionare le liste aderenti: non sommare
 anche le serie `subject`, che hanno una proprietà legale diversa. Mostrare
 separatamente l'eventuale unità «Senza affiliazione dichiarata», selezionabile
-esplicitamente ma esclusa dai suggerimenti politici. Gli archivi con affiliazione
+esplicitamente e ammessa nei suggerimenti secondo le regole sotto. Gli archivi con affiliazione
 non ricostruibile mantengono tale limite e i relativi esiti sconosciuti.
 
-**Rosatellum:** le serie per lista contengono solo i plurinominali. Aggiungere
-unità esplicite «Uninominali sostenuti da …», appartenenti al sostegno di
-coalizione/lista singola. Per simulazione, il loro totale si ricava dalla
-differenza tra il totale del sostegno e i plurinominali delle liste aderenti,
-quando tutti i dati necessari sono disponibili. Non ripartire gli uninominali
-fra le liste e non dedurne il valore sottraendo limiti inferiori indipendenti.
-Per dati insufficienti, l'unità rimane sconosciuta.
+**Rosatellum:** le serie archiviate per lista contengono solo i plurinominali;
+normalizzarle nelle unità del compositore distinguendo i due casi:
+
+- **Lista coalizzata:** l'unità lista comprende i suoi plurinominali. Gli
+  uninominali della coalizione costituiscono una unità separata «Uninominali
+  sostenuti da …», interna alla coalizione e non attribuita alle liste aderenti.
+  Per simulazione, il suo totale si ricava dalla differenza tra il totale del
+  sostegno e i plurinominali delle liste aderenti, quando tutti i dati necessari
+  sono disponibili. Non dedurlo sottraendo limiti inferiori indipendenti; per
+  dati insufficienti, l'unità rimane sconosciuta.
+- **Lista non coalizzata:** una sola unità lista comprende sia i plurinominali
+  sia i suoi uninominali. Usare il totale della corrispondente serie di sostegno,
+  che li include già; non sommarvi nuovamente la serie dei plurinominali. Non
+  esporre né contare una unità uninominale separata per quella lista.
 
 Una scorciatoia di coalizione seleziona tutte le liste e la corrispondente unità
-uninominale; selezionare una sola lista non le attribuisce gli uninominali.
+uninominale; selezionare una sola lista coalizzata non le attribuisce gli
+uninominali della coalizione.
 Permettere di includere esplicitamente l'unità uninominale, spiegandone la
-proprietà. Anche per una lista singola il relativo sostegno va incluso dalla
-scorciatoia. Selezioni sovrapposte sono deduplicate sulle unità atomiche.
+proprietà. Selezionare una lista non coalizzata include invece automaticamente
+tutti i suoi eletti, senza una seconda selezione o una scorciatoia aggiuntiva.
+Questa normalizzazione vale per l'intera sezione: selezione manuale, numero
+di unità, medie, probabilità, mediane e ricerca dei suggerimenti. Selezioni
+sovrapposte sono deduplicate sulle unità atomiche.
 
 ## Architettura e integrazione
 
@@ -115,9 +126,11 @@ Usare gli stessi fingerprint per invalidare eventuali risultati derivati;
 condividere letture già in corso e limitare la cache in memoria alla sessione
 attiva. Il compositore manuale può accumulare per ID di simulazione e usare
 istogrammi dei totali per le mediane: memoria O(N + D), senza conservare archivi
-o dati comunali. Per i suggerimenti, caricare una volta le sole serie nazionali
-necessarie in strutture compatte, con budget di memoria esplicito; oltre il
-budget rinunciare ai suggerimenti, conservando il compositore manuale.
+o dati comunali. Per i suggerimenti, scegliere prima le combinazioni usando
+soltanto le medie delle unità; leggere i campioni per simulazione solo per le
+venti finaliste al massimo. Condividere le letture tra queste combinazioni e
+processarle in lotti se necessario, senza caricare una matrice di tutti gli
+esiti per esplorare le combinazioni.
 Non introdurre una migrazione degli archivi o un nuovo database per questa vista.
 
 ## Interfaccia e reattività
@@ -144,41 +157,105 @@ Non introdurre una migrazione degli archivi o un nuovo database per questa vista
   workspace. Conservare le scelte chiudendo la sezione; non aggiungere persistenza
   allo scenario o agli archivi in questa implementazione.
 
-## Suggerimenti: fattibilità e politica proposta
+## Suggerimenti: criterio di selezione
 
-I dati consentono il calcolo esatto di ciascuna combinazione esaminata. La
-ricerca completa cresce invece come $2^L-1$: non promettere enumerazione
-illimitata né chiamare esaustiva una ricerca limitata.
+Il criterio indicato da Luca sostituisce la precedente ricerca per blocchi con
+limiti 12/5.000. Proporre **al massimo venti combinazioni**, cercando per numero
+crescente di unità e ordinando ciascuna classe per eletti medi complessivi
+decrescenti. Non usare la probabilità per riordinare o filtrare i suggerimenti.
 
-Proposta per il secondo incremento:
+### Unità, medie e soglie
 
-1. Costruire blocchi disgiunti dalle coalizioni dello scenario e dalle liste
-   singole, usando la stessa normalizzazione del compositore. Nel Rosatellum
-   includere il rispettivo sostegno uninominale; nella riforma usare le affiliazioni
-   finali delle liste. Escludere «Altre liste» prive di candidati e unità senza
-   affiliazione. Nessuna lista di accordi politici codificata a mano.
-2. Con al massimo 12 blocchi esaminare tutti i sottoinsiemi (massimo 4.095).
-   Oltre 12, esaminare i singoli blocchi e le unioni di due o tre blocchi, con
-   un limite di 5.000 combinazioni valutate. Ordine di enumerazione stabile per
-   ID, budget e modalità di ricerca dichiarati. Le divisioni interne alle
-   coalizioni restano esplorabili manualmente in ogni caso.
-3. Conservare combinazioni con almeno un successo congiunto confermato (oppure
-   nel solo ramo rinnovato). Eliminare un insieme se un suo sottoinsieme
-   esaminato raggiunge gli stessi successi confermati con copertura non peggiore.
-   Non chiamarle «maggioranze minime»: non sono necessariamente tali per tutti
-   gli esiti né oltre l'universo esplorato.
-4. Ordinare per probabilità congiunta confermata decrescente, poi per copertura,
-   numero di liste crescente e ID stabile; mostrare al massimo 20 righe.
-   Evidenziare le probabilità minime quando gli esiti sono incompleti; non
-   confrontare una percentuale condizionata agli esiti noti con una su $N$.
-5. Se non emergono combinazioni, distinguere assenza di successi, dati
-   insufficienti e ricerca limitata. Restituire modalità, combinazioni esaminate
-   e troncamento anche nel contratto worker.
+Una unità è una voce selezionabile del compositore: lista (inclusi i propri
+uninominali se non coalizzata), gruppo di candidati uninominali di una coalizione
+o eventuale gruppo «Senza affiliazione dichiarata». Una coalizione
+non è una unità aggiuntiva: è un insieme di unità atomiche. Unire per identità
+stabile le voci dei due rami; una stessa lista conta come una unità, non due.
+Il criterio minimizza quindi il numero di **unità**, non necessariamente quello
+di liste. Non aggiungere filtri di esclusione per tipo di unità rispetto alle
+regole delle classi sotto.
 
-La complessità è O(K × N × L) nella forma diretta, migliorabile riusando somme
-dei sottoinsiemi. Misurare prima di ottimizzare; suddividere il lavoro in blocchi
-per non monopolizzare il worker. I limiti 12/5.000/20 sono parametri tecnici
-iniziali da verificare su fixture, non criteri di plausibilità politica.
+La media di una combinazione è la somma delle medie delle sue unità disgiunte.
+Per un rinnovo congiunto, ammetterla solo se raggiunge almeno 197 eletti medi
+alla Camera **e** 99 al Senato. Per ordinare, «media complessiva» indica la
+somma dei due totali medi; per un rinnovo singolo usare il solo ramo rinnovato.
+Risolvere le parità tramite la sequenza ordinata degli ID delle unità.
+Il confronto è con la soglia inclusa (`>=`), senza arrotondare le medie.
+
+Raggiungere la soglia in media non garantisce una probabilità di maggioranza
+superiore al 50%. Le probabilità e le mediane riportate nella proposta rimangono
+quelle calcolate sulle singole simulazioni, con le coperture definite sopra.
+
+Con dati incompleti, usare un minimo medio confermato solo quando dimostrabile
+per ciascuna unità, con denominatore comune $N$, e dichiarare che ammissione e
+ordine sono basati su questi minimi conservativi. Non sottrarre limiti inferiori
+indipendenti per costruire uninominali: occorre la proprietà dei conteggi
+confermati sul medesimo insieme di seggi. Un valore non ricostruibile non è zero
+e non può servire ad ammettere una combinazione. Il risultato della ricerca
+deve segnalare la copertura incompleta.
+
+### Classi, nell'ordine richiesto
+
+1. **Una unità:** l'eventuale singola **lista** che da sola raggiunge le soglie.
+   Questa classe non propone un gruppo uninominale o senza affiliazione da solo.
+2. **Due unità:** tutte le coppie della stessa coalizione, oppure due liste
+   singole non coalizzate, purché raggiungano le soglie. Il secondo caso riguarda
+   proprio due liste, non due unità autonome di qualsiasi tipo.
+3. **Tre unità:** tutte le terne interne a una stessa coalizione, oppure terne
+   che comprendono coalizioni solo interamente, oltre a eventuali unità autonome.
+4. **Quattro unità e successive:** applicare la stessa regola delle terne,
+   aumentando la cardinalità fino a venti proposte o all'esaurimento delle unità.
+
+Per ogni classe applicare l'ordine per media complessiva decrescente e prendere
+solo le combinazioni necessarie a riempire i posti rimasti. Non passare alla
+classe successiva se sono già state selezionate venti proposte. Non fermarsi
+alle prime venti combinazioni incontrate durante un'enumerazione non ordinata.
+Se le proposte ammissibili sono meno di venti, mostrarle senza riempitivi.
+
+«Stessa coalizione» richiede un ID di coalizione comune effettivo: l'assenza di
+coalizione non rende tutte le unità autonome membri della stessa coalizione.
+«Coalizione intera» comprende tutte le sue unità selezionabili, incluso il
+gruppo uninominale quando presente. Gli uninominali di una lista autonoma sono
+parte dell'unica unità di quella lista, anche ai fini della cardinalità delle
+combinazioni. Il gruppo senza affiliazione rimane una unità autonoma: non
+attribuirgli una coalizione fittizia. Le unità senza affiliazione non possono completare artificialmente
+una coalizione parziale. Le regole strutturali non dipendono dai seggi medi
+nulli o positivi delle singole unità.
+
+Una coalizione di tre unità più una lista autonoma appartiene alla classe di
+quattro unità. Due unità di quella coalizione più la lista autonoma sono escluse.
+Una coppia di unità autonome che non siano entrambe liste è esclusa dalla classe
+due, anche se entrambe selezionabili manualmente: è l'asimmetria espressamente
+presente nella proposta di Luca. Non estendere implicitamente quella classe.
+
+Non eliminare una combinazione solo perché contiene una maggioranza più piccola
+già proposta: il criterio richiesto ordina per cardinalità e media, senza
+richiedere l'irriducibilità. Deduplicare invece insiemi identici raggiunti tramite
+più percorsi di costruzione.
+
+### Ricerca efficiente e limiti
+
+La selezione usa soltanto un riepilogo O(U) di medie e appartenenze, senza
+rileggere le simulazioni per ogni combinazione candidata. Generare direttamente
+i sottoinsiemi interni alle coalizioni e, separatamente, unioni di coalizioni
+intere e unità autonome; in questo secondo caso la cardinalità è la somma delle
+unità contenute, non il numero di blocchi scelti.
+
+Per ogni cardinalità conservare solo le migliori combinazioni necessarie a
+riempire i posti rimasti. Usare limiti superiori sicuri sulle medie ottenibili
+con le unità ancora disponibili per scartare rami che non possono raggiungere
+entrambe le soglie o migliorare l'ultima proposta conservata. Queste potature
+devono preservare esattamente il criterio; nessuna selezione greedy sostitutiva.
+Calcolare probabilità e mediane solo dopo aver fissato le finaliste.
+
+Il limite di venti riguarda l'output, non garantisce un tempo costante: nel caso
+peggiore il numero di combinazioni resta esponenziale, soprattutto se le proposte
+sono meno di venti. Verificare i costi con le dimensioni reali del catalogo e
+fixture avverse; eseguire nel worker, suddividere il lavoro e permettere
+l'annullamento. Non applicare un tetto arbitrario alle combinazioni esaminate
+presentando poi la selezione come completa. Un'interruzione deve dichiarare la
+ricerca incompleta e non spacciare le righe parziali per le prime venti secondo
+il criterio.
 
 ## Sequenza di lavoro e criteri di completamento
 
@@ -205,11 +282,20 @@ Test mirati da aggiungere:
   Camera sconosciuta con Senato fallito e altre combinazioni congiunte;
 - maggioranza con liste di coalizioni diverse, premio/recuperi, unità senza
   affiliazione, Rosatellum con selezione parziale e scorciatoie sovrapposte;
+- lista Rosatellum non coalizzata: una sola voce e una sola unità nei
+  suggerimenti, totale comprensivo dei propri uninominali senza doppio conteggio,
+  coerenza di medie/probabilità/mediane con la selezione manuale; uninominali
+  di coalizione sempre separati dalle liste aderenti e interni alla coalizione;
 - assenza certificata in un ramo, rinnovo singolo, archivio con affiliazioni
   incomplete, ID invalidi e accesso a risultati di altro proprietario;
-- ricerca esaustiva su un piccolo esempio verificabile indipendentemente,
-  ricerca limitata dichiarata, ordinamento stabile e identità dei risultati
-  fra suggerimento e selezione manuale;
+- ricerca confrontata con enumerazione completa su piccoli esempi indipendenti:
+  classi per cardinalità, regola speciale delle coppie, coalizioni complete
+  comprensive degli uninominali, unità senza affiliazione, combinazioni con
+  medie nulle, parità, arresto a venti e meno di venti proposte;
+- potature che preservano la selezione e l'ordine, copertura incompleta,
+  interruzione dichiarata, ordinamento per somma delle medie dei due rami,
+  maggioranza media distinta da probabilità e identità dei risultati fra
+  suggerimento e selezione manuale;
 - UI con tastiera, larghezza 360 px, riapertura, reset su cambio sessione e
   assenza di richieste per suggerimenti non ancora aperti.
 
