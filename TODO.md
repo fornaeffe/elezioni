@@ -9,12 +9,12 @@ meantime, the linked file has been edited and the link has not been updated.
 
 ## Releases
 
-- [ ] Publish 0.2.1 through the [hosting gates](docs/hosting.md), then tag the
+- [x] Publish 0.2.1 through the [hosting gates](docs/hosting.md), then tag the
   exact deployed revision, create its GitHub Release using the
   [prepared notes](docs/releases/0.2.1.md), and record publication evidence.
-  See [preparation](docs/history/2026/2026-12-25-release-0.2.1-preparation.md).
+  See [publication evidence](docs/history/2026/2026-12-25-release-0.2.1-publication.md).
 
-- [ ] Create the GitHub Release for the published tag `v0.2.0` using the
+- [x] Create the GitHub Release for the published tag `v0.2.0` using the
   [prepared notes](docs/releases/0.2.0.md). Hosting gates, deployment, remote
   tag and evidence recording are complete; see
   [publication evidence](docs/history/2026/2026-12-25-release-0.2.0-publication.md).
