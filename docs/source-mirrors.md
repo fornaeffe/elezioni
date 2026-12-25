@@ -3,7 +3,7 @@
 ## Contract and scope
 
 [`data/source-mirrors.json`](../data/source-mirrors.json) selects the repository,
-release tag and five source IDs. Asset names are the source `path` values from
+release tag and seven source IDs. Asset names are the source `path` values from
 [`data/source-manifest.json`](../data/source-manifest.json), which remains the
 authority for official URLs, byte lengths and SHA-256. The mirror configuration
 is acquisition metadata, outside the observation/provenance manifests.
@@ -22,19 +22,21 @@ from this release and regenerates production assets; it restores no source or
 model cache. Changes to implementation code can still change implementation/cache
 identities and require fresh acceptance.
 
-## Publish the first version
+## Publish version 2
 
-Publish **before pushing the workflow change** to `main`/`migrazione`, because
+Publish **before pushing the mirror configuration change** to `main`/`migrazione`, because
 push acceptance immediately uses the mirror. Release publication and site
-publication are separate operations.
+publication are separate operations. Version 2 includes all five version 1 assets
+plus the two Bolzano annexes. Upload all seven assets to the new release; keep
+the published version 1 release and its assets unchanged.
 
-First, from `web/`, verify the five existing local files:
+First, from `web/`, verify the seven existing local files:
 
 ```powershell
 npm run data:mirror -- local
 ```
 
-This must report five verified sources and 98,611,344 bytes. A missing or corrupt
+This must report seven verified sources and 98,635,400 bytes. A missing or corrupt
 file fails; acquire a reviewed copy before continuing. Attach these exact files
 from `data/sources/`, without renaming or repacking:
 
@@ -45,11 +47,13 @@ from `data/sources/`, without renaming or repacking:
 | `senato-b1.xlsx` | 281160 |
 | `senato-b2.xlsx` | 16192 |
 | `electoral-geography-2022.zip` | 98007281 |
+| `bolzano-annex-4.html` | 2798 |
+| `bolzano-annex-5.html` | 21258 |
 
 ### GitHub CLI (PowerShell)
 
 From the repository root, with `gh` authenticated and a local HEAD already present
-on GitHub, create a draft with all five assets. The tag identifies this source
+on GitHub, create a draft with all seven assets. The tag identifies this source
 snapshot; it is separate from application release tags. No local tag or Git push
 is required by these commands.
 
@@ -60,21 +64,23 @@ $mirrorAssets = @(
   'data/sources/camera-a2.xlsx',
   'data/sources/senato-b1.xlsx',
   'data/sources/senato-b2.xlsx',
-  'data/sources/electoral-geography-2022.zip'
+  'data/sources/electoral-geography-2022.zip',
+  'data/sources/bolzano-annex-4.html',
+  'data/sources/bolzano-annex-5.html'
 )
-gh release create sources-geography-2022-v1 @mirrorAssets --repo fornaeffe/elezioni --target $mirrorTarget --draft --latest=false --title 'Geography source mirror v1' --notes-file docs/releases/sources-geography-2022-v1.md
+gh release create sources-geography-2022-v2 @mirrorAssets --repo fornaeffe/elezioni --target $mirrorTarget --draft --latest=false --title 'Geography source mirror v2' --notes-file docs/releases/sources-geography-2022-v2.md
 ```
 
-Check that creation/upload succeeded and the draft contains all five assets:
+Check that creation/upload succeeded and the draft contains all seven assets:
 
 ```powershell
-gh release view sources-geography-2022-v1 --repo fornaeffe/elezioni --json isDraft,assets,url
+gh release view sources-geography-2022-v2 --repo fornaeffe/elezioni --json isDraft,assets,url
 ```
 
 Then publish:
 
 ```powershell
-gh release edit sources-geography-2022-v1 --repo fornaeffe/elezioni --draft=false --latest=false
+gh release edit sources-geography-2022-v2 --repo fornaeffe/elezioni --draft=false --latest=false
 ```
 
 If an upload was interrupted, inspect the existing draft and use `gh release upload`
@@ -85,13 +91,13 @@ See [`gh release create`](https://cli.github.com/manual/gh_release_create).
 
 1. Open [repository releases](https://github.com/fornaeffe/elezioni/releases)
    and choose **Draft a new release**.
-2. Create tag **`sources-geography-2022-v1`**, targeting an already pushed
+2. Create tag **`sources-geography-2022-v2`**, targeting an already pushed
    commit containing the reviewed source manifest.
-3. Use title **Geography source mirror v1** and paste the contents of
-   [the prepared notes](releases/sources-geography-2022-v1.md).
-4. Attach the five files listed above. Leave **Set as latest release** unchecked;
+3. Use title **Geography source mirror v2** and paste the contents of
+   [the prepared notes](releases/sources-geography-2022-v2.md).
+4. Attach the seven files listed above. Leave **Set as latest release** unchecked;
    this is a data release, separate from the application release.
-5. Save a draft, check all five uploads have completed, then publish the release.
+5. Save a draft, check all seven uploads have completed, then publish the release.
 
 Creating the draft before publication also supports repositories with immutable
 releases enabled. See [GitHub's release instructions](https://docs.github.com/en/repositories/releasing-projects-on-github/managing-releases-in-a-repository).
@@ -104,12 +110,12 @@ After publication, from `web/`:
 npm run data:mirror -- remote
 ```
 
-This downloads all five assets anonymously and verifies size and SHA-256 against
+This downloads all seven assets anonymously and verifies size and SHA-256 against
 the original manifest, independently of local caches. It writes no files and runs
-no generation or acceptance. It must report five verified sources; drafts are not
+no generation or acceptance. It must report seven verified sources; drafts are not
 available to this anonymous download. Example asset URL:
 
-`https://github.com/fornaeffe/elezioni/releases/download/sources-geography-2022-v1/camera-a1.xlsx`
+`https://github.com/fornaeffe/elezioni/releases/download/sources-geography-2022-v2/camera-a1.xlsx`
 
 After this passes, commit/push the repository changes and manually dispatch
 **Hosting reassessment and Pages** on the desired revision with **publish=false**.

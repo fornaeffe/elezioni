@@ -128,14 +128,18 @@ describe('bounded source transport', () => {
 
 describe('strict acquisition after transport', () => {
   const mirrored = { ...source, id: 'camera-a1', path: 'camera-a1.xlsx' };
-  it('uses the pinned release asset in mirror mode without forwarding upstream headers', async () => {
+  it.each([
+    ['camera-a1', 'camera-a1.xlsx'],
+    ['bolzano-annex-4', 'bolzano-annex-4.html'],
+    ['bolzano-annex-5', 'bolzano-annex-5.html'],
+  ])('acquires %s from the versioned release without forwarding upstream headers', async (id, path) => {
     vi.stubEnv('ELEZIONI_SOURCE_ORIGIN', 'mirror');
     const d = await directory(), { fetch } = setup(); fetch.mockResolvedValue(new Response(bytes));
-    await acquireSource(d, mirrored);
+    await acquireSource(d, { ...source, id, path });
     expect(fetch).toHaveBeenCalledWith(
-      'https://github.com/fornaeffe/elezioni/releases/download/sources-geography-2022-v1/camera-a1.xlsx',
+      `https://github.com/fornaeffe/elezioni/releases/download/sources-geography-2022-v2/${path}`,
       expect.objectContaining({ headers: {} }));
-    expect(await readFile(join(d, mirrored.path))).toEqual(bytes);
+    expect(await readFile(join(d, path))).toEqual(bytes);
   });
   it('keeps upstream as the local default, even for mirrored sources', async () => {
     vi.stubEnv('ELEZIONI_SOURCE_ORIGIN', undefined);

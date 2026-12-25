@@ -9,8 +9,8 @@ meantime, the linked file has been edited and the link has not been updated.
 
 ## Release 0.2.0
 
-- [ ] Publish and verify the five original source assets in GitHub Release
-  `sources-geography-2022-v1` before pushing the mirror-enabled workflow; follow
+- [ ] Publish and verify the seven original source assets in GitHub Release
+  `sources-geography-2022-v2` before pushing the updated mirror configuration; follow
   the [source mirror procedure](docs/source-mirrors.md), then run the hosting gate.
 - [ ] Complete the [hosting gates and explicit publication](docs/hosting.md)
   for the final candidate and merged `main`; then create the release tag and

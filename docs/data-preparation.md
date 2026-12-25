@@ -26,7 +26,8 @@ build or publish a website.
 After acquisition, omit `--download` for offline regeneration. Missing/corrupt
 required sources fail; changed archive bytes require a reviewed manifest update.
 GitHub preparation selects the versioned acquisition mirror for the five
-government geography files. Local downloads default to official upstream URLs.
+government geography files and the two Gazzetta Ufficiale Bolzano annexes.
+Local downloads default to official upstream URLs.
 See [source mirrors](source-mirrors.md) for publication and independent verification.
 The complete command requires the pinned fine Roma geography. The specialized
 geography generator retains its documented missing-input estimation option.
