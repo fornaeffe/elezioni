@@ -31,6 +31,8 @@ jobs:
       ACCEPTANCE_UNIT_WORKERS: '2'
       ACCEPTANCE_BROWSER_WORKERS: '1'
       ACCEPTANCE_OUTPUT: ../data/derived/development-acceptance
+      # Publish the versioned assets first; see docs/source-mirrors.md.
+      ELEZIONI_SOURCE_ORIGIN: mirror
     defaults:
       run:
         working-directory: web
@@ -71,6 +73,7 @@ jobs:
       # No Actions cache is restored: every run establishes a genuine cold pass.
       # The second pass reuses the same npm, original-source and fitted caches.
       npm_config_cache: /tmp/elezioni-hosting-npm
+      ELEZIONI_SOURCE_ORIGIN: mirror
     defaults:
       run:
         working-directory: web

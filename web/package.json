@@ -20,6 +20,7 @@
     "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
     "check:data": "tsc -p tsconfig.preparation.json",
     "data:download": "tsx --tsconfig tsconfig.node.json scripts/data-preparation/cli.ts download",
+    "data:mirror": "tsx --tsconfig tsconfig.node.json scripts/data-preparation/source-mirrors-cli.ts",
     "data:import": "tsx --tsconfig tsconfig.node.json scripts/data-preparation/cli.ts import",
     "data:generate": "tsx --tsconfig tsconfig.node.json scripts/data-preparation/cli.ts generate",
     "data:polls:generate": "tsx --tsconfig tsconfig.node.json scripts/data-preparation/polls-cli.ts generate",

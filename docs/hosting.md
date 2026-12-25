@@ -37,6 +37,10 @@ not the aggregate size of concurrent artifacts.
 ## Reassessment workflow
 
 [hosting.yml](../.github/workflows/hosting.yml) has separate push and manual paths.
+Both preparation jobs set `ELEZIONI_SOURCE_ORIGIN=mirror`. Publish the five
+[versioned source assets](source-mirrors.md) before pushing this workflow change
+or dispatching reassessment. Other sources retain their official acquisition URLs;
+the cold pass still downloads and verifies originals without restored caches.
 Pushes to `migrazione` and `main` run **development** acceptance: prepare required
 assets, both type checks, all units, the general fixture/UI suite and editor
 cancellation in Chromium. Reports are in

@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "repository": "fornaeffe/elezioni",
+  "tag": "sources-geography-2022-v1",
+  "sourceIds": [
+    "camera-a1",
+    "camera-a2",
+    "senato-b1",
+    "senato-b2",
+    "electoral-geography-2022"
+  ]
+}

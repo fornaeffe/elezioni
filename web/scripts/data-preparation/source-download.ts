@@ -1,6 +1,7 @@
 /** Transport policy for pinned source GETs. Byte verification stays in sources.ts. */
 import { Agent } from 'undici';
 import type { Source } from './sources';
+import { sourceMirrorUrl, sourceOrigin, type SourceOrigin } from './source-mirrors';
 
 const attempts = 3, deadlineMs = 180_000;
 const retryStatuses = new Set([408, 429, 500, 502, 503, 504]);
@@ -40,10 +41,12 @@ function backoff(milliseconds: number, signal: AbortSignal) {
   });
 }
 
-export async function downloadSource(source: Source): Promise<Buffer> {
+export async function downloadSource(source: Source, origin: SourceOrigin = sourceOrigin()): Promise<Buffer> {
   // Scoped dispatcher: do not change global fetch or browser networking. The
   // 30s connection limit is separate from the shared 180s source deadline.
-  const host = new URL(source.url).host, started = Date.now();
+  const mirrorUrl = origin === 'mirror' ? sourceMirrorUrl(source) : undefined;
+  const url = mirrorUrl ?? source.url;
+  const host = new URL(url).host, started = Date.now();
   const agent = new Agent({ connect: { timeout: 30_000 } }), controller = new AbortController();
   const timer = setTimeout(() => controller.abort(new Error('Source download deadline exceeded')), deadlineMs);
   const elapsed = () => `${((Date.now() - started) / 1000).toFixed(1)}s`;
@@ -52,9 +55,11 @@ export async function downloadSource(source: Source): Promise<Buffer> {
     for (attempt = 1; attempt <= attempts; attempt++) {
       controller.signal.throwIfAborted();
       console.log(`SOURCE start: id=${source.id}; host=${host}; attempt=${attempt}/${attempts}; elapsed=${elapsed()}`);
+      console.log(`SOURCE location: id=${source.id}; origin=${mirrorUrl ? 'mirror' : 'upstream'}; url=${url}`);
       try {
-        const init: RequestInit & { dispatcher: Agent } = { headers: source.headers, signal: controller.signal, dispatcher: agent };
-        const response = await fetch(source.url, init);
+        // Upstream-specific negotiation/credentials must not reach GitHub.
+        const init: RequestInit & { dispatcher: Agent } = { headers: mirrorUrl ? {} : source.headers, signal: controller.signal, dispatcher: agent };
+        const response = await fetch(url, init);
         if (!response.ok) {
           const wait = retryAfter(response.headers.get('retry-after'));
           await response.body?.cancel();
