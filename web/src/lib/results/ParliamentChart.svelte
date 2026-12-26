@@ -10,6 +10,10 @@
     onToggle: (id: string) => void;
   } = $props();
   let focused = $state<string | null>(null);
+  // A new layout/grouping invalidates the last pointer target. Pointer events
+  // can override this derived until the next view change, without an effect.
+  let hovered = $derived.by<string | null>(() => { groups; layout; return null; });
+  const interiorPath = $derived(`M ${layout.interior.x - layout.interior.radius} ${layout.interior.y} a ${layout.interior.radius} ${layout.interior.radius} 0 0 1 ${2 * layout.interior.radius} 0 Z`);
   const dotsByGroup = $derived.by(() => {
     const dots = groups.map(() => [] as typeof layout.dots);
     for (const dot of layout.dots) dots[dot.group].push(dot);
@@ -22,10 +26,12 @@
 </script>
 
 <figure>
-  <svg viewBox="0 0 520 280" role="group" aria-label={description}>
+  <svg viewBox="0 0 520 280" role="group" aria-label={description} onpointerleave={() => hovered = null}>
     {#each groups as group, index (group.id)}
       <g role="button" tabindex="-1" aria-label={group.name} aria-pressed={selection.get(group.id) ?? false}
         data-selected={String(selection.get(group.id) ?? false)} data-focused={focused === group.id}
+        data-hovered={hovered === group.id}
+        onpointerenter={(event) => { if (event.pointerType !== 'touch') hovered = group.id; }}
         onclick={() => onToggle(group.id)}
         onkeydown={(event) => {
           if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); onToggle(group.id); }
@@ -38,6 +44,8 @@
         {/each}
       </g>
     {/each}
+    <path d={interiorPath} fill="transparent" pointer-events="fill" aria-hidden="true"
+      onpointerenter={() => hovered = null} />
   </svg>
   <figcaption>
     <strong>{chamber}: {total === null ? 'n.d.' : `${minimum ? '≥ ' : ''}${displayNumber(total)}`} eletti medi</strong>
@@ -70,7 +78,7 @@
   .halo { fill: none; stroke: var(--color-text); stroke-width: 1.5; opacity: 0; pointer-events: none; }
   g[data-selected=true] .halo, g[data-selected=mixed] .halo { opacity: 1; }
   g[data-selected=mixed] .halo { stroke-dasharray: 2 2; }
-  g:hover .seat { stroke: var(--color-text); stroke-width: 1; }
+  g[data-hovered=true] .seat { stroke: var(--color-text); stroke-width: 1; }
   g:focus-visible .seat, g[data-focused=true] .seat { stroke: var(--color-focus); stroke-width: 2; }
   figcaption > strong { display: block; text-align: center; }
   p { color: var(--color-text-muted); font-size: var(--text-small); line-height: 1.5; }

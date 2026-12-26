@@ -146,6 +146,10 @@ Non introdurre una migrazione degli archivi o un nuovo database per questa vista
 
 ## Interfaccia e reattività
 
+- L’evidenziazione al passaggio del puntatore conserva l’ultimo gruppo incontrato
+  negli spazi tra i pallini; cambia incontrando un altro gruppo e si cancella
+  entrando nel semicerchio centrale o uscendo dal grafico. La geometria dell’area
+  centrale proviene dal layout. Hover, selezione e focus rimangono indipendenti.
 - «Compositore di maggioranze» è una sottosezione visibile del `ResultSection`
   Parlamento, aperto inizialmente. Caricare il solo catalogo all’apertura della
   vista; aggregare i campioni solo con selezione non vuota e Parlamento aperto.

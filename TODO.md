@@ -9,6 +9,9 @@ meantime, the linked file has been edited and the link has not been updated.
 
 ## Future work
 
+- [x] Keep Parliament hover highlighting across seat gaps and clear it in the
+  central semicircle or outside the chart. See
+  [verification](docs/history/2026/2026-12-26-parliament-stable-hover.md).
 - [x] Replace the Parliament SVG group's rectangular focus outline with seat
   focus styling while preserving legend keyboard indicators. See
   [verification](docs/history/2026/2026-12-26-parliament-focus-indicator.md).

@@ -80,6 +80,69 @@ test('parliament majority: dots, partial coalitions, current results, suggestion
     await page.screenshot({ path: test.info().outputPath('majority-mobile.png'), fullPage: true });
 });
 
+test('parliament majority: hover crosses gaps, switches groups and clears in the central semicircle', async ({ page }) => {
+    await routeComposerHarness(page, 'majority-composer-harness.ts');
+    await page.goto('/majority-harness');
+    const parliament = page.getByRole('region', { name: 'Parlamento', exact: true });
+    const svg = parliament.locator('svg');
+    const group = (name: string) => svg.locator(`g[aria-label="${name}"]`);
+    const a = group('Lista A');
+    const x = group('Lista autonoma X');
+    const gap = async () => a.evaluate(node => {
+        const circles = [...node.querySelectorAll<SVGCircleElement>('.seat')];
+        let distance = Infinity, point = new DOMPoint();
+        for (let i = 0; i < circles.length; i++) for (let j = i + 1; j < circles.length; j++) {
+            const left = circles[i], right = circles[j];
+            const d = Math.hypot(left.cx.baseVal.value - right.cx.baseVal.value, left.cy.baseVal.value - right.cy.baseVal.value);
+            if (d < distance) {
+                distance = d;
+                point = new DOMPoint((left.cx.baseVal.value + right.cx.baseVal.value) / 2, (left.cy.baseVal.value + right.cy.baseVal.value) / 2);
+            }
+        }
+        const screen = point.matrixTransform((node as SVGGraphicsElement).getScreenCTM()!);
+        return { x: screen.x, y: screen.y };
+    });
+    for (const width of [1280, 360]) {
+        await page.setViewportSize({ width, height: 900 });
+        await svg.scrollIntoViewIfNeeded();
+        await a.locator('.seat').first().hover();
+        await expect(a).toHaveAttribute('data-hovered', 'true');
+        const point = await gap();
+        await page.mouse.move(point.x, point.y);
+        expect(await page.evaluate(p => document.elementFromPoint(p.x, p.y)?.tagName.toLowerCase(), point)).toBe('svg');
+        await expect(a).toHaveAttribute('data-hovered', 'true');
+        await expect(a.locator('.seat').first()).toHaveCSS('stroke-width', '1px');
+        await a.locator('.seat').last().hover();
+        await expect(a).toHaveAttribute('data-hovered', 'true');
+        await x.locator('.seat').first().hover();
+        await expect(a).toHaveAttribute('data-hovered', 'false');
+        await expect(x).toHaveAttribute('data-hovered', 'true');
+        await svg.locator('path').hover();
+        await expect(svg.locator('g[data-hovered=true]')).toHaveCount(0);
+        await page.mouse.move(point.x, point.y);
+        await expect(svg.locator('g[data-hovered=true]')).toHaveCount(0);
+        await a.locator('.seat').first().hover();
+        await page.mouse.move(0, 0);
+        await expect(svg.locator('g[data-hovered=true]')).toHaveCount(0);
+    }
+    await a.locator('.seat').first().click();
+    await svg.locator('path').click();
+    await expect(a).toHaveAttribute('aria-pressed', 'true');
+    await expect(a.locator('.halo').first()).toHaveCSS('opacity', '1');
+    await expect(svg.locator('g[data-hovered=true]')).toHaveCount(0);
+    await a.locator('.seat').first().hover();
+    await parliament.getByRole('combobox', { name: 'Raggruppamento', exact: true }).selectOption('subject');
+    // Replacing a group under a stationary pointer can fire pointerenter for
+    // the new coalition immediately. It must refer to the current view.
+    await expect(group('Coalizione C')).toHaveAttribute('data-hovered', 'true');
+    await svg.locator('path').hover();
+    await expect(svg.locator('g[data-hovered=true]')).toHaveCount(0);
+    await group('Coalizione C').locator('.seat').first().hover();
+    await parliament.getByRole('combobox', { name: 'Ramo', exact: true }).selectOption('senato');
+    await svg.locator('path').hover();
+    await expect(svg.locator('g[data-hovered=true]')).toHaveCount(0);
+});
+
 test('parliament majority: focus stays on dots without a group rectangle', async ({ page }) => {
     await routeComposerHarness(page, 'majority-composer-harness.ts');
     await page.goto('/majority-harness');

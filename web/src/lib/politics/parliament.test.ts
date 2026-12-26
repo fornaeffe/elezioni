@@ -130,7 +130,7 @@ describe('parliament presentation', () => {
     const layout = parliamentGroupLayout(lists, groups);
     expect(layout.dots.filter(d => groups[d.group].id === 'coalition:x')).toHaveLength(2);
     expect(layout.dots.filter(d => groups[d.group].id === 'list:solo')).toHaveLength(2);
-    expect(parliamentGroupLayout([], [])).toEqual({ dots: [], radius: 0 });
+    expect(parliamentGroupLayout([], [])).toEqual({ dots: [], radius: 0, interior: { x: 260, y: 260, radius: 110 } });
   });
 
   it('keeps rounding bounded and draws distinct seats inside the semicircle', () => {
@@ -139,6 +139,8 @@ describe('parliament presentation', () => {
       expect(layout.dots).toHaveLength(Math.round(values.reduce((n, v) => n + v, 0)));
       values.forEach((value, group) => expect(Math.abs(layout.dots.filter(d => d.group === group).length - value)).toBeLessThan(1));
       for (const dot of layout.dots) {
+        expect(Math.hypot(dot.x - layout.interior.x, dot.y - layout.interior.y) - layout.radius)
+          .toBeGreaterThan(layout.interior.radius);
         expect(dot.x - layout.radius).toBeGreaterThanOrEqual(0);
         expect(dot.x + layout.radius).toBeLessThanOrEqual(520);
         expect(dot.y - layout.radius).toBeGreaterThanOrEqual(0);
