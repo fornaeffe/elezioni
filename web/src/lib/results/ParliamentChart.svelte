@@ -1,15 +1,15 @@
 <script lang="ts">
-  import { parliamentLayout, type ParliamentGroup } from './parliament-layout';
+  import type { parliamentLayout, ParliamentGroup } from './parliament-layout';
   import { displayNumber } from './chart-builders';
 
-  let { groups, chamber, selection, onToggle }: {
+  let { groups, layout, chamber, selection, onToggle }: {
     groups: ParliamentGroup[];
+    layout: ReturnType<typeof parliamentLayout>;
     chamber: string;
     selection: ReadonlyMap<string, boolean | 'mixed'>;
     onToggle: (id: string) => void;
   } = $props();
   let focused = $state<string | null>(null);
-  const layout = $derived(parliamentLayout(groups.map(g => g.mean ?? 0)));
   const dotsByGroup = $derived.by(() => {
     const dots = groups.map(() => [] as typeof layout.dots);
     for (const dot of layout.dots) dots[dot.group].push(dot);
@@ -41,7 +41,7 @@
   </svg>
   <figcaption>
     <strong>{chamber}: {total === null ? 'n.d.' : `${minimum ? '≥ ' : ''}${displayNumber(total)}`} eletti medi</strong>
-    <p>Un pallino rappresenta un eletto. Le medie sono arrotondate ai seggi interi conservando il totale arrotondato; la legenda riporta le medie prima dell’arrotondamento. L’ordine segue quello dei soggetti nello scenario, senza indicare una collocazione politica.</p>
+    <p>Un pallino rappresenta un eletto. Le medie delle singole liste e delle altre unità sono arrotondate ai seggi interi conservando il totale arrotondato; la legenda riporta le medie prima dell’arrotondamento. Cambiando raggruppamento, ogni pallino mantiene la propria posizione e passa dalla lista alla relativa coalizione. L’ordine segue quello dei soggetti nello scenario, senza indicare una collocazione politica.</p>
     <p>Clicca un pallino o una voce della legenda per comporre la maggioranza. L’anello indica la selezione; l’anello tratteggiato indica una coalizione selezionata in parte.</p>
     {#if groups.some(g => g.mean === null)}
       <p>Le medie non disponibili (n.d.) restano selezionabili nella legenda, senza pallini. Quando sono disponibili solo alcune medie, il totale rappresentato è un minimo.</p>

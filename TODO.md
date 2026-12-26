@@ -9,6 +9,9 @@ meantime, the linked file has been edited and the link has not been updated.
 
 ## Future work
 
+- [x] Preserve each Parliament dot's position and unit ownership when switching
+  between lists and coalitions, including fractional-seat rounding. See
+  [verification](docs/history/2026/2026-12-26-parliament-stable-grouping.md).
 - [x] Integrate the majority composer into Parliament with dot/legend selection,
   complete/partial coalition rings and shared selection across views. See
   [verification](docs/history/2026/2026-12-26-parliament-majority-selection.md).

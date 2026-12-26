@@ -8,7 +8,7 @@
   import ResultSection from '../results/ResultSection.svelte';
   import ParliamentChart from '../results/ParliamentChart.svelte';
   import PoliticsMajorityComposer from './PoliticsMajorityComposer.svelte';
-  import { parliamentGroups, parliamentSelection, toggleParliamentGroup } from './parliament';
+  import { parliamentGroupLayout, parliamentGroups, parliamentSelection, toggleParliamentGroup } from './parliament';
 
   let { overview, isReform, client, resultId, owner }: {
     overview: StatisticsOverview; isReform: boolean; client: ResultServiceClient; resultId: string; owner: string;
@@ -32,7 +32,9 @@
     <p role="status">Caricamento delle unità selezionabili…</p>
   {:then c}
     {@const activeChamber = c.chambers.includes(chamber) ? chamber : c.chambers[0] ?? 'camera'}
-    {@const groups = parliamentGroups(overview, c, activeChamber, kind)}
+    {@const units = parliamentGroups(overview, c, activeChamber, 'list')}
+    {@const groups = kind === 'list' ? units : parliamentGroups(overview, c, activeChamber, kind)}
+    {@const layout = parliamentGroupLayout(units, groups)}
     {@const selection = new Map(groups.map(g => [g.id, parliamentSelection(g.unitIds, ids)]))}
     <ResultFilters>
       <label>Raggruppamento
@@ -48,7 +50,7 @@
       </label>
     </ResultFilters>
     {#if groups.length}
-      <ParliamentChart {groups} {selection} chamber={activeChamber === 'camera' ? 'Camera' : 'Senato'}
+      <ParliamentChart {groups} {layout} {selection} chamber={activeChamber === 'camera' ? 'Camera' : 'Senato'}
         onToggle={(id) => {
           const group = groups.find(g => g.id === id);
           if (group) ids = toggleParliamentGroup(group.unitIds, ids);

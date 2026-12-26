@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { addSample, emptySummary, type StatisticsOverview } from '../results/statistics';
 import { rosatellumSeries } from './execution/result-presentation';
 import { fixture } from './scenario/scenario.fixture';
-import { parliamentGroups, parliamentSelection, toggleParliamentGroup } from './parliament';
+import { parliamentGroupLayout, parliamentGroups, parliamentSelection, toggleParliamentGroup } from './parliament';
 import { parliamentLayout } from '../results/parliament-layout';
 import { majoritySource } from './stored-majorities';
 import { ROSATELLUM } from './scenario/schema';
@@ -40,6 +40,11 @@ describe('parliament presentation', () => {
     const coalitions = parliamentGroups(overview, catalogue, 'camera', 'subject');
     expect(coalitions.reduce((n, g) => n + (g.mean ?? 0), 0)).toBe(23.5);
     expect(coalitions.find(g => g.id === 'coalition:C')?.unitIds).toEqual([`list:${first.id}`, 'list:B', 'uninominal:C']);
+    const listLayout = parliamentGroupLayout(groups, groups);
+    const coalitionLayout = parliamentGroupLayout(groups, coalitions);
+    expect(coalitionLayout.radius).toBe(listLayout.radius);
+    expect(coalitionLayout.dots).toEqual(listLayout.dots.map(dot => ({ ...dot,
+      group: coalitions.findIndex(g => g.unitIds.includes(groups[dot.group].id)) })));
     // Missing requested runs retain the denominator. The uninominal difference
     // cannot be inferred by subtracting independent lower bounds.
     overview.requested = 4;
@@ -89,6 +94,43 @@ describe('parliament presentation', () => {
     expect(toggleParliamentGroup(coalition, selected)).toEqual(['list:x']);
     expect(parliamentSelection(coalition, ['list:x'])).toBe(false);
     expect(toggleParliamentGroup(['list:a', 'list:a'], ['list:x'])).toEqual(['list:x', 'list:a']);
+  });
+
+  it('preserves every seat owner across reordered coalitions, fractional means and both chambers', () => {
+    const overview: StatisticsOverview = { requested: 2, saved: 2, legacy: false, colleges: [], series: [] };
+    const catalogue: MajorityCatalogue = { requested: 2, chambers: ['camera', 'senato'],
+      seats: { camera: 392, senato: 196 }, coalitions: [{ id: 'y', name: 'Y' }, { id: 'x', name: 'X' }], units: [
+        { id: 'list:a', name: 'A', coalition: 'x', kind: 'list', means: { camera: 1.4, senato: 0.6 }, minimum: false },
+        { id: 'list:solo', name: 'Solo', coalition: null, kind: 'list', means: { camera: 1.8, senato: 0.6 }, minimum: false },
+        { id: 'list:b', name: 'B', coalition: 'x', kind: 'list', means: { camera: 1.4, senato: 0.6 }, minimum: false },
+        { id: 'list:c', name: 'C', coalition: 'y', kind: 'list', means: { camera: 1.8, senato: 0.6 }, minimum: false },
+        { id: 'unaffiliated', name: 'Unaffiliated', coalition: null, kind: 'unaffiliated', means: { camera: 2, senato: 1 }, minimum: true },
+        { id: 'list:zero', name: 'Zero', coalition: 'x', kind: 'list', means: { camera: 0, senato: 0 }, minimum: false },
+        { id: 'list:missing', name: 'Missing', coalition: 'y', kind: 'list', means: {}, minimum: true },
+      ] };
+    for (const chamber of catalogue.chambers) {
+      const lists = parliamentGroups(overview, catalogue, chamber, 'list');
+      const groups = parliamentGroups(overview, catalogue, chamber, 'subject');
+      const before = parliamentGroupLayout(lists, lists);
+      const after = parliamentGroupLayout(lists, groups);
+      expect(after.radius).toBe(before.radius);
+      expect(after.dots).toHaveLength(before.dots.length);
+      before.dots.forEach((dot, i) => {
+        const unit = catalogue.units[dot.group];
+        const owner = unit.coalition === null ? unit.id : `coalition:${unit.coalition}`;
+        expect(after.dots[i]).toEqual({ x: dot.x, y: dot.y, group: groups.findIndex(g => g.id === owner) });
+      });
+      expect(parliamentGroupLayout(lists, lists)).toEqual(before);
+      expect(before.dots.some(d => lists[d.group].id === 'list:zero' || lists[d.group].id === 'list:missing')).toBe(false);
+    }
+    // Rounding the aggregate would steal Solo's seat: X would get three
+    // instead of the two assigned to its constituent lists.
+    const lists = parliamentGroups(overview, catalogue, 'camera', 'list');
+    const groups = parliamentGroups(overview, catalogue, 'camera', 'subject');
+    const layout = parliamentGroupLayout(lists, groups);
+    expect(layout.dots.filter(d => groups[d.group].id === 'coalition:x')).toHaveLength(2);
+    expect(layout.dots.filter(d => groups[d.group].id === 'list:solo')).toHaveLength(2);
+    expect(parliamentGroupLayout([], [])).toEqual({ dots: [], radius: 0 });
   });
 
   it('keeps rounding bounded and draws distinct seats inside the semicircle', () => {

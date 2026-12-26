@@ -1,5 +1,5 @@
 import type { StatisticsOverview } from '../results/statistics';
-import type { ParliamentGroup } from '../results/parliament-layout';
+import { parliamentLayout, type ParliamentGroup } from '../results/parliament-layout';
 import type { Chamber } from './scenario/schema';
 import type { MajorityCatalogue, MajorityUnit } from './majority';
 
@@ -8,6 +8,16 @@ export interface SelectableParliamentGroup extends ParliamentGroup {
 }
 
 export type ParliamentSelection = boolean | 'mixed';
+
+/** Round and position the disjoint units once, then relabel their seats.
+ * Aggregating means before rounding can transfer a seat between unrelated units.
+ * Groups partition the same units in either view, even when not contiguous. */
+export function parliamentGroupLayout(units: readonly SelectableParliamentGroup[],
+  groups: readonly SelectableParliamentGroup[]) {
+  const layout = parliamentLayout(units.map(u => u.mean ?? 0));
+  const owners = new Map(groups.flatMap((g, index) => g.unitIds.map(id => [id, index] as const)));
+  return { ...layout, dots: layout.dots.map(dot => ({ ...dot, group: owners.get(units[dot.group].id)! })) };
+}
 
 /** Display the same disjoint units used by the majority service, in either view.
  * Reform subject/entitlement totals are not personal affiliations, and Rosatellum

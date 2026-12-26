@@ -60,6 +60,17 @@ test('result sections distinguish pending requests, empty bonus results and inde
   await parliament.locator('svg .seat').first().click();
   await expect(composer).toContainText('Selezione: ' + executed.subjects.lists[0].name);
   await expect(composer).toContainText('Soglia: 197 su 392');
+  const seats = () => parliament.locator('svg .seat').evaluateAll(nodes => nodes.map(node => ({
+    x: node.getAttribute('cx'), y: node.getAttribute('cy'), radius: node.getAttribute('r'),
+    owner: node.parentElement!.getAttribute('aria-label'),
+  })).sort((a, b) => Number(a.x) - Number(b.x) || Number(a.y) - Number(b.y)));
+  const listSeats = await seats();
+  const coalitionOwner = new Map(executed.subjects.lists.map(list => [list.name,
+    executed.subjects.coalitions.find(c => c.id === list.coalitionId)?.name ?? list.name]));
+  await parliament.getByRole('combobox', { name: 'Raggruppamento', exact: true }).selectOption('subject');
+  expect(await seats()).toEqual(listSeats.map(seat => ({ ...seat, owner: coalitionOwner.get(seat.owner!) ?? seat.owner })));
+  await parliament.getByRole('combobox', { name: 'Raggruppamento', exact: true }).selectOption('list');
+  expect(await seats()).toEqual(listSeats);
   await parliament.getByRole('combobox', { name: 'Raggruppamento', exact: true }).selectOption('subject');
   await parliament.getByRole('combobox', { name: 'Ramo', exact: true }).selectOption('senato');
   await expect(parliament.locator('svg')).toHaveAccessibleName(/^Senato:/);
