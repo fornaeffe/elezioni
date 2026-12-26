@@ -62,8 +62,13 @@ describe('single authored politics default', () => {
     for(const law of [ROSATELLUM,REFORM] as const) expect(s.lawSettings[law].filings.map(f=>f.listId).sort()).toEqual(s.subjects.lists.map(l=>l.id).sort());
     expect(s.lawSettings[ROSATELLUM].filings.some(f=>f.locations.some(l=>l.level==='uninominal'))).toBe(true);
     expect(s.lawSettings[ROSATELLUM].filings.flatMap(f=>f.locations).every(l=>l.geographyVersion===s.data.lawAssets[ROSATELLUM].geography.version)).toBe(true);
-    const copy = createDefaultCommonPoliticsScenario(); copy.subjects.lists.find(l => l.id === 'fdi')!.color='#111111';
-    expect(createDefaultCommonPoliticsScenario().subjects.lists.find(l => l.id === 'fdi')?.color).toBe('#003366');
+    const copy = createDefaultCommonPoliticsScenario();
+    const another = createDefaultCommonPoliticsScenario();
+    const originalList = s.subjects.lists.find(l => l.id === 'fdi')!;
+    const copiedList = copy.subjects.lists.find(l => l.id === 'fdi')!;
+    expect(copiedList).toEqual(originalList);
+    expect(copiedList).not.toBe(originalList);
+    expect(copiedList).not.toBe(another.subjects.lists.find(l => l.id === 'fdi'));
   });
   it('rejects missing pins and incomplete baseline selections without default substitution', () => {
     const copy:any=createDefaultCommonPoliticsScenario(); delete copy.data.lawAssets[ROSATELLUM].seats;

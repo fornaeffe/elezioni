@@ -9,6 +9,9 @@ meantime, the linked file has been edited and the link has not been updated.
 
 ## Future work
 
+- [x] Fix the readonly palette test blocking acceptance preparation type checks;
+  verify cloned list identity without mutation. See
+  [verification](docs/history/2026/2026-12-26-default-palette-readonly-test.md).
 - [x] Verify AVS + PD + M5S against the completed default archive through both the
   search core and IndexedDB/worker. The user resolved the display discrepancy
   by restarting the dev server; see [evidence](docs/history/2026/2026-12-26-majority-default-archive-verification.md).
