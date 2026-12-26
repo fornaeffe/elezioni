@@ -8,19 +8,24 @@
   let { client, resultId, owner }: { client: ResultServiceClient; resultId: string; owner: string } = $props();
   let open = $state(false), started = $state(false);
   let ids = $state<string[]>([]);
-  let job = $state('');
+  let cancelJob: (() => void) | undefined;
   let suggestions = $state<Promise<{ catalogue: MajorityCatalogue; results: MajorityResult[]; conservative: boolean }> | null>(null);
   const catalogue = $derived(started ? client.call<MajorityCatalogue>('statistics-majority',{resultId,owner}) : null);
   const result = $derived(open && ids.length ? client.call<MajorityResult>('statistics-majority',{resultId,owner,majorityUnits:[...ids]}) : null);
   function toggle(value: boolean) { if(value) started=true; }
   function search() {
     cancel();
-    job=crypto.randomUUID();
-    suggestions=client.call('statistics-majority-suggestions',{resultId,owner,majorityJob:job});
+    // Teardown can run after the parent has cleared or replaced the viewed session.
+    const request = { resultId, owner, majorityJob: crypto.randomUUID() };
+    const jobClient = client;
+    cancelJob = () => { void jobClient.call('statistics-majority-cancel', request).catch(() => {}); };
+    suggestions = jobClient.call('statistics-majority-suggestions', request);
   }
   function cancel() {
-    if(job) void client.call('statistics-majority-cancel',{resultId,owner,majorityJob:job}).catch(()=>{});
-    job=''; suggestions=null;
+    const cancelPending = cancelJob;
+    cancelJob = undefined;
+    cancelPending?.();
+    suggestions = null;
   }
   function toggleCoalition(c: MajorityCatalogue, coalition: string) {
     const members=c.units.filter(u=>u.coalition===coalition).map(u=>u.id);

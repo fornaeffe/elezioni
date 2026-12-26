@@ -9,6 +9,9 @@ meantime, the linked file has been edited and the link has not been updated.
 
 ## Future work
 
+- [x] Preserve majority-search identity during result-session teardown, preventing
+  missing results and cancellation against a replacement session. See
+  [verification](docs/history/2026/2026-12-26-majority-session-teardown.md).
 - [x] Verify default list/coalition reordering against manifests, refresh local
   release packaging and remove order assumptions from palette/filing tests. See
   [verification](docs/history/2026/2026-12-26-default-order-packaging.md).
