@@ -16,7 +16,7 @@
     coalitions: [], units: [{ id: 'list:a', name: 'Lista di prova', kind: 'list', coalition: null, means: { camera: 0, senato: 0 }, minimum: false }],
   };
   function makeClient(via: string): ResultServiceClient {
-    return { call: async (action: string, fields: Fields) => {
+    const call = async (action: string, fields: Fields) => {
       calls.push({ action, via, ...fields });
       // Keep RPC responses asynchronous, like the worker boundary.
       await new Promise(resolve => setTimeout(resolve, 0));
@@ -27,12 +27,15 @@
         case 'statistics-bonus': return [];
         case 'statistics-majority': return fields.majorityUnits
           ? aggregateMajority(catalogue, fields.majorityUnits, () => ({ exact: 0, confirmed: 0 })) : catalogue;
-        case 'statistics-majority-suggestions':
-          if (pending) await new Promise<void>(resolve => { resolveSuggestions = resolve; });
-          return { catalogue, results: [], conservative: false };
         case 'statistics-majority-cancel': return null;
         default: throw new Error(`Unexpected RPC: ${action}`);
       }
+    };
+    return { call, searchMajorities: async (fields: Fields, update: (value: unknown) => void) => {
+      calls.push({ action: 'statistics-majority-suggestions', via, ...fields });
+      if (pending) await new Promise<void>(resolve => { resolveSuggestions = resolve; });
+      update({ phase: 'searching', evaluated: 9999, found: 0, proposals: [] });
+      return { catalogue, levels: fields.majorityLevels, respectCoalitions: fields.majorityRespectCoalitions ?? true, proposals: [], evaluated: 1, status: 'complete', uncertain: false };
     } } as unknown as ResultServiceClient;
   }
   function makeRecord(id: string): StoredResult {

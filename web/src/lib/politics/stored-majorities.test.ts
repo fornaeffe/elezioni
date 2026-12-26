@@ -1,16 +1,16 @@
 import { describe, it, expect, vi } from 'vitest';
 import { createDefaultCommonPoliticsScenario } from './scenario/defaults';
-import { majoritySource, storedMajorities } from './stored-majorities';
+import { majoritySource, storedMajorities, storedMajoritySearch } from './stored-majorities';
 import { emptySummary, type SeriesSummary, type StatisticsOverview } from '../results/statistics';
 import { REFORM, ROSATELLUM } from './scenario/schema';
 import type { StoredResult } from '../core/result-store';
-const mocks = vi.hoisted(() => ({ overview: undefined as unknown, values: new Map<string, {
+const mocks = vi.hoisted(() => ({ reads: [] as string[], overview: undefined as unknown, values: new Map<string, {
         simulation: number;
         y: number | null;
         confirmed: number;
     }[]>() }));
 vi.mock('./reform-2026/stored-statistics', () => ({ ensureStatistics: async () => ({ overview: mocks.overview }) }));
-vi.mock('../core/statistics-cache', () => ({ samples: async function* (id: string, series: string) { yield* mocks.values.get(series) ?? []; } }));
+vi.mock('../core/statistics-cache', () => ({ samples: async function* (id: string, series: string) { mocks.reads.push(series); yield* mocks.values.get(series) ?? []; } }));
 function fixture(law = ROSATELLUM) {
     type Mutable<T> = T extends readonly (infer V)[] ? Mutable<V>[] : T extends object ? {
         -readonly [K in keyof T]: Mutable<T[K]>;
@@ -72,5 +72,21 @@ describe('stored majority adapters', () => {
         overview.series.push({ ...overview.series[0], id: 'camera:unaffiliated', owner: 'unaffiliated', name: 'Unaffiliated' });
         const unit = majoritySource(s, REFORM, '1.0.0', overview).catalogue.units.find(u => u.id === 'unaffiliated');
         expect(unit).toMatchObject({ kind: 'unaffiliated', coalition: null, means: { camera: 50 } });
+    });
+    it('loads samples once per unit recipe instead of once per candidate', async () => {
+        const { record } = fixture();
+        mocks.reads = [];
+        const r = await storedMajoritySearch(record, { checkpoint: async () => {} });
+        expect(r.status).toBe('complete');
+        expect(r.proposals.map(p => p.result.ids)).toContainEqual(['list:x']);
+        // A/B are read both as standalone units and as terms of the coalition difference.
+        expect(mocks.reads.filter(id => id === 'camera:list:list:a')).toHaveLength(2);
+        expect(mocks.reads.filter(id => id === 'camera:subject:list:x')).toHaveLength(1);
+        for (const p of r.proposals) expect(p.result).toEqual(await storedMajorities(record, p.result.ids));
+    });
+    it('returns an explicitly interrupted empty search if stopped during loading', async () => {
+        const { record } = fixture();
+        const r = await storedMajoritySearch(record, { checkpoint: async () => { throw new DOMException('Stopped', 'AbortError'); } });
+        expect(r).toMatchObject({ status: 'interrupted', proposals: [], evaluated: 0 });
     });
 });

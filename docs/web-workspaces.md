@@ -50,7 +50,8 @@ Paths below are under `web/src/lib/`.
 | Section order and diagnostic navigation | `politics/PoliticsSessionResults.svelte`, `politics/result-inspection.ts` |
 | General diagnostics, message summary and affected-simulation drill-down | `results/GeneralMessages.svelte`, `SimulationMessages.svelte`, `AffectedSimulations.svelte`; domain styles in `diagnostic-messages.css` |
 | Shared overview, bonus winners and seat endowments | `politics/PoliticsResultStatistics.svelte` |
-| Parliament selection and majority indicators/suggestions | `politics/PoliticsParliament.svelte`, `PoliticsMajorityComposer.svelte`; disjoint catalogue-to-chart groups in `parliament.ts`, generic interaction and styling in `results/ParliamentChart.svelte` |
+| Parliament selection and majority indicators | `politics/PoliticsParliament.svelte`, `PoliticsMajorityStats.svelte`; disjoint catalogue-to-chart groups in `parliament.ts`, generic interaction and styling in `results/ParliamentChart.svelte` |
+| Progressive minimal-majority search and reinforcement families | `politics/majority-search.ts`, `stored-majorities.ts`; `PoliticsMajoritySuggestions.svelte`, `PoliticsMajorityFamily.svelte`, `PoliticsMajorityProposal.svelte`; [search contract](tasks/politics-majority-search.md) |
 | Means, vote distributions and summary pagination | `politics/PoliticsMeanResults.svelte`, `PoliticsVoteBoxplots.svelte`, `PoliticsSummaryTable.svelte`; pure boxplot assembly in `result-boxplots.ts` |
 | Lazy national charts and reform election probabilities | `politics/PoliticsSeriesSection.svelte`, `politics/reform-2026/ReformElectionProbabilitySection.svelte` |
 | Territorial selectors and plot activation | `politics/reform-2026/ReformTerritorialSpinogram.svelte` |

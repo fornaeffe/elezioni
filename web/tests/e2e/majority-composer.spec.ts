@@ -73,7 +73,7 @@ test('parliament majority: dots, partial coalitions, current results, suggestion
     await expect(clear).toBeDisabled();
     await expect(clear.locator('..').getByRole('combobox', { name: 'Ramo', exact: true })).toBeVisible();
     await expect(section.getByRole('button', { name: 'Svuota selezione' })).toHaveCount(0);
-    await expect(page.getByRole('checkbox')).toHaveCount(0);
+    await expect(page.getByRole('checkbox', { name: 'Mantieni intere le coalizioni negli accordi con altri soggetti' })).toBeChecked();
     expect(await page.evaluate(() => (window as any).majorityCalls)).toEqual([{ action: 'statistics-majority' }]);
     await dots('Lista A').first().click();
     await expect(clear).toBeEnabled();
@@ -262,6 +262,119 @@ test('parliament majority: catalogue, aggregation and suggestion failures stay l
         if (failure !== 'catalogueError') await expect(parliament.getByRole('figure')).toBeVisible();
     }
 });
+
+test('majority search: streams certified results, retains them on stop and completes on release', async ({ page }) => {
+    await routeComposerHarness(page, 'majority-composer-harness.ts');
+    for (const stop of [true, false]) {
+        await page.goto('/majority-harness?progressive');
+        const section = page.getByRole('region', { name: 'Maggioranza selezionata', exact: true });
+        await section.getByRole('button', { name: 'Mostra combinazioni suggerite' }).click();
+        const cards = section.getByRole('article');
+        await expect(cards.first()).toBeVisible();
+        await expect(section.getByRole('status')).toContainText('elenco è ancora incompleto');
+        await expect(section.getByLabel('Livelli di probabilità (%)', { exact: true })).toBeDisabled();
+        if (stop) {
+            await section.getByRole('button', { name: 'Interrompi ricerca' }).click();
+            await expect(section.getByRole('status')).toContainText('Ricerca interrotta');
+            await expect(cards.first()).toBeVisible();
+            await cards.first().getByRole('button', { name: 'Usa questa combinazione' }).click();
+            await expect(page.getByRole('list', { name: 'Eletti medi per soggetto' }).getByRole('button', { name: 'Lista autonoma X', exact: true })).toHaveAttribute('aria-pressed', 'true');
+        } else {
+            await page.evaluate(() => (window as any).releaseMajoritySearch());
+            await expect(section.getByRole('status')).toContainText('Ricerca completata');
+            await expect(cards).toHaveCount(2);
+        }
+    }
+});
+
+test('majority search: groups reinforcements, explains pivotal members and validates levels', async ({ page }) => {
+    await routeComposerHarness(page, 'majority-composer-harness.ts');
+    await page.goto('/majority-harness?families');
+    const section = page.getByRole('region', { name: 'Maggioranza selezionata', exact: true });
+    await section.getByText('Livelli di probabilità', { exact: true }).click();
+    const levels = section.getByLabel('Livelli di probabilità (%)', { exact: true });
+    await levels.fill('0');
+    await expect(section.getByRole('alert')).toContainText('maggiori di 0');
+    await expect(section.getByRole('button', { name: 'Mostra combinazioni suggerite' })).toBeDisabled();
+    await levels.fill('50; 80; 95');
+    await section.getByRole('button', { name: 'Mostra combinazioni suggerite' }).click();
+    await expect(section.getByRole('status')).toContainText('Ricerca completata');
+    const families = section.getByRole('list', { name: 'Famiglie di maggioranze' });
+    await expect(families.locator(':scope > li')).toHaveCount(1);
+    await expect(section.getByRole('article', { name: 'Lista A', exact: true })).toContainText('50%');
+    await section.getByText('Rinforzi utili (1)', { exact: true }).click();
+    const reinforcement = section.getByRole('article', { name: 'Lista A + Uninominali di C', exact: true });
+    await expect(reinforcement).toContainText('80%, 95%');
+    await expect(reinforcement).toContainText('aumento della probabilità di 50 punti percentuali');
+    await reinforcement.getByText('Ruolo dei membri', { exact: true }).click();
+    await expect(reinforcement).toContainText('Senza Uninominali di C: 50%');
+});
+
+test('majority search: late failure retains certified proposals', async ({ page }) => {
+    await routeComposerHarness(page, 'majority-composer-harness.ts');
+    await page.goto('/majority-harness?lateError');
+    const section = page.getByRole('region', { name: 'Maggioranza selezionata', exact: true });
+    await section.getByRole('button', { name: 'Mostra combinazioni suggerite' }).click();
+    await expect(section.getByRole('alert')).toContainText('Ricerca non completata');
+    await expect(section.getByRole('article').first()).toBeVisible();
+    await expect(section.getByRole('status')).toContainText('proposte già verificate restano disponibili');
+});
+
+test('majority search: reveals more families without limiting the search', async ({ page }) => {
+    await routeComposerHarness(page, 'majority-composer-harness.ts');
+    await page.goto('/majority-harness?many');
+    const section = page.getByRole('region', { name: 'Maggioranza selezionata', exact: true });
+    await section.getByRole('button', { name: 'Mostra combinazioni suggerite' }).click();
+    await expect(section.getByRole('status')).toContainText('Ricerca completata');
+    const families = section.getByRole('list', { name: 'Famiglie di maggioranze' });
+    await expect(families.locator(':scope > li')).toHaveCount(10);
+    await section.getByRole('button', { name: /Mostra altre famiglie/ }).click();
+    await expect(families.locator(':scope > li')).toHaveCount(20);
+    await expect(section.getByRole('button', { name: /Mostra altre famiglie/ })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test('majority search: coalition constraint defaults on and can be disabled', async ({ page }) => {
+    await routeComposerHarness(page, 'majority-composer-harness.ts');
+    await page.goto('/majority-harness?coalitionConstraint');
+    const section = page.getByRole('region', { name: 'Maggioranza selezionata', exact: true });
+    const constraint = section.getByRole('checkbox', { name: 'Mantieni intere le coalizioni negli accordi con altri soggetti' });
+    await expect(constraint).toBeChecked();
+    await section.getByRole('button', { name: 'Mostra combinazioni suggerite' }).click();
+    await expect(section.getByRole('status')).toContainText('Ricerca completata');
+    const mixed = section.getByRole('article', { name: 'Lista A + Lista autonoma X', exact: true });
+    await expect(mixed).toHaveCount(0);
+    await expect(section.getByRole('article', { name: 'Lista A + Uninominali di C', exact: true })).toBeVisible();
+    await constraint.uncheck();
+    await section.getByRole('button', { name: 'Mostra combinazioni suggerite' }).click();
+    await expect(section.getByRole('status')).toContainText('Ricerca completata');
+    await expect(mixed).toBeVisible();
+    await expect(mixed).toContainText('Coalizioni utilizzate in parte: Coalizione C');
+});
+
+test('majority search: 2000 shared reinforcements keep closed details out of the DOM', async ({ page }) => {
+    await routeComposerHarness(page, 'majority-composer-harness.ts');
+    await page.goto('/majority-harness?denseShared');
+    const section = page.getByRole('region', { name: 'Maggioranza selezionata', exact: true });
+    const started = Date.now();
+    await section.getByRole('button', { name: 'Mostra combinazioni suggerite' }).click();
+    await expect(section.getByRole('status')).toContainText('Ricerca completata');
+    await expect(section.getByRole('status')).toContainText(/2\.?002 nuclei trovati/);
+    const closedNodes = await section.locator('*').count();
+    await expect(section.getByRole('article')).toHaveCount(2);
+    await expect(section.locator('a')).toHaveCount(0);
+    expect(closedNodes).toBeLessThan(250);
+    await section.getByText('Rinforzi condivisi (2000)', { exact: true }).click();
+    await expect(section.locator('a')).toHaveCount(10);
+    await section.getByRole('button', { name: /Mostra altri rinforzi condivisi/ }).click();
+    await expect(section.locator('a')).toHaveCount(20);
+    await section.getByText('Rinforzi condivisi (2000)', { exact: true }).click();
+    await expect(section.locator('a')).toHaveCount(0);
+    await section.getByText('Rinforzi utili (2000)', { exact: true }).click();
+    await expect(section.getByRole('article')).toHaveCount(12);
+    const metrics = { proposals: 2002, closedNodes, expandedNodes: await section.locator('*').count(), elapsedMs: Date.now() - started };
+    await writeFile(test.info().outputPath('majority-dense-ui.summary.json'), JSON.stringify(metrics, null, 2), 'utf8');
+});
 test('majority composer: session teardown cancels the original job and renders the next results', async ({ page }) => {
     await routeComposerHarness(page, 'majority-session-harness.ts');
     const errors: string[] = [];
@@ -281,7 +394,7 @@ test('majority composer: session teardown cancels the original job and renders t
                 if (state !== 'none') {
                     await page.getByRole('button', { name: 'Mostra combinazioni suggerite', exact: true }).click();
                     if (state === 'completed') await expect(section).toContainText('Nessuna combinazione raggiunge');
-                    else await expect(page.getByRole('button', { name: 'Annulla ricerca', exact: true })).toBeVisible();
+                    else await expect(page.getByRole('button', { name: 'Interrompi ricerca', exact: true })).toBeVisible();
                 }
                 const request = (await calls()).find(call => call.action === 'statistics-majority-suggestions');
                 if (transition === 'clear') {
@@ -294,7 +407,7 @@ test('majority composer: session teardown cancels the original job and renders t
                 await expect.poll(async () => (await calls()).some(call =>
                     call.action === 'statistics' && call.resultId === 'new' && call.via === 'new-client')).toBe(true);
                 const cancellations = (await calls()).filter(call => call.action === 'statistics-majority-cancel');
-                expect(cancellations).toEqual(request ? [{ ...request, action: 'statistics-majority-cancel' }] : []);
+                expect(cancellations).toEqual(state === 'pending' && request ? [{ ...request, action: 'statistics-majority-cancel' }] : []);
                 if (state === 'pending') {
                     await page.getByRole('button', { name: 'Completa ricerca precedente', exact: true }).click();
                     await expect(section).toBeVisible();
@@ -330,10 +443,13 @@ test('majority storage and RPC: 1000 synthetic runs, both laws, unknowns, owners
         expect(item.manual.ok, item.manual.error?.message).toBe(true);
         expect(item.manual.data.joint).toEqual({ wins: 999, losses: 0, unknown: 1 });
         expect(item.manual.data.chambers[0]).toMatchObject({ median: item.law === 'politiche-reform-2026-v1' ? 200 : 220, exact: 998 });
-        expect(item.suggested.data.results).toEqual([item.manual.data]);
+        expect(item.suggested.data.proposals.map((p: any) => p.result)).toEqual([item.manual.data]);
+        expect(item.suggested.data.proposals[0].levels).toEqual([0.5, 0.8, 0.95]);
+        expect(item.updates.flatMap((u: any) => u.proposals)).toEqual(item.suggested.data.proposals);
         expect(item.foreign.ok).toBe(false);
         expect(item.invalid.ok).toBe(false);
-        expect(item.cancelled.ok).toBe(false);
+        expect(item.cancelled.ok).toBe(true);
+        expect(item.cancelled.data.status).toBe('interrupted');
     }
     const evidence = test.info().outputPath('majority-storage.json');
     await writeFile(evidence, JSON.stringify(value, null, 2), 'utf8');

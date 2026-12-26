@@ -9,6 +9,16 @@ meantime, the linked file has been edited and the link has not been updated.
 
 ## Future work
 
+- [x] Verify AVS + PD + M5S against the completed default archive through both the
+  search core and IndexedDB/worker. The user resolved the display discrepancy
+  by restarting the dev server; see [evidence](docs/history/2026/2026-12-26-majority-default-archive-verification.md).
+- [x] Default majority searches to intact coalitions in mixed agreements, with an
+  opt-out and minimality over admissible subsets; reduce family grouping and DOM
+  costs. See [verification](docs/history/2026/2026-12-26-majority-coalition-constraints-and-ui.md).
+- [x] Replace mean-ranked majority suggestions with progressive, certified minimal
+  nuclei at configurable probability levels, reinforcement families and retained
+  results on interruption. See [contract](docs/tasks/politics-majority-search.md)
+  and [verification](docs/history/2026/2026-12-26-progressive-minimal-majorities.md).
 - [x] Rename the majority details component to `PoliticsMajorityStats`, move
   selection clearing into Parliament's filters and align tests with the revised
   labels. See [verification](docs/history/2026/2026-12-26-parliament-majority-stats.md).

@@ -98,12 +98,28 @@
     le coalizioni del Parlamento riuniscono le affiliazioni finali delle liste;
     gli eletti senza affiliazione dichiarata restano autonomi. Le medie non
     disponibili sono indicate con «n.d.» e non producono pallini.
-    «Mostra combinazioni suggerite»
-    propone fino a venti gruppi che raggiungono entrambe le soglie in media:
-    prima quelli con meno unità, poi quelli con più eletti medi complessivi.
-    I gruppi rispettano le coalizioni dello scenario, senza stimare la fattibilità
-    politica degli accordi. Una maggioranza in media non garantisce una probabilità
-    di maggioranza superiore al 50%.
+    «Mostra combinazioni suggerite» cerca nuclei minimi per probabilità di
+    maggioranza: di base 50%, 80% e 95%, modificabili in «Livelli di probabilità».
+    Un nucleo raggiunge il livello, ma lo perde togliendo una componente ammessa
+    dai vincoli: una coalizione intera negli accordi misti, oppure una singola
+    unità nei nuclei interni a una coalizione e nella ricerca libera.
+    Per un rinnovo congiunto conta la maggioranza contemporanea nei due rami.
+    Le proposte compaiono già verificate durante la ricerca; l’elenco resta
+    incompleto fino alla conclusione. «Interrompi ricerca» conserva quelle trovate.
+    L’ordine segue la scoperta, non una graduatoria.
+  </p>
+  <p>
+    Le estensioni che rendono possibile un livello superiore sono raccolte nei
+    «Rinforzi utili». «Ruolo dei membri» mostra quanto cambia la probabilità
+    togliendo ciascuna componente rimovibile. Di base le coalizioni restano intere
+    negli accordi con altri soggetti; sono ammessi sottoinsiemi interni a una sola
+    coalizione. Disattivando «Mantieni intere le coalizioni negli accordi con altri
+    soggetti» puoi esplorare anche ricomposizioni parziali miste, indicate nei risultati.
+    Gli uninominali di
+    coalizione restano un gruppo separato, senza attribuzioni arbitrarie alle liste.
+    I dati incompleti consentono solo le certificazioni dimostrabili.
+    Le probabilità riguardano il raggiungimento dei seggi, se i soggetti si
+    alleassero, senza stimare la fattibilità politica degli accordi.
   </p>
 
   <h2>Approfondimenti su GitHub</h2>

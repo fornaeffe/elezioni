@@ -2,7 +2,8 @@
 
 Stato: implementato il 26 dicembre 2026, con verifiche mirate riportate nella
 [history](../history/2026/2026-12-26-majority-composer-implementation.md).
-Questo documento conserva il criterio concordato e i contratti della sezione.
+Questo documento conserva i contratti condivisi della sezione; i suggerimenti
+seguono il [criterio attuale](politics-majority-search.md).
 L’interfaccia è stata successivamente integrata nel Parlamento: si veda la
 [verifica della selezione dal grafico](../history/2026/2026-12-26-parliament-majority-selection.md).
 
@@ -111,7 +112,7 @@ sovrapposte sono deduplicate sulle unità atomiche.
 | `web/src/lib/politics/PoliticsParliament.svelte` | Sezione Parlamento, filtri con svuotamento della selezione, catalogo e unica selezione condivisa. |
 | `web/src/lib/politics/parliament.ts` | Gruppi del grafico dalle unità disgiunte del catalogo, stati di selezione e toggle di gruppi completi/parziali. |
 | `web/src/lib/results/ParliamentChart.svelte` | Pallini interattivi, anelli di selezione e pulsanti accessibili della legenda; nessuna logica elettorale. |
-| `web/src/lib/politics/PoliticsMajorityStats.svelte` | Sottosezione del Parlamento: indicatori, suggerimenti, applicazione della selezione e annullamento della ricerca. |
+| `web/src/lib/politics/PoliticsMajorityStats.svelte` | Indicatori della selezione e montaggio di `PoliticsMajoritySuggestions.svelte`, che possiede ricerca, progressione e interruzione. |
 | `PoliticsResultStatistics.svelte` | Montare il Parlamento prima dei risultati medi. Il worker legge i metadati dello scenario eseguito dal record autenticato. |
 
 L'infrastruttura corrente da riusare è `ensureStatistics` in
@@ -133,15 +134,12 @@ composizione normalizzata e informazioni sulla ricerca dei suggerimenti.
 Validare ID e compatibilità della selezione nel worker. Non trasferire al main
 thread le matrici di tutte le simulazioni o le tabelle degli archivi.
 
-Usare gli stessi fingerprint per invalidare eventuali risultati derivati;
-condividere letture già in corso e limitare la cache in memoria alla sessione
-attiva. Il compositore manuale può accumulare per ID di simulazione e usare
-istogrammi dei totali per le mediane: memoria O(N + D), senza conservare archivi
-o dati comunali. Per i suggerimenti, scegliere prima le combinazioni usando
-soltanto le medie delle unità; leggere i campioni per simulazione solo per le
-venti finaliste al massimo. Condividere le letture tra queste combinazioni e
-processarle in lotti se necessario, senza caricare una matrice di tutti gli
-esiti per esplorare le combinazioni.
+Usare gli stessi fingerprint per invalidare eventuali risultati derivati.
+Il compositore manuale accumula una unità per volta per ID di simulazione:
+memoria O(N), senza conservare archivi o dati comunali. La ricerca dei nuclei
+legge tutte le unità una volta e conserva nel worker la matrice O(unità × N),
+riutilizzandola per valutare tutte le combinazioni senza riletture per candidato.
+Non conservare questa matrice dopo la conclusione o interruzione del lavoro.
 Non introdurre una migrazione degli archivi o un nuovo database per questa vista.
 
 ## Interfaccia e reattività
@@ -179,105 +177,13 @@ Non introdurre una migrazione degli archivi o un nuovo database per questa vista
   workspace. Conservare le scelte chiudendo la sezione; non aggiungere persistenza
   allo scenario o agli archivi in questa implementazione.
 
-## Suggerimenti: criterio di selezione
+## Suggerimenti
 
-Il criterio indicato da Luca sostituisce la precedente ricerca per blocchi con
-limiti 12/5.000. Proporre **al massimo venti combinazioni**, cercando per numero
-crescente di unità e ordinando ciascuna classe per eletti medi complessivi
-decrescenti. Non usare la probabilità per riordinare o filtrare i suggerimenti.
-
-### Unità, medie e soglie
-
-Una unità è una voce selezionabile del compositore: lista (inclusi i propri
-uninominali se non coalizzata), gruppo di candidati uninominali di una coalizione
-o eventuale gruppo «Senza affiliazione dichiarata». Una coalizione
-non è una unità aggiuntiva: è un insieme di unità atomiche. Unire per identità
-stabile le voci dei due rami; una stessa lista conta come una unità, non due.
-Il criterio minimizza quindi il numero di **unità**, non necessariamente quello
-di liste. Non aggiungere filtri di esclusione per tipo di unità rispetto alle
-regole delle classi sotto.
-
-La media di una combinazione è la somma delle medie delle sue unità disgiunte.
-Per un rinnovo congiunto, ammetterla solo se raggiunge almeno 197 eletti medi
-alla Camera **e** 99 al Senato. Per ordinare, «media complessiva» indica la
-somma dei due totali medi; per un rinnovo singolo usare il solo ramo rinnovato.
-Risolvere le parità tramite la sequenza ordinata degli ID delle unità.
-Il confronto è con la soglia inclusa (`>=`), senza arrotondare le medie.
-
-Raggiungere la soglia in media non garantisce una probabilità di maggioranza
-superiore al 50%. Le probabilità e le mediane riportate nella proposta rimangono
-quelle calcolate sulle singole simulazioni, con le coperture definite sopra.
-
-Con dati incompleti, usare un minimo medio confermato solo quando dimostrabile
-per ciascuna unità, con denominatore comune $N$, e dichiarare che ammissione e
-ordine sono basati su questi minimi conservativi. Non sottrarre limiti inferiori
-indipendenti per costruire uninominali: occorre la proprietà dei conteggi
-confermati sul medesimo insieme di seggi. Un valore non ricostruibile non è zero
-e non può servire ad ammettere una combinazione. Il risultato della ricerca
-deve segnalare la copertura incompleta.
-
-### Classi, nell'ordine richiesto
-
-1. **Una unità:** l'eventuale singola **lista** che da sola raggiunge le soglie.
-   Questa classe non propone un gruppo uninominale o senza affiliazione da solo.
-2. **Due unità:** tutte le coppie della stessa coalizione, oppure due liste
-   singole non coalizzate, purché raggiungano le soglie. Il secondo caso riguarda
-   proprio due liste, non due unità autonome di qualsiasi tipo.
-3. **Tre unità:** tutte le terne interne a una stessa coalizione, oppure terne
-   che comprendono coalizioni solo interamente, oltre a eventuali unità autonome.
-4. **Quattro unità e successive:** applicare la stessa regola delle terne,
-   aumentando la cardinalità fino a venti proposte o all'esaurimento delle unità.
-
-Per ogni classe applicare l'ordine per media complessiva decrescente e prendere
-solo le combinazioni necessarie a riempire i posti rimasti. Non passare alla
-classe successiva se sono già state selezionate venti proposte. Non fermarsi
-alle prime venti combinazioni incontrate durante un'enumerazione non ordinata.
-Se le proposte ammissibili sono meno di venti, mostrarle senza riempitivi.
-
-«Stessa coalizione» richiede un ID di coalizione comune effettivo: l'assenza di
-coalizione non rende tutte le unità autonome membri della stessa coalizione.
-«Coalizione intera» comprende tutte le sue unità selezionabili, incluso il
-gruppo uninominale quando presente. Gli uninominali di una lista autonoma sono
-parte dell'unica unità di quella lista, anche ai fini della cardinalità delle
-combinazioni. Il gruppo senza affiliazione rimane una unità autonoma: non
-attribuirgli una coalizione fittizia. Le unità senza affiliazione non possono completare artificialmente
-una coalizione parziale. Le regole strutturali non dipendono dai seggi medi
-nulli o positivi delle singole unità.
-
-Una coalizione di tre unità più una lista autonoma appartiene alla classe di
-quattro unità. Due unità di quella coalizione più la lista autonoma sono escluse.
-Una coppia di unità autonome che non siano entrambe liste è esclusa dalla classe
-due, anche se entrambe selezionabili manualmente: è l'asimmetria espressamente
-presente nella proposta di Luca. Non estendere implicitamente quella classe.
-
-Non eliminare una combinazione solo perché contiene una maggioranza più piccola
-già proposta: il criterio richiesto ordina per cardinalità e media, senza
-richiedere l'irriducibilità. Deduplicare invece insiemi identici raggiunti tramite
-più percorsi di costruzione.
-
-### Ricerca efficiente e limiti
-
-La selezione usa soltanto un riepilogo O(U) di medie e appartenenze, senza
-rileggere le simulazioni per ogni combinazione candidata. Generare direttamente
-i sottoinsiemi interni alle coalizioni e, separatamente, unioni di coalizioni
-intere e unità autonome; in questo secondo caso la cardinalità è la somma delle
-unità contenute, non il numero di blocchi scelti.
-
-Per ogni cardinalità conservare solo le migliori combinazioni necessarie a
-riempire i posti rimasti. Usare limiti superiori sicuri sulle medie ottenibili
-con le unità ancora disponibili per scartare rami che non possono raggiungere
-entrambe le soglie o migliorare l'ultima proposta conservata. Queste potature
-devono preservare esattamente il criterio; nessuna selezione greedy sostitutiva.
-Calcolare probabilità e mediane solo dopo aver fissato le finaliste.
-
-Il limite di venti riguarda l'output, non garantisce un tempo costante: nel caso
-peggiore il numero di combinazioni resta esponenziale, soprattutto se le proposte
-sono meno di venti. Verificare i costi con le dimensioni reali del catalogo e
-fixture avverse; eseguire nel worker, suddividere il lavoro e permettere
-l'annullamento. Non applicare un tetto arbitrario alle combinazioni esaminate
-presentando poi la selezione come completa. Un'interruzione deve dichiarare la
-ricerca incompleta e non spacciare le righe parziali per le prime venti secondo
-il criterio.
+Il precedente criterio per cardinalità e seggi medi è stato sostituito dalla
+[ricerca progressiva dei nuclei minimi per probabilità](politics-majority-search.md).
+Quel documento è il riferimento per livelli, certificazione, copertura,
+famiglie, prestazioni e protocollo degli aggiornamenti; qui rimangono i
+contratti condivisi del compositore e delle unità di seggio.
 
 ## Sequenza di lavoro e criteri di completamento
 
@@ -310,14 +216,11 @@ Test mirati da aggiungere:
   di coalizione sempre separati dalle liste aderenti e interni alla coalizione;
 - assenza certificata in un ramo, rinnovo singolo, archivio con affiliazioni
   incomplete, ID invalidi e accesso a risultati di altro proprietario;
-- ricerca confrontata con enumerazione completa su piccoli esempi indipendenti:
-  classi per cardinalità, regola speciale delle coppie, coalizioni complete
-  comprensive degli uninominali, unità senza affiliazione, combinazioni con
-  medie nulle, parità, arresto a venti e meno di venti proposte;
-- potature che preservano la selezione e l'ordine, copertura incompleta,
-  interruzione dichiarata, ordinamento per somma delle medie dei due rami,
-  maggioranza media distinta da probabilità e identità dei risultati fra
-  suggerimento e selezione manuale;
+- ricerca confrontata con enumerazione indipendente, minimalità ai livelli
+  scelti, probabilità congiunta distinta da medie e marginali, rinforzi,
+  ricomposizioni e copertura incompleta; dettagli nel contratto della ricerca;
+- progressione, interruzione e errore tardivo conservando i nuclei certificati,
+  risposte obsolete dopo cambio sessione e identità con il calcolo manuale;
 - UI con tastiera, larghezza 360 px, riapertura, reset su cambio sessione e
   assenza di richieste per suggerimenti non ancora aperti.
 
@@ -325,7 +228,7 @@ Comandi delle verifiche mirate, da `web/`:
 
 ```powershell
 npm run check
-npm test -- src/lib/politics/majority.test.ts src/lib/politics/stored-majorities.test.ts
+npm test -- src/lib/politics/majority.test.ts src/lib/politics/majority-search.test.ts src/lib/politics/stored-majorities.test.ts
 npx playwright test --config playwright.majority.config.ts
 ```
 

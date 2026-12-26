@@ -110,18 +110,30 @@ denotes a confirmed minimum with unknown outcomes; wholly unknown probabilities
 are `n.d.`. Medians use exact group totals only, with their count/requested
 coverage and the label “sugli esiti disponibili” for incomplete coverage.
 
-Suggestions run only on request and can be cancelled. They first select at most
-20 combinations using unit means, ordered by increasing unit count then
-decreasing combined Camera/Senato mean. Both renewed chambers must reach their
-threshold in mean. Singletons are lists only; pairs are units of one coalition
-or two standalone lists; larger sets are internal to a coalition or include
-every participating coalition in full. Full coalitions include their uninominal
-unit. Only finalists receive per-simulation probabilities and medians. A mean
-majority need not have a probability above 50%. Incomplete means give an explicitly
-conservative search. Search can still be exponential in adverse scenarios;
-safe bounds prune branches without changing the order, and interrupted searches
-never present a partial ranking as complete. See the
-[implementation specification](tasks/politics-majority-composer.md).
+Suggestions run only on request and stream certified inclusion-minimal nuclei
+at configurable joint-majority probability levels (defaults: 50%, 80%, 95%).
+By default, mixed agreements require complete coalitions; subsets within one
+coalition remain allowed. A checkbox enables unrestricted recompositions.
+Minimality is relative to admissible subsets: mixed agreements remove whole
+coalitions or autonomous units, while single-coalition/free searches remove
+individual units. Every such removal must make the level unattainable; with
+unknown outcomes, use the lower bound for the nucleus and upper bounds for
+its reductions. Means are not an admission filter. Partial coalitions in
+unrestricted recompositions are labelled; no political
+compatibility is inferred.
+
+Useful supersets appear as reinforcement details of inclusion families, with
+probability gains and member-removal probabilities. Shared reinforcements have
+one card with links from other roots. Reinforcements, shared links and removal
+details are mounted only on opening; shared links are paged in groups of ten.
+Family grouping skips equal-size comparisons and uses smaller-root bit masks;
+immutable proposals avoid deep reactivity and terminal duplicate replacement.
+Search order is discovery order, not a
+ranking. All units' samples are read once and reused in the worker; worst-case
+search and output size remain exponential. Intermediate results are verified,
+but the list is incomplete until completion. Stopping or a late failure retains
+already verified proposals. With missing data, completion only guarantees
+exhaustion of certifiable nuclei. See the [search contract](tasks/politics-majority-search.md).
 
 ## Unknowns and conditions
 

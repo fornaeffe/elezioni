@@ -13,7 +13,8 @@ async function run(request: SimulationRequest) {
 self.onmessage = (event: MessageEvent<SimulationRequest | ResultServiceRequest>) => {
   const request = event.data;
   if ('type' in request && request.type === 'result-service') {
-    void handleResultService(request).then(reply => self.postMessage(reply)); return;
+    void handleResultService(request, progress => self.postMessage({ type: 'result-service-progress', requestId: request.requestId, progress }),
+      update => self.postMessage({ type: 'result-service-majorities', requestId: request.requestId, update })).then(reply => self.postMessage(reply)); return;
   }
   const simulation = request as SimulationRequest;
   const startedAt = new Date().toISOString(), started = performance.now();
