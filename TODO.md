@@ -9,6 +9,9 @@ meantime, the linked file has been edited and the link has not been updated.
 
 ## Future work
 
+- [x] Replace the Parliament SVG group's rectangular focus outline with seat
+  focus styling while preserving legend keyboard indicators. See
+  [verification](docs/history/2026/2026-12-26-parliament-focus-indicator.md).
 - [x] Preserve each Parliament dot's position and unit ownership when switching
   between lists and coalitions, including fractional-seat rounding. See
   [verification](docs/history/2026/2026-12-26-parliament-stable-grouping.md).

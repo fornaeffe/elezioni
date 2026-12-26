@@ -80,6 +80,39 @@ test('parliament majority: dots, partial coalitions, current results, suggestion
     await page.screenshot({ path: test.info().outputPath('majority-mobile.png'), fullPage: true });
 });
 
+test('parliament majority: focus stays on dots without a group rectangle', async ({ page }) => {
+    await routeComposerHarness(page, 'majority-composer-harness.ts');
+    await page.goto('/majority-harness');
+    const parliament = page.getByRole('region', { name: 'Parlamento', exact: true });
+    const group = parliament.locator('svg g[aria-label="Lista A"]');
+    const seat = group.locator('.seat').first();
+    const halo = group.locator('.halo').first();
+    const legend = parliament.getByRole('list', { name: 'Eletti medi per soggetto' });
+    const button = legend.getByRole('button', { name: 'Lista A', exact: true });
+    await seat.click();
+    await expect(group).toBeFocused();
+    await expect(group).toHaveCSS('outline-style', 'none');
+    await expect(halo).toHaveCSS('opacity', '1');
+    await page.keyboard.press('Tab');
+    await group.focus();
+    expect(await group.evaluate(node => node.matches(':focus-visible'))).toBe(true);
+    await expect(group).toHaveCSS('outline-style', 'none');
+    await expect(seat).toHaveCSS('stroke-width', '2px');
+    const focusColor = await seat.evaluate(node => getComputedStyle(node).stroke);
+    expect(focusColor).not.toBe(await halo.evaluate(node => getComputedStyle(node).stroke));
+    await page.keyboard.press('Enter');
+    await expect(button).toHaveAttribute('aria-pressed', 'false');
+    await expect(halo).toHaveCSS('opacity', '0');
+    await button.focus();
+    await expect(button).toBeFocused();
+    await expect(button).toHaveCSS('outline-style', 'solid');
+    await expect(button).toHaveCSS('outline-color', focusColor);
+    await expect(seat).toHaveCSS('stroke', focusColor);
+    await page.keyboard.press('Space');
+    await expect(button).toHaveAttribute('aria-pressed', 'true');
+    await parliament.screenshot({ path: test.info().outputPath('parliament-focus.png') });
+});
+
 test('parliament majority: reform affiliation groups, coalition removal, unaffiliated and a single chamber', async ({ page }) => {
     await routeComposerHarness(page, 'majority-composer-harness.ts');
     await page.goto('/majority-harness?reform&single');

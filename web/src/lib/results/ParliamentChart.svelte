@@ -64,12 +64,14 @@
 <style>
   figure { margin: 0; }
   svg { display: block; inline-size: 100%; max-inline-size: 55rem; margin-inline: auto; }
-  g { cursor: pointer; }
+  /* SVG groups otherwise receive a rectangular browser focus outline. Their
+     focus indicator follows the seats instead; legend buttons keep the native outline. */
+  g { cursor: pointer; outline: none; }
   .halo { fill: none; stroke: var(--color-text); stroke-width: 1.5; opacity: 0; pointer-events: none; }
   g[data-selected=true] .halo, g[data-selected=mixed] .halo { opacity: 1; }
   g[data-selected=mixed] .halo { stroke-dasharray: 2 2; }
   g:hover .seat { stroke: var(--color-text); stroke-width: 1; }
-  g[data-focused=true] .halo { opacity: 1; stroke: var(--color-focus); stroke-width: 2; }
+  g:focus-visible .seat, g[data-focused=true] .seat { stroke: var(--color-focus); stroke-width: 2; }
   figcaption > strong { display: block; text-align: center; }
   p { color: var(--color-text-muted); font-size: var(--text-small); line-height: 1.5; }
   ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: var(--space-3) var(--space-4); padding: 0; list-style: none; }
