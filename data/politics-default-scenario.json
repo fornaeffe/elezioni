@@ -9685,59 +9685,27 @@
     ],
     "lists": [
       {
-        "id": "fdi",
-        "name": "Fratelli d'Italia",
-        "color": "#003366",
+        "id": "pap-prc",
+        "name": "Potere al Popolo - Rifondazione Comunista",
+        "color": "#B5121B",
         "kind": "list",
-        "coalitionId": "centrodestra",
+        "coalitionId": null,
         "minority": null
       },
       {
-        "id": "fi",
-        "name": "Forza Italia",
-        "color": "#0088CC",
+        "id": "dsp",
+        "name": "Democrazia Sovrana Popolare",
+        "color": "#800020",
         "kind": "list",
-        "coalitionId": "centrodestra",
+        "coalitionId": null,
         "minority": null
       },
       {
-        "id": "lega",
-        "name": "Lega",
-        "color": "#008040",
+        "id": "avs",
+        "name": "Alleanza Verdi Sinistra",
+        "color": "#4A9F38",
         "kind": "list",
-        "coalitionId": "centrodestra",
-        "minority": null
-      },
-      {
-        "id": "noi-moderati",
-        "name": "Noi Moderati",
-        "color": "#2456A6",
-        "kind": "list",
-        "coalitionId": "centrodestra",
-        "minority": null
-      },
-      {
-        "id": "udc",
-        "name": "Unione di Centro",
-        "color": "#5DADE2",
-        "kind": "list",
-        "coalitionId": "centrodestra",
-        "minority": null
-      },
-      {
-        "id": "sud-chiama-nord",
-        "name": "Sud chiama Nord",
-        "color": "#F28C28",
-        "kind": "list",
-        "coalitionId": "centrodestra",
-        "minority": null
-      },
-      {
-        "id": "cdx-vda",
-        "name": "Centrodestra valdostano",
-        "color": "#315A8A",
-        "kind": "list",
-        "coalitionId": "centrodestra",
+        "coalitionId": "centrosinistra",
         "minority": null
       },
       {
@@ -9752,14 +9720,6 @@
         "id": "m5s",
         "name": "Movimento 5 Stelle",
         "color": "#F5C400",
-        "kind": "list",
-        "coalitionId": "centrosinistra",
-        "minority": null
-      },
-      {
-        "id": "avs",
-        "name": "Alleanza Verdi Sinistra",
-        "color": "#4A9F38",
         "kind": "list",
         "coalitionId": "centrosinistra",
         "minority": null
@@ -9805,22 +9765,6 @@
         "minority": null
       },
       {
-        "id": "futuro-nazionale",
-        "name": "Futuro Nazionale",
-        "color": "#172B50",
-        "kind": "list",
-        "coalitionId": null,
-        "minority": null
-      },
-      {
-        "id": "pap-prc",
-        "name": "Potere al Popolo - Rifondazione Comunista",
-        "color": "#B5121B",
-        "kind": "list",
-        "coalitionId": null,
-        "minority": null
-      },
-      {
         "id": "ora",
         "name": "Ora!",
         "color": "#FFE000",
@@ -9829,9 +9773,65 @@
         "minority": null
       },
       {
-        "id": "dsp",
-        "name": "Democrazia Sovrana Popolare",
-        "color": "#800020",
+        "id": "udc",
+        "name": "Unione di Centro",
+        "color": "#5DADE2",
+        "kind": "list",
+        "coalitionId": "centrodestra",
+        "minority": null
+      },
+      {
+        "id": "noi-moderati",
+        "name": "Noi Moderati",
+        "color": "#2456A6",
+        "kind": "list",
+        "coalitionId": "centrodestra",
+        "minority": null
+      },
+      {
+        "id": "sud-chiama-nord",
+        "name": "Sud chiama Nord",
+        "color": "#F28C28",
+        "kind": "list",
+        "coalitionId": "centrodestra",
+        "minority": null
+      },
+      {
+        "id": "fi",
+        "name": "Forza Italia",
+        "color": "#0088CC",
+        "kind": "list",
+        "coalitionId": "centrodestra",
+        "minority": null
+      },
+      {
+        "id": "lega",
+        "name": "Lega",
+        "color": "#008040",
+        "kind": "list",
+        "coalitionId": "centrodestra",
+        "minority": null
+      },
+      {
+        "id": "fdi",
+        "name": "Fratelli d'Italia",
+        "color": "#003366",
+        "kind": "list",
+        "coalitionId": "centrodestra",
+        "minority": null
+      },
+      {
+        "id": "cdx-vda",
+        "name": "Centrodestra valdostano",
+        "color": "#315A8A",
+        "kind": "list",
+        "coalitionId": "centrodestra",
+        "minority": null
+      },      
+      {
+        "id": "futuro-nazionale",
+        "name": "Futuro Nazionale",
+        "color": "#172B50",
         "kind": "list",
         "coalitionId": null,
         "minority": null
