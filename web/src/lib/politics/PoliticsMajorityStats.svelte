@@ -32,12 +32,9 @@
   <details><summary>Dettagli dell’errore</summary><pre>{JSON.stringify(errorDiagnostic(error,'RESULT_SERVICE_ERROR'),null,2)}</pre></details>
 {/snippet}
 
-<section aria-label="Compositore di maggioranze">
-  <h4>Compositore di maggioranze</h4>
-  <p>Componi un gruppo di eletti. Estero e senatori a vita sono esclusi; le soglie restano fisse anche con seggi vacanti.
-    Le percentuali usano tutte le simulazioni richieste; ≥ indica un minimo confermato.</p>
-  <p>Selezione: {ids.length ? catalogue.units.filter(u => ids.includes(u.id)).map(u => u.name).join(' + ') : 'nessuna unità'}.</p>
-  <button onclick={() => onSelect([])} disabled={!ids.length}>Svuota selezione</button>
+<section aria-label="Maggioranza selezionata">
+  <h4>Maggioranza selezionata:</h4>
+  <p>{ids.length ? catalogue.units.filter(u => ids.includes(u.id)).map(u => u.name).join(' + ') : 'nessuna unità'}.</p>
   <div aria-live="polite" aria-atomic="true">
     {#if result}
       {#await result}<p role="status">Aggiornamento della maggioranza…</p>

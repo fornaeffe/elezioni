@@ -108,10 +108,10 @@ sovrapposte sono deduplicate sulle unità atomiche.
 | `web/src/lib/politics/stored-majorities.ts` | Adattatori delle due leggi, lettura paginata dei campioni, allineamento per ID, calcolo e ricerca dei suggerimenti nel worker. |
 | `web/src/lib/workers/result-service.ts` | Azioni tipizzate `statistics-majority` e `statistics-majority-suggestions`, integrate con controllo proprietario, gestione dei lavori ed errori esistenti. |
 | `web/src/lib/core/statistics-cache.ts` | Riutilizzare `samples`/pagine e fingerprint della cache; aggiungere helper solo se necessari per una lettura condivisa efficiente. |
-| `web/src/lib/politics/PoliticsParliament.svelte` | Sezione Parlamento, filtri, catalogo e unica selezione condivisa. |
+| `web/src/lib/politics/PoliticsParliament.svelte` | Sezione Parlamento, filtri con svuotamento della selezione, catalogo e unica selezione condivisa. |
 | `web/src/lib/politics/parliament.ts` | Gruppi del grafico dalle unità disgiunte del catalogo, stati di selezione e toggle di gruppi completi/parziali. |
 | `web/src/lib/results/ParliamentChart.svelte` | Pallini interattivi, anelli di selezione e pulsanti accessibili della legenda; nessuna logica elettorale. |
-| `web/src/lib/politics/PoliticsMajorityComposer.svelte` | Sottosezione del Parlamento: indicatori, suggerimenti, applicazione/svuotamento della selezione e annullamento della ricerca. |
+| `web/src/lib/politics/PoliticsMajorityStats.svelte` | Sottosezione del Parlamento: indicatori, suggerimenti, applicazione della selezione e annullamento della ricerca. |
 | `PoliticsResultStatistics.svelte` | Montare il Parlamento prima dei risultati medi. Il worker legge i metadati dello scenario eseguito dal record autenticato. |
 
 L'infrastruttura corrente da riusare è `ensureStatistics` in
@@ -150,7 +150,7 @@ Non introdurre una migrazione degli archivi o un nuovo database per questa vista
   negli spazi tra i pallini; cambia incontrando un altro gruppo e si cancella
   entrando nel semicerchio centrale o uscendo dal grafico. La geometria dell’area
   centrale proviene dal layout. Hover, selezione e focus rimangono indipendenti.
-- «Compositore di maggioranze» è una sottosezione visibile del `ResultSection`
+- «Maggioranza selezionata» è una sottosezione visibile del `ResultSection`
   Parlamento, aperto inizialmente. Caricare il solo catalogo all’apertura della
   vista; aggregare i campioni solo con selezione non vuota e Parlamento aperto.
   La ricerca dei suggerimenti richiede sempre un’azione esplicita.
@@ -160,8 +160,8 @@ Non introdurre una migrazione degli archivi o un nuovo database per questa vista
   distinguono selezione completa e parziale, conservando i colori dei soggetti.
 - I pulsanti nativi della legenda offrono la stessa azione da tastiera o tocco,
   con stato premuto anche misto; includono gruppi con zero seggi o media `n.d.`.
-  Nessuna fermata di tabulazione sui singoli pallini. «Svuota selezione» e
-  l’applicazione di un suggerimento aggiornano lo stesso insieme di ID.
+  Nessuna fermata di tabulazione sui singoli pallini. «Svuota selezione», nei
+  filtri del Parlamento, e l’applicazione di un suggerimento aggiornano lo stesso insieme di ID.
   Nessuna selezione iniziale implicita; ramo e raggruppamento non la modificano.
 - Risultati Camera/Senato affiancati quando possibile, impilati su mobile, più
   probabilità congiunta. Soglia e perimetro vicini ai valori; mediana distinta

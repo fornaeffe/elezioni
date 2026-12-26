@@ -9,6 +9,9 @@ meantime, the linked file has been edited and the link has not been updated.
 
 ## Future work
 
+- [x] Rename the majority details component to `PoliticsMajorityStats`, move
+  selection clearing into Parliament's filters and align tests with the revised
+  labels. See [verification](docs/history/2026/2026-12-26-parliament-majority-stats.md).
 - [x] Show selected mean seats, median total seats and majority probability in
   Parliament's center for the active chamber, sharing the composer's aggregation.
   See [verification](docs/history/2026/2026-12-26-parliament-selection-statistics.md).

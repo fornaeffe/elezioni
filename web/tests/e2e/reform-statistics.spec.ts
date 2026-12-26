@@ -56,9 +56,9 @@ test('result sections distinguish pending requests, empty bonus results and inde
   await expect(statistics.locator(':scope > details').nth(1)).toHaveAttribute('aria-label', 'Parlamento');
   await expect(parliament.locator('svg')).toHaveAccessibleName(/^Camera:/);
   expect(await parliament.locator('circle').count()).toBeGreaterThan(0);
-  const composer = parliament.getByRole('region', { name: 'Compositore di maggioranze', exact: true });
+  const composer = parliament.getByRole('region', { name: 'Maggioranza selezionata', exact: true });
   await parliament.locator('svg .seat').first().click();
-  await expect(composer).toContainText('Selezione: ' + executed.subjects.lists[0].name);
+  await expect(composer).toContainText(executed.subjects.lists[0].name);
   await expect(composer).toContainText('Soglia: 197 su 392');
   const seats = () => parliament.locator('svg .seat').evaluateAll(nodes => nodes.map(node => ({
     x: node.getAttribute('cx'), y: node.getAttribute('cy'), radius: node.getAttribute('r'),

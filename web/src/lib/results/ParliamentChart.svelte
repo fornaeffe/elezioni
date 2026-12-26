@@ -54,8 +54,18 @@
   </svg>
   <figcaption>
     <strong>{chamber}: {total === null ? 'n.d.' : `${minimum ? '≥ ' : ''}${displayNumber(total)}`} eletti medi</strong>
-    <p>Un pallino rappresenta un eletto. Le medie delle singole liste e delle altre unità sono arrotondate ai seggi interi conservando il totale arrotondato; la legenda riporta le medie prima dell’arrotondamento. Cambiando raggruppamento, ogni pallino mantiene la propria posizione e passa dalla lista alla relativa coalizione. L’ordine segue quello dei soggetti nello scenario, senza indicare una collocazione politica.</p>
-    <p>Clicca un pallino o una voce della legenda per comporre la maggioranza. L’anello indica la selezione; l’anello tratteggiato indica una coalizione selezionata in parte.</p>
+    <p>
+      Un pallino rappresenta un eletto. Le medie delle singole liste e delle
+      altre unità sono arrotondate ai seggi interi conservando il totale
+      arrotondato; la legenda riporta le medie prima dell’arrotondamento.
+      L’ordine segue quello dei soggetti nello scenario, senza indicare una
+      collocazione politica.
+    </p>
+    <p>
+      Clicca un pallino o una voce della legenda per comporre la maggioranza.
+      L’anello indica la selezione;
+      l’anello tratteggiato indica una coalizione selezionata in parte.
+    </p>
     {#if groups.some(g => g.mean === null)}
       <p>Le medie non disponibili (n.d.) restano selezionabili nella legenda, senza pallini. Quando sono disponibili solo alcune medie, il totale rappresentato è un minimo.</p>
     {/if}

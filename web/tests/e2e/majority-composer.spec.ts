@@ -64,14 +64,19 @@ test('parliament majority: dots, partial coalitions, current results, suggestion
     await routeComposerHarness(page, 'majority-composer-harness.ts');
     await page.goto('/majority-harness');
     const parliament = page.getByRole('region', { name: 'Parlamento', exact: true });
-    const section = parliament.getByRole('region', { name: 'Compositore di maggioranze', exact: true });
+    const section = parliament.getByRole('region', { name: 'Maggioranza selezionata', exact: true });
     const legend = parliament.getByRole('list', { name: 'Eletti medi per soggetto' });
     const button = (name: string) => legend.getByRole('button', { name, exact: true });
     const dots = (name: string) => parliament.locator(`svg g[aria-label="${name}"] .seat`);
+    const clear = parliament.getByRole('button', { name: 'Svuota selezione', exact: true });
     await expect(section).toBeVisible();
+    await expect(clear).toBeDisabled();
+    await expect(clear.locator('..').getByRole('combobox', { name: 'Ramo', exact: true })).toBeVisible();
+    await expect(section.getByRole('button', { name: 'Svuota selezione' })).toHaveCount(0);
     await expect(page.getByRole('checkbox')).toHaveCount(0);
     expect(await page.evaluate(() => (window as any).majorityCalls)).toEqual([{ action: 'statistics-majority' }]);
     await dots('Lista A').first().click();
+    await expect(clear).toBeEnabled();
     await expect(button('Lista A')).toHaveAttribute('aria-pressed', 'true');
     const halo = parliament.locator('svg g[aria-label="Lista A"] .halo').first();
     await expect(halo).toHaveCSS('opacity', '1');
@@ -81,6 +86,7 @@ test('parliament majority: dots, partial coalitions, current results, suggestion
     await expect(section).toContainText('Maggioranza contemporanea Camera–Senato: 100%');
     await expect(button('Lista A')).toHaveAttribute('aria-pressed', 'false');
     await page.getByRole('button', { name: 'Svuota selezione' }).click();
+    await expect(clear).toBeDisabled();
     await button('Lista A').focus();
     await page.keyboard.press('Space');
     await expect(button('Lista A')).toBeFocused();
@@ -237,7 +243,7 @@ test('parliament majority: reform affiliation groups, coalition removal, unaffil
     await button('Coalizione C').click();
     await expect(button('Coalizione C')).toHaveAttribute('aria-pressed', 'false');
     await expect(button('Senza affiliazione dichiarata')).toHaveAttribute('aria-pressed', 'true');
-    const composer = parliament.getByRole('region', { name: 'Compositore di maggioranze' });
+    const composer = parliament.getByRole('region', { name: 'Maggioranza selezionata' });
     await expect(composer).toContainText('Mediana dei seggi: 1 (1000/1000)');
     await expect(composer).not.toContainText('Maggioranza contemporanea');
     await expect(composer).not.toContainText('Uninominali');
@@ -262,7 +268,7 @@ test('majority composer: session teardown cancels the original job and renders t
     page.on('pageerror', error => errors.push(error.message));
     type Call = { action: string; via: string; resultId: string; owner: string; majorityJob?: string };
     const calls = () => page.evaluate(() => (window as unknown as { sessionCalls: Call[] }).sessionCalls);
-    const section = page.getByRole('region', { name: 'Compositore di maggioranze', exact: true });
+    const section = page.getByRole('region', { name: 'Maggioranza selezionata', exact: true });
     for (const transition of ['clear', 'replace']) {
         for (const state of ['none', 'completed', 'pending']) {
             await test.step(`${transition}: ${state}`, async () => {

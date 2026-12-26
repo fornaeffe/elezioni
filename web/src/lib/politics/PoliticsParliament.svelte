@@ -7,7 +7,7 @@
   import ResultFilters from '../results/ResultFilters.svelte';
   import ResultSection from '../results/ResultSection.svelte';
   import ParliamentChart from '../results/ParliamentChart.svelte';
-  import PoliticsMajorityComposer from './PoliticsMajorityComposer.svelte';
+  import PoliticsMajorityStats from './PoliticsMajorityStats.svelte';
   import PoliticsParliamentSummary from './PoliticsParliamentSummary.svelte';
   import { parliamentGroupLayout, parliamentGroups, parliamentSelection, toggleParliamentGroup } from './parliament';
 
@@ -32,6 +32,15 @@
   {:else}
     <p>Il raggruppamento per coalizione riunisce le affiliazioni finali delle liste aderenti. Gli eletti senza affiliazione dichiarata restano separati.</p>
   {/if}
+
+  <p>
+    Puoi comporre un gruppo di liste selezionandole dal grafico o dalla legenda,
+    verrà mostrato il numero di eletti medio e mediano per il gruppo selezionato,
+    e la probabilità che il gruppo abbia la maggioranza assoluta.
+    Nel calcolo della maggioranza Estero e senatori a vita sono esclusi; le
+    soglie per la maggioranza restano fisse anche con seggi vacanti.
+    Le percentuali usano tutte le simulazioni richieste; ≥ indica un minimo confermato.
+  </p>
   {#await catalogue}
     <p role="status">Caricamento delle unità selezionabili…</p>
   {:then c}
@@ -52,6 +61,7 @@
           {#each c.chambers as ch (ch)}<option value={ch}>{ch === 'camera' ? 'Camera' : 'Senato'}</option>{/each}
         </select>
       </label>
+      <button onclick={() => ids = []} disabled={!ids.length}>Svuota selezione</button>
     </ResultFilters>
     {#if groups.length}
       <ParliamentChart {groups} {layout} {selection} chamber={activeChamber === 'camera' ? 'Camera' : 'Senato'}
@@ -66,7 +76,7 @@
         {/snippet}
       </ParliamentChart>
     {:else}<p role="status">Nessun eletto disponibile per questo ramo.</p>{/if}
-    <PoliticsMajorityComposer {client} {resultId} {owner} catalogue={c} {ids} {result}
+    <PoliticsMajorityStats {client} {resultId} {owner} catalogue={c} {ids} {result}
       onSelect={(value) => ids = [...value]} />
   {:catch error}
     <p role="alert">Impossibile caricare il Parlamento e il compositore. Riapri la sessione dei risultati.</p>
