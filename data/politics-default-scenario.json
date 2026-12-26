@@ -8972,18 +8972,18 @@
           "camera",
           "senato"
         ],
-        "color": "#2563EB",
-        "id": "centrodestra",
-        "name": "Centrodestra"
+        "color": "#DC2626",
+        "id": "centrosinistra",
+        "name": "Centrosinistra"
       },
       {
         "chambers": [
           "camera",
           "senato"
         ],
-        "color": "#DC2626",
-        "id": "centrosinistra",
-        "name": "Centrosinistra"
+        "color": "#2563EB",
+        "id": "centrodestra",
+        "name": "Centrodestra"
       }
     ],
     "components": [

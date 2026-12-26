@@ -42,17 +42,28 @@ describe('single authored politics default', () => {
     expect(s.candidates).toEqual([]); expect(s.lawSettings[REFORM].suppliedVotes).toEqual([]);
   });
   it('stores the entire approved palette once and retains explicit chamber references and SDs', () => {
-    expect(s.subjects.lists.map(l=>l.color)).toEqual(['#003366','#0088CC','#008040','#2456A6','#5DADE2','#F28C28','#315A8A','#D71920','#F5C400','#4A9F38','#D6348A','#E5B700','#E65B50','#B83B45','#0066A1','#172B50','#B5121B','#FFE000','#800020','#A6192E','#252525','#F2B800','#1976BC','#D52B2E']);
-    expect(s.subjects.coalitions.map(c=>c.color)).toEqual(['#2563EB','#DC2626']);
+    expect(Object.fromEntries(s.subjects.lists.map(l => [l.id, l.color]))).toEqual({
+      fdi: '#003366', fi: '#0088CC', lega: '#008040', 'noi-moderati': '#2456A6',
+      udc: '#5DADE2', 'sud-chiama-nord': '#F28C28', 'cdx-vda': '#315A8A',
+      pd: '#D71920', m5s: '#F5C400', avs: '#4A9F38', 'italia-viva': '#D6348A',
+      'europa-piu-uno-cd': '#E5B700', 'progetto-civico-psi': '#E65B50',
+      'csx-vda': '#B83B45', 'azione-libdem': '#0066A1', 'futuro-nazionale': '#172B50',
+      'pap-prc': '#B5121B', ora: '#FFE000', dsp: '#800020', uv: '#A6192E',
+      'svp-patt': '#252525', 'team-k': '#F2B800', freiheitlichen: '#1976BC',
+      'suedtiroler-freiheit': '#D52B2E',
+    });
+    expect(Object.fromEntries(s.subjects.coalitions.map(c => [c.id, c.color]))).toEqual({
+      centrodestra: '#2563EB', centrosinistra: '#DC2626',
+    });
     const camera = s.nonValidReferences.find(r=>r.channel==='camera')!, senato=s.nonValidReferences.find(r=>r.channel==='senato')!;
     expect(camera.mean).not.toBe(senato.mean);
     expect(camera.uncertainty?.sdPercentagePoints).toBe(0);
     expect(s.references.some(r=>r.uncertainty!.sdPercentagePoints>0)).toBe(true);
-    for(const law of [ROSATELLUM,REFORM] as const) expect(s.lawSettings[law].filings.map(f=>f.listId)).toEqual(s.subjects.lists.map(l=>l.id));
+    for(const law of [ROSATELLUM,REFORM] as const) expect(s.lawSettings[law].filings.map(f=>f.listId).sort()).toEqual(s.subjects.lists.map(l=>l.id).sort());
     expect(s.lawSettings[ROSATELLUM].filings.some(f=>f.locations.some(l=>l.level==='uninominal'))).toBe(true);
     expect(s.lawSettings[ROSATELLUM].filings.flatMap(f=>f.locations).every(l=>l.geographyVersion===s.data.lawAssets[ROSATELLUM].geography.version)).toBe(true);
-    const copy = createDefaultCommonPoliticsScenario() as any; copy.subjects.lists[0].color='#111111';
-    expect(createDefaultCommonPoliticsScenario().subjects.lists[0].color).toBe('#003366');
+    const copy = createDefaultCommonPoliticsScenario(); copy.subjects.lists.find(l => l.id === 'fdi')!.color='#111111';
+    expect(createDefaultCommonPoliticsScenario().subjects.lists.find(l => l.id === 'fdi')?.color).toBe('#003366');
   });
   it('rejects missing pins and incomplete baseline selections without default substitution', () => {
     const copy:any=createDefaultCommonPoliticsScenario(); delete copy.data.lawAssets[ROSATELLUM].seats;
@@ -93,7 +104,7 @@ describe.skipIf(!hasData)('authored production packaging (requires npm run data:
     const projected=releasedDefault(s,input,installed.data,installed.models.generationImplementationId!);
     expect(requireFastScenario(projected)).toEqual(projected);
     expect(installed).toEqual(projected);
-    const copy:any=createDefaultCommonPoliticsScenario(); copy.name='Edited source';copy.subjects.lists[0].color='#112233';copy.execution.simulationSeed='edited';
+    const copy:any=createDefaultCommonPoliticsScenario(); copy.name='Edited source';copy.subjects.lists.find((l: { id: string }) => l.id === 'fdi').color='#112233';copy.execution.simulationSeed='edited';
     const changed=releasedDefault(copy,await reformDefaultInputs(copy,readers,context),installed.data,installed.models.generationImplementationId!);
     expect(changed.presentation.name).toBe('Edited source');expect(changed.seed).toBe('edited');
     expect(changed.presentation.lists.filter(l=>l.id==='fdi').map(l=>l.color)).toEqual(['#112233','#112233']);

@@ -9,6 +9,9 @@ meantime, the linked file has been edited and the link has not been updated.
 
 ## Future work
 
+- [x] Verify default list/coalition reordering against manifests, refresh local
+  release packaging and remove order assumptions from palette/filing tests. See
+  [verification](docs/history/2026/2026-12-26-default-order-packaging.md).
 - [x] Add the majority composer with correlated probabilities, median seats and
   up to twenty suggestions selected by unit count and mean seats. See
   [verification and limitations](docs/history/2026/2026-12-26-majority-composer-implementation.md).
