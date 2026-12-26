@@ -1,0 +1,76 @@
+import { describe, it, expect, vi } from 'vitest';
+import { createDefaultCommonPoliticsScenario } from './scenario/defaults';
+import { majoritySource, storedMajorities } from './stored-majorities';
+import { emptySummary, type SeriesSummary, type StatisticsOverview } from '../results/statistics';
+import { REFORM, ROSATELLUM } from './scenario/schema';
+import type { StoredResult } from '../core/result-store';
+const mocks = vi.hoisted(() => ({ overview: undefined as unknown, values: new Map<string, {
+        simulation: number;
+        y: number | null;
+        confirmed: number;
+    }[]>() }));
+vi.mock('./reform-2026/stored-statistics', () => ({ ensureStatistics: async () => ({ overview: mocks.overview }) }));
+vi.mock('../core/statistics-cache', () => ({ samples: async function* (id: string, series: string) { yield* mocks.values.get(series) ?? []; } }));
+function fixture(law = ROSATELLUM) {
+    type Mutable<T> = T extends readonly (infer V)[] ? Mutable<V>[] : T extends object ? {
+        -readonly [K in keyof T]: Mutable<T[K]>;
+    } : T;
+    const s = createDefaultCommonPoliticsScenario() as Mutable<ReturnType<typeof createDefaultCommonPoliticsScenario>>;
+    s.subjects.lists = [{ ...s.subjects.lists[0], id: 'a', name: 'A', coalitionId: 'c' }, { ...s.subjects.lists[0], id: 'b', name: 'B', coalitionId: 'c' }, { ...s.subjects.lists[0], id: 'x', name: 'X', coalitionId: null }];
+    s.subjects.coalitions = [{ id: 'c', name: 'C', color: '#112233', chambers: ['camera', 'senato'] }];
+    s.lawSettings[law as typeof REFORM].filings = [];
+    const series: SeriesSummary[] = [];
+    for (const chamber of ['camera', 'senato'] as const)
+        for (const [kind, owner, count] of [['list', 'list:a', 50], ['list', 'list:b', 40], ['list', 'list:x', 60], ['subject', 'list:x', 200], ['subject', 'coalition:c', 150]] as const) {
+            const id = `${chamber}:${kind}:${owner}`;
+            const row = { ...emptySummary({ id, chamber, kind, owner, college: null, territory: null, name: owner, color: '#112233', order: 0 }), electedKnown: 2, electedSum: count * 2, confirmed: count * 2 };
+            series.push(row);
+            mocks.values.set(id, [{ simulation: 1, y: count, confirmed: count }, { simulation: 2, y: count, confirmed: count }]);
+        }
+    const overview: StatisticsOverview = { requested: 2, saved: 2, legacy: false, series, colleges: [] };
+    mocks.overview = overview;
+    const record = { id: 'fixture', politics: { run: { executedScenario: s, execution: { scrutiny: { id: law, version: '1.0.0' } } } } } as unknown as StoredResult;
+    return { s, overview, record };
+}
+describe('stored majority adapters', () => {
+    it('folds standalone support seats into one unit and keeps coalition uni disjoint', async () => {
+        const { s, overview, record } = fixture();
+        const source = majoritySource(s, ROSATELLUM, '1.0.0', overview);
+        expect(source.catalogue.units.map(u => u.id)).toEqual(['list:a', 'list:b', 'list:x', 'uninominal:c']);
+        expect(source.catalogue.units.find(u => u.id === 'list:x')?.means.camera).toBe(200);
+        expect(source.catalogue.units.find(u => u.id === 'uninominal:c')?.means.camera).toBe(60);
+        const r = await storedMajorities(record, ['list:x']);
+        expect(r).toMatchObject({ chambers: [{ median: 200, wins: 2 }, { median: 200, wins: 2 }], joint: { wins: 2 } });
+    });
+    it('uses list affiliations for reform rather than supporting subject seats', () => {
+        const { s, overview } = fixture(REFORM);
+        expect(majoritySource(s, REFORM, '1.0.0', overview).catalogue.units.find(u => u.id === 'list:x')?.means.camera).toBe(60);
+    });
+    it('does not subtract incomplete lower bounds or turn missing observations into zeros', async () => {
+        const { s, overview, record } = fixture();
+        overview.series[0].electedKnown = 1;
+        expect(majoritySource(s, ROSATELLUM, '1.0.0', overview).catalogue.units.find(u => u.id === 'uninominal:c')?.means.camera).toBeUndefined();
+        mocks.values.set('camera:subject:list:x', []);
+        const r = await storedMajorities(record, ['list:x']);
+        expect(r).toMatchObject({ chambers: [{ median: null, unknown: 2 }, { median: 200, wins: 2 }] });
+    });
+    it('rejects unknown seat contracts and unit IDs', async () => {
+        const { s, overview, record } = fixture();
+        expect(() => majoritySource(s, REFORM, 'unknown', overview)).toThrow();
+        await expect(storedMajorities(record, ['wrong'])).rejects.toThrow('Invalid majority unit');
+    });
+    it('uses certified absence for zero and suppresses joint statistics for a single renewal', async () => {
+        const { s, overview, record } = fixture();
+        s.renewal = 'camera';
+        s.lawSettings[ROSATELLUM].filings = [{ listId: 'x', locations: [] }];
+        const result = await storedMajorities(record, ['list:x']);
+        expect(result).toMatchObject({ joint: null, chambers: [{ median: 0, losses: 2, exact: 2 }] });
+        expect(majoritySource(s, ROSATELLUM, '1.0.0', overview).catalogue.chambers).toEqual(['camera']);
+    });
+    it('keeps unaffiliated winners available as an independent reform unit', () => {
+        const { s, overview } = fixture(REFORM);
+        overview.series.push({ ...overview.series[0], id: 'camera:unaffiliated', owner: 'unaffiliated', name: 'Unaffiliated' });
+        const unit = majoritySource(s, REFORM, '1.0.0', overview).catalogue.units.find(u => u.id === 'unaffiliated');
+        expect(unit).toMatchObject({ kind: 'unaffiliated', coalition: null, means: { camera: 50 } });
+    });
+});

@@ -66,6 +66,25 @@
     associati allo scenario originale; avvia un nuovo calcolo per valutare le modifiche.
   </p>
 
+  <h3>Compositore di maggioranze</h3>
+  <p>
+    Seleziona liste e unità di eletti per conoscere la probabilità di maggioranza
+    nei singoli rami e contemporaneamente alla Camera e al Senato. Le soglie sono
+    197 su 392 seggi simulati e 99 su 196; Estero e senatori a vita sono esclusi.
+    La mediana dei seggi descrive solo gli esiti esatti disponibili, con la loro
+    copertura. Gli esiti sconosciuti non valgono zero.
+  </p>
+  <p>
+    Nel Rosatellum le liste non coalizzate includono i propri uninominali;
+    quelli di coalizione sono selezionabili separatamente. Le scorciatoie di
+    coalizione selezionano tutte le sue unità. «Mostra combinazioni suggerite»
+    propone fino a venti gruppi che raggiungono entrambe le soglie in media:
+    prima quelli con meno unità, poi quelli con più eletti medi complessivi.
+    I gruppi rispettano le coalizioni dello scenario, senza stimare la fattibilità
+    politica degli accordi. Una maggioranza in media non garantisce una probabilità
+    di maggioranza superiore al 50%.
+  </p>
+
   <h2>Approfondimenti su GitHub</h2>
   <p>La documentazione tecnica descrive nel dettaglio assunzioni, regole e limiti:</p>
   <ul>

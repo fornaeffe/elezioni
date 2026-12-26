@@ -8,6 +8,7 @@
   import ResultSection from '../results/ResultSection.svelte';
   import PoliticsMeanResults from './PoliticsMeanResults.svelte';
   import PoliticsParliament from './PoliticsParliament.svelte';
+  import PoliticsMajorityComposer from './PoliticsMajorityComposer.svelte';
   import type { PoliticsScenario } from './scenario/schema';
   import PoliticsSummaryTable from './PoliticsSummaryTable.svelte';
   import PoliticsVoteBoxplots from './PoliticsVoteBoxplots.svelte';
@@ -101,6 +102,7 @@
           </div>{/if}
       </ResultSection>{/if}
     <PoliticsParliament {overview} {isReform} {lists} />
+    <PoliticsMajorityComposer {client} {resultId} {owner} />
     <PoliticsMeanResults {overview} {isReform} />
     {#if endowmentsError || endowments === null || endowments.colleges.length || endowments.bonusSlates.length}
       <ResultSection title="Dotazioni dei seggi per collegio e liste del premio">

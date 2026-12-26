@@ -86,6 +86,43 @@ view of existing ballots, never an extra national ballot contribution. Local
 percentages use local ballots. Calculations and bin boundaries retain their
 precision; only display labels are rounded.
 
+## Majority composer (both political laws)
+
+The section after Parliament starts closed and loads its selectable units on
+first opening. Selecting lists shows per-chamber majority probabilities and
+median group seats, plus the joint probability for a joint renewal. Totals are
+joined by simulation ID; medians of lists and marginal probabilities are never
+added or multiplied. Thresholds use the fixed domestic scrutiny-v1.0.0 scope:
+197 of 392 Camera seats and 99 of 196 Senato seats, excluding Estero and life
+senators. Vacancies do not lower these thresholds.
+
+Reform list units use final personal affiliation. For Rosatellum, coalition
+member lists contain plurinominal seats and coalition uninominal winners are a
+separate unit within that coalition. A standalone list is one unit including
+both kinds of seats. Coalition buttons toggle all member units. The unaffiliated
+bucket remains independent when present. Selections survive section closure
+and reset when the selected results session changes.
+
+Probabilities use all requested simulations. Confirmed winners can prove a
+success; an exact below-threshold total proves failure; other outcomes remain
+unknown. Joint failure needs only one known failed chamber. The `≥` prefix
+denotes a confirmed minimum with unknown outcomes; wholly unknown probabilities
+are `n.d.`. Medians use exact group totals only, with their count/requested
+coverage and the label “sugli esiti disponibili” for incomplete coverage.
+
+Suggestions run only on request and can be cancelled. They first select at most
+20 combinations using unit means, ordered by increasing unit count then
+decreasing combined Camera/Senato mean. Both renewed chambers must reach their
+threshold in mean. Singletons are lists only; pairs are units of one coalition
+or two standalone lists; larger sets are internal to a coalition or include
+every participating coalition in full. Full coalitions include their uninominal
+unit. Only finalists receive per-simulation probabilities and medians. A mean
+majority need not have a probability above 50%. Incomplete means give an explicitly
+conservative search. Search can still be exponential in adverse scenarios;
+safe bounds prune branches without changing the order, and interrupted searches
+never present a partial ranking as complete. See the
+[implementation specification](tasks/politics-majority-composer.md).
+
 ## Unknowns and conditions
 
 Known zero, no declared affiliation, unresolved preferences and unavailable data

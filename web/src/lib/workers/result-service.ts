@@ -1,4 +1,5 @@
 import { storedPositionProbabilities, storedBonusProbabilities } from '../politics/reform-2026/stored-probabilities';
+import { storedMajorities } from '../politics/stored-majorities';
 import { deleteStoredResult, getStoredResult, withStoredFittedState, registerStoredExport, saveStoredResult, storedRows, storedTablePage, storedWarningPage, type StoredResult } from '../core/result-store';
 import { createDiagnosticFrequency } from '../core/result-diagnostics';
 import { streamStoredResult, streamDiagnosticIdsCsv } from '../core/result-export';
@@ -18,8 +19,9 @@ import { errorDiagnostic, type ErrorDiagnostic } from '../core/operation-error';
 
 export interface ResultServiceRequest {
   type: 'result-service'; requestId: number;
-  action: 'page' | 'warnings' | 'diagnostics' | 'messages-summary' | 'messages-general' | 'messages-context' | 'messages-ids' | 'messages-export' | 'manifest' | 'fit-session' | 'delete' | 'cancel' | 'import' | 'export' | 'statistics' | 'statistics-series' | 'statistics-points' | 'statistics-box' | 'statistics-positions' | 'statistics-bonus' | 'statistics-endowments';
+  action: 'page' | 'warnings' | 'diagnostics' | 'messages-summary' | 'messages-general' | 'messages-context' | 'messages-ids' | 'messages-export' | 'manifest' | 'fit-session' | 'delete' | 'cancel' | 'import' | 'export' | 'statistics' | 'statistics-series' | 'statistics-points' | 'statistics-box' | 'statistics-positions' | 'statistics-bonus' | 'statistics-endowments' | 'statistics-majority' | 'statistics-majority-suggestions' | 'statistics-majority-cancel';
   resultId: string; owner: string;
+  majorityUnits?: string[]; majorityJob?: string;
   table?: number; offset?: number; limit?: number; simulation?: number;
   file?: File; format?: 'json' | 'csv'; commonPolitics?: boolean;
   list?: string; chamber?: string;
@@ -36,6 +38,7 @@ export interface ResultServiceProgress {
   type: 'result-service-progress'; requestId: number; progress: ArchiveProgress;
 }
 const cancelled = new Set<string>();
+const majorityJobs = new Map<string, AbortController>();
 const active = new Set<string>();
 /** Common coordinator shares the same query/export/deletion locks. */
 export function setResultActive(id: string, running: boolean) { if (running) active.add(id); else active.delete(id); }
@@ -117,6 +120,23 @@ export async function handleResultService(request: ResultServiceRequest, onProgr
         if (active.has(record.id)) throw new Error('Wait for calculation completion before querying statistics');
         if (deleting.has(record.id)) throw new Error('Result session is being deleted');
         const job = (async () => {
+          if (request.action === 'statistics-majority-cancel') {
+            majorityJobs.get(JSON.stringify([record.owner, record.id, request.majorityJob]))?.abort();
+            return null;
+          }
+          if (request.action === 'statistics-majority' || request.action === 'statistics-majority-suggestions') {
+            const key = JSON.stringify([record.owner, record.id, request.majorityJob]);
+            const controller = new AbortController();
+            if (request.majorityJob) majorityJobs.set(key, controller);
+            try {
+              return await storedMajorities(record, request.majorityUnits, request.action === 'statistics-majority-suggestions', async () => {
+                await new Promise(resolve => setTimeout(resolve, 0));
+                controller.signal.throwIfAborted();
+              });
+            } finally {
+              if (request.majorityJob && majorityJobs.get(key) === controller) majorityJobs.delete(key);
+            }
+          }
           if (request.action === 'statistics-endowments') return storedSeatEndowments(record);
           if (request.action === 'statistics-positions') return await storedPositionProbabilities(record, request.chamber ?? '', request.list ?? '', request.positionMetric);
           if (request.action === 'statistics-bonus') return await storedBonusProbabilities(record);

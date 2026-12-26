@@ -9,13 +9,9 @@ meantime, the linked file has been edited and the link has not been updated.
 
 ## Future work
 
-- [ ] Add a majority result section: where the user could compose a majority 
-  grouping lists, and the app should show the percentage of simulations in which
-  that group owns the majority of seats, and what is the median seat count for 
-  the selected group. Evaluate the feasibilty and logic of a list of suggested
-  majorities, with their respective probability of reach the majority and median
-  seat count.
-  Implementation plan: [Compositore di maggioranze](docs/tasks/politics-majority-composer.md).
+- [x] Add the majority composer with correlated probabilities, median seats and
+  up to twenty suggestions selected by unit count and mean seats. See
+  [verification and limitations](docs/history/2026/2026-12-26-majority-composer-implementation.md).
 - [ ] Add a per-fixed-candidate result section, showing for each fixed candidate
   the election probability, global and for each of its slots (if filed in more 
   than one slot).

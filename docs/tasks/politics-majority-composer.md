@@ -1,7 +1,8 @@
 # Compositore di maggioranze: piano di implementazione
 
-Stato: proposta di implementazione, 25 dicembre 2026. La funzionalità non è
-implementata. Origine: [TODO](../../TODO.md), prima voce di «Future work».
+Stato: implementato il 26 dicembre 2026, con verifiche mirate riportate nella
+[history](../history/2026/2026-12-26-majority-composer-implementation.md).
+Questo documento conserva il criterio concordato e i contratti della sezione.
 
 ## Obiettivo e perimetro
 
@@ -106,7 +107,7 @@ sovrapposte sono deduplicate sulle unità atomiche.
 | `web/src/lib/workers/result-service.ts` | Azioni tipizzate `statistics-majority` e `statistics-majority-suggestions`, integrate con controllo proprietario, gestione dei lavori ed errori esistenti. |
 | `web/src/lib/core/statistics-cache.ts` | Riutilizzare `samples`/pagine e fingerprint della cache; aggiungere helper solo se necessari per una lettura condivisa efficiente. |
 | `web/src/lib/politics/PoliticsMajorityComposer.svelte` | Selezione, scorciatoie, stati di caricamento/errore, indicatori e tabella dei suggerimenti. |
-| `PoliticsSessionResults.svelte` / `PoliticsResultStatistics.svelte` | Passare i metadati dello scenario eseguito e inserire la sezione dopo «Parlamento», prima dei risultati medi. |
+| `PoliticsResultStatistics.svelte` | Inserire la sezione dopo «Parlamento», prima dei risultati medi. Il worker legge i metadati dello scenario eseguito dal record autenticato. |
 
 L'infrastruttura corrente da riusare è `ensureStatistics` in
 `reform-2026/stored-statistics.ts`: indicizza già le osservazioni nazionali in
@@ -299,15 +300,15 @@ Test mirati da aggiungere:
 - UI con tastiera, larghezza 360 px, riapertura, reset su cambio sessione e
   assenza di richieste per suggerimenti non ancora aperti.
 
-Comandi previsti, da `web/`, dopo l'implementazione:
+Comandi delle verifiche mirate, da `web/`:
 
 ```powershell
 npm run check
 npm test -- src/lib/politics/majority.test.ts src/lib/politics/stored-majorities.test.ts
-npm run test:e2e -- majority-composer.spec.ts
+npx playwright test --config playwright.majority.config.ts
 ```
 
-Usare fixture sintetiche e campagne compatte, includendo una verifica delle
-risorse con 1.000 simulazioni senza nuovo fitting. Eventuali campagne lunghe o
-acceptance complete saranno lanciate da Luca; non sono necessarie per redigere
-questo piano. Nessun test eseguito durante la pianificazione.
+Le fixture browser verificano la UI e il percorso IndexedDB–worker con 1.000
+simulazioni sintetiche per legge, senza fitting. Le campagne lunghe o acceptance
+complete restano a lancio esplicito di Luca; questi controlli mirati non
+costituiscono accettazione di produzione. Esiti e limiti sono nella history.
