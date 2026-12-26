@@ -4,13 +4,12 @@
   import type { MajorityCatalogue, MajorityResult } from './majority';
   import { errorDiagnostic } from '../core/operation-error';
   import PoliticsMajorityValues from './PoliticsMajorityValues.svelte';
-  let { client, resultId, owner, catalogue, ids, active, onSelect }: {
+  let { client, resultId, owner, catalogue, ids, result, onSelect }: {
     client: ResultServiceClient; resultId: string; owner: string; catalogue: MajorityCatalogue;
-    ids: readonly string[]; active: boolean; onSelect: (ids: readonly string[]) => void;
+    ids: readonly string[]; result: Promise<MajorityResult> | null; onSelect: (ids: readonly string[]) => void;
   } = $props();
   let cancelJob: (() => void) | undefined;
   let suggestions = $state<Promise<{ catalogue: MajorityCatalogue; results: MajorityResult[]; conservative: boolean }> | null>(null);
-  const result = $derived(active && ids.length ? client.call<MajorityResult>('statistics-majority',{resultId,owner,majorityUnits:[...ids]}) : null);
   function search() {
     cancel();
     // Teardown can run after the parent has cleared or replaced the viewed session.

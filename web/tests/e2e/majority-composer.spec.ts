@@ -18,6 +18,48 @@ async function routeComposerHarness(page: Page, fixture: string) {
     await page.route(/\/majority-harness(?:\?.*)?$/, route => route.fulfill({ contentType: 'text/html', body: `<html lang="it"><head><style>body{margin:8px;font-family:sans-serif}*{box-sizing:border-box}${css}</style></head><body><script type="module" src="/majority-harness.js"></script></body></html>` }));
 }
 
+test('parliament majority: central statistics share selection results across chambers and groups', async ({ page }) => {
+    await routeComposerHarness(page, 'majority-composer-harness.ts');
+    await page.goto('/majority-harness');
+    const parliament = page.getByRole('region', { name: 'Parlamento', exact: true });
+    const summary = parliament.getByRole('group', { name: 'Statistiche della selezione', exact: true });
+    const legend = parliament.getByRole('list', { name: 'Eletti medi per soggetto' });
+    const button = (name: string) => legend.getByRole('button', { name, exact: true });
+    const calls = () => page.evaluate(() => (window as any).majorityCalls.filter((c: any) => c.ids).length);
+    await expect(summary).toHaveCount(0);
+    await button('Lista A').click();
+    await expect(summary.locator('text').nth(0)).toContainText('media: 120');
+    await expect(summary.locator('text').nth(1)).toContainText('mediana: 120');
+    await expect(summary.locator('text').nth(2)).toContainText('maggioranza: 0%');
+    expect(await calls()).toBe(1);
+    await button('Lista autonoma X').click();
+    await expect(summary.locator('text').nth(0)).toContainText('media: 320');
+    await expect(summary.locator('text').nth(1)).toContainText('mediana: 320');
+    await expect(summary.locator('text').nth(2)).toContainText('maggioranza: 100%');
+    await parliament.getByRole('combobox', { name: 'Raggruppamento', exact: true }).selectOption('subject');
+    await expect(button('Coalizione C')).toHaveAttribute('aria-pressed', 'mixed');
+    await expect(summary.locator('text').nth(0)).toContainText('media: 320');
+    await parliament.getByRole('combobox', { name: 'Ramo', exact: true }).selectOption('senato');
+    await expect(summary.locator('text').nth(0)).toContainText('media: 160');
+    await expect(summary.locator('text').nth(1)).toContainText('mediana: 160');
+    expect(await calls()).toBe(2);
+    await parliament.screenshot({ path: test.info().outputPath('central-statistics-desktop.png') });
+    await page.setViewportSize({ width: 360, height: 800 });
+    await parliament.screenshot({ path: test.info().outputPath('central-statistics-mobile.png') });
+    await page.getByRole('button', { name: 'Svuota selezione' }).click();
+    await expect(summary).toHaveCount(0);
+    await parliament.getByRole('combobox', { name: 'Raggruppamento', exact: true }).selectOption('list');
+    await button('Lista senza eletti').click();
+    await expect(summary.locator('text').nth(0)).toContainText('media: 0');
+    await expect(summary.locator('text').nth(1)).toContainText('mediana: 0');
+    await button('Lista con dati mancanti').click();
+    await expect(summary.locator('text').nth(0)).toContainText('media: ≥ 0');
+    await expect(summary.locator('text').nth(1)).toContainText('mediana: n.d.');
+    await expect(summary.locator('text').nth(2)).toContainText('maggioranza: n.d.');
+    await button('Lista senza eletti').click();
+    await expect(summary.locator('text').nth(0)).toContainText('media: n.d.');
+});
+
 test('parliament majority: dots, partial coalitions, current results, suggestions, mobile and keyboard', async ({ page }) => {
     await routeComposerHarness(page, 'majority-composer-harness.ts');
     await page.goto('/majority-harness');

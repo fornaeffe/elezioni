@@ -2,13 +2,26 @@ import { describe, expect, it } from 'vitest';
 import { addSample, emptySummary, type StatisticsOverview } from '../results/statistics';
 import { rosatellumSeries } from './execution/result-presentation';
 import { fixture } from './scenario/scenario.fixture';
-import { parliamentGroupLayout, parliamentGroups, parliamentSelection, toggleParliamentGroup } from './parliament';
+import { parliamentGroupLayout, parliamentGroups, parliamentSelectedMean, parliamentSelection, toggleParliamentGroup } from './parliament';
 import { parliamentLayout } from '../results/parliament-layout';
 import { majoritySource } from './stored-majorities';
 import { ROSATELLUM } from './scenario/schema';
 import type { MajorityCatalogue } from './majority';
 
 describe('parliament presentation', () => {
+  it('sums unrounded selected means once and distinguishes zero, missing and minimum values', () => {
+    const catalogue: MajorityCatalogue = { requested: 3, chambers: ['camera', 'senato'], seats: { camera: 392, senato: 196 }, coalitions: [], units: [
+      { id: 'a', name: 'A', kind: 'list', coalition: null, means: { camera: 100.25, senato: 50 }, minimum: false },
+      { id: 'b', name: 'B', kind: 'list', coalition: null, means: { camera: 20.25, senato: 0 }, minimum: false },
+      { id: 'missing', name: 'Missing', kind: 'list', coalition: null, means: {}, minimum: true },
+    ] };
+    expect(parliamentSelectedMean(catalogue, ['a', 'b', 'a'], 'camera')).toEqual({ mean: 120.5, minimum: false });
+    expect(parliamentSelectedMean(catalogue, ['b'], 'senato')).toEqual({ mean: 0, minimum: false });
+    expect(parliamentSelectedMean(catalogue, ['missing'], 'camera')).toEqual({ mean: null, minimum: true });
+    expect(parliamentSelectedMean(catalogue, ['a', 'missing'], 'camera')).toEqual({ mean: 100.25, minimum: true });
+    catalogue.units[0].minimum = true;
+    expect(parliamentSelectedMean(catalogue, ['a'], 'senato')).toEqual({ mean: 50, minimum: true });
+  });
   it('conserves Rosatellum totals in both views without assigning coalition uni seats to member lists', () => {
     const original = fixture().scenario;
     const first = original.subjects.lists[0];

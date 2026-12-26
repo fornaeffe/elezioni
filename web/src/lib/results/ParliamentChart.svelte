@@ -1,13 +1,15 @@
 <script lang="ts">
+  import type { Snippet } from 'svelte';
   import type { parliamentLayout, ParliamentGroup } from './parliament-layout';
   import { displayNumber } from './chart-builders';
 
-  let { groups, layout, chamber, selection, onToggle }: {
+  let { groups, layout, chamber, selection, onToggle, center }: {
     groups: ParliamentGroup[];
     layout: ReturnType<typeof parliamentLayout>;
     chamber: string;
     selection: ReadonlyMap<string, boolean | 'mixed'>;
     onToggle: (id: string) => void;
+    center?: Snippet;
   } = $props();
   let focused = $state<string | null>(null);
   // A new layout/grouping invalidates the last pointer target. Pointer events
@@ -46,6 +48,9 @@
     {/each}
     <path d={interiorPath} fill="transparent" pointer-events="fill" aria-hidden="true"
       onpointerenter={() => hovered = null} />
+    <g transform={`translate(${layout.interior.x}, ${layout.interior.y})`} pointer-events="none">
+      {@render center?.()}
+    </g>
   </svg>
   <figcaption>
     <strong>{chamber}: {total === null ? 'n.d.' : `${minimum ? '≥ ' : ''}${displayNumber(total)}`} eletti medi</strong>

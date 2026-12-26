@@ -2,12 +2,13 @@
   import type { StatisticsOverview } from '../results/statistics';
   import type { ResultServiceClient } from '../core/result-service-client';
   import { errorDiagnostic } from '../core/operation-error';
-  import type { MajorityCatalogue } from './majority';
+  import type { MajorityCatalogue, MajorityResult } from './majority';
   import type { Chamber } from './scenario/schema';
   import ResultFilters from '../results/ResultFilters.svelte';
   import ResultSection from '../results/ResultSection.svelte';
   import ParliamentChart from '../results/ParliamentChart.svelte';
   import PoliticsMajorityComposer from './PoliticsMajorityComposer.svelte';
+  import PoliticsParliamentSummary from './PoliticsParliamentSummary.svelte';
   import { parliamentGroupLayout, parliamentGroups, parliamentSelection, toggleParliamentGroup } from './parliament';
 
   let { overview, isReform, client, resultId, owner }: {
@@ -17,8 +18,11 @@
   let kind = $state<'list' | 'subject'>('list');
   let chamber = $state<Chamber>('camera');
   let ids = $state<string[]>([]);
-  // Only metadata is loaded initially. Sample aggregation and suggestions remain opt-in.
+  // Both views consume one aggregation; changing the chamber only changes presentation.
   const catalogue = $derived(client.call<MajorityCatalogue>('statistics-majority', { resultId, owner }));
+  const result = $derived(open && ids.length ? client.call<MajorityResult>('statistics-majority', {
+    resultId, owner, majorityUnits: [...ids],
+  }) : null);
 </script>
 
 <ResultSection title="Parlamento" bind:open>
@@ -54,9 +58,15 @@
         onToggle={(id) => {
           const group = groups.find(g => g.id === id);
           if (group) ids = toggleParliamentGroup(group.unitIds, ids);
-        }} />
+        }}>
+        {#snippet center()}
+          {#if ids.length}
+            <PoliticsParliamentSummary catalogue={c} {ids} chamber={activeChamber} {result} />
+          {/if}
+        {/snippet}
+      </ParliamentChart>
     {:else}<p role="status">Nessun eletto disponibile per questo ramo.</p>{/if}
-    <PoliticsMajorityComposer {client} {resultId} {owner} catalogue={c} {ids} active={open}
+    <PoliticsMajorityComposer {client} {resultId} {owner} catalogue={c} {ids} {result}
       onSelect={(value) => ids = [...value]} />
   {:catch error}
     <p role="alert">Impossibile caricare il Parlamento e il compositore. Riapri la sessione dei risultati.</p>

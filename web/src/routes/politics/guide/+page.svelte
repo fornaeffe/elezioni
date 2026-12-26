@@ -77,6 +77,14 @@
     la svuota. Cambiare ramo o raggruppamento conserva le scelte.
   </p>
   <p>
+    Al centro del grafico, la selezione mostra la somma dei seggi medi («media»),
+    la mediana della somma dei seggi («mediana») e la probabilità di maggioranza
+    («maggioranza») nel ramo selezionato. La media usa i valori prima
+    dell’arrotondamento dei pallini; la mediana e la probabilità coincidono con
+    quelle del compositore. «≥» indica un minimo confermato, «n.d.» un dato
+    non disponibile.
+  </p>
+  <p>
     Il compositore sotto il grafico mostra la probabilità di maggioranza
     nei singoli rami e contemporaneamente alla Camera e al Senato. Le soglie sono
     197 su 392 seggi simulati e 99 su 196; Estero e senatori a vita sono esclusi.

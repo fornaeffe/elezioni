@@ -9,6 +9,9 @@ meantime, the linked file has been edited and the link has not been updated.
 
 ## Future work
 
+- [x] Show selected mean seats, median total seats and majority probability in
+  Parliament's center for the active chamber, sharing the composer's aggregation.
+  See [verification](docs/history/2026/2026-12-26-parliament-selection-statistics.md).
 - [x] Keep Parliament hover highlighting across seat gaps and clear it in the
   central semicircle or outside the chart. See
   [verification](docs/history/2026/2026-12-26-parliament-stable-hover.md).

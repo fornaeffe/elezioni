@@ -9,6 +9,16 @@ export interface SelectableParliamentGroup extends ParliamentGroup {
 
 export type ParliamentSelection = boolean | 'mixed';
 
+/** Sum unrounded unit means, including units hidden inside partial coalitions. */
+export function parliamentSelectedMean(catalogue: MajorityCatalogue, ids: readonly string[], chamber: Chamber) {
+  const units = catalogue.units.filter(u => ids.includes(u.id));
+  const means = units.flatMap(u => u.means[chamber] === undefined ? [] : [u.means[chamber]!]);
+  return {
+    mean: means.length ? means.reduce((sum, mean) => sum + mean, 0) : null,
+    minimum: means.length < units.length || units.some(u => u.minimum),
+  };
+}
+
 /** Round and position the disjoint units once, then relabel their seats.
  * Aggregating means before rounding can transfer a seat between unrelated units.
  * Groups partition the same units in either view, even when not contiguous. */
