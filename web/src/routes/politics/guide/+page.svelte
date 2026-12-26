@@ -68,7 +68,16 @@
 
   <h3>Compositore di maggioranze</h3>
   <p>
-    Seleziona liste e unità di eletti per conoscere la probabilità di maggioranza
+    Nella sezione Parlamento, clicca un pallino per selezionare o deselezionare
+    l’intera lista, oppure l’intera coalizione nella vista per coalizioni.
+    Puoi usare anche i pulsanti della legenda, con mouse, tocco o tastiera,
+    comprese le voci senza pallini. Un anello evidenzia i gruppi selezionati;
+    un anello tratteggiato indica una coalizione selezionata in parte.
+    Cliccare una coalizione parziale completa la selezione, cliccarla di nuovo
+    la svuota. Cambiare ramo o raggruppamento conserva le scelte.
+  </p>
+  <p>
+    Il compositore sotto il grafico mostra la probabilità di maggioranza
     nei singoli rami e contemporaneamente alla Camera e al Senato. Le soglie sono
     197 su 392 seggi simulati e 99 su 196; Estero e senatori a vita sono esclusi.
     La mediana dei seggi descrive solo gli esiti esatti disponibili, con la loro
@@ -76,8 +85,12 @@
   </p>
   <p>
     Nel Rosatellum le liste non coalizzate includono i propri uninominali;
-    quelli di coalizione sono selezionabili separatamente. Le scorciatoie di
-    coalizione selezionano tutte le sue unità. «Mostra combinazioni suggerite»
+    quelli di coalizione sono selezionabili separatamente nella vista per liste.
+    Selezionare una coalizione include anche i suoi uninominali. Nella riforma
+    le coalizioni del Parlamento riuniscono le affiliazioni finali delle liste;
+    gli eletti senza affiliazione dichiarata restano autonomi. Le medie non
+    disponibili sono indicate con «n.d.» e non producono pallini.
+    «Mostra combinazioni suggerite»
     propone fino a venti gruppi che raggiungono entrambe le soglie in media:
     prima quelli con meno unità, poi quelli con più eletti medi complessivi.
     I gruppi rispettano le coalizioni dello scenario, senza stimare la fattibilità

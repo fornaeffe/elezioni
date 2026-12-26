@@ -2,7 +2,7 @@ export interface ParliamentGroup {
   id: string;
   name: string;
   color: string;
-  mean: number;
+  mean: number | null;
   minimum: boolean;
 }
 

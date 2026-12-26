@@ -2,14 +2,17 @@ import { describe, expect, it } from 'vitest';
 import { addSample, emptySummary, type StatisticsOverview } from '../results/statistics';
 import { rosatellumSeries } from './execution/result-presentation';
 import { fixture } from './scenario/scenario.fixture';
-import { parliamentGroups } from './parliament';
+import { parliamentGroups, parliamentSelection, toggleParliamentGroup } from './parliament';
 import { parliamentLayout } from '../results/parliament-layout';
+import { majoritySource } from './stored-majorities';
+import { ROSATELLUM } from './scenario/schema';
+import type { MajorityCatalogue } from './majority';
 
 describe('parliament presentation', () => {
   it('conserves Rosatellum totals in both views without assigning coalition uni seats to member lists', () => {
     const original = fixture().scenario;
     const first = original.subjects.lists[0];
-    const scenario = { ...original, subjects: { ...original.subjects,
+    const scenario = { ...original, renewal: 'camera' as const, subjects: { ...original.subjects,
       coalitions: [{ id: 'C', name: 'Coalizione', color: '#123456', chambers: ['camera' as const, 'senato' as const] }],
       lists: [{ ...first, coalitionId: 'C' }, { ...first, id: 'B', name: 'B', coalitionId: 'C' },
         { ...first, id: 'S', name: 'Singola', coalitionId: null }] } };
@@ -28,19 +31,64 @@ describe('parliament presentation', () => {
       addSample(summary, { resultId: 'test', series: id, simulation: Number(row.Simulation), x: Number(row['Vote share %']),
         y: Number(row.Elected), confirmed: Number(row.Confirmed), ordinary: Number(row.Ordinary), bonus: 0, special: 0, taa: 0, entitled: null });
     }
-    const groups = parliamentGroups(overview, 'camera', 'list', false, scenario.subjects.lists);
-    expect(groups.find(g => g.name === 'Coalizione · uninominali')).toMatchObject({ mean: 6.5, color: '#123456', minimum: false });
-    expect(groups.find(g => g.name === 'Singola · uninominali')).toMatchObject({ mean: 2, color: first.color });
-    expect(groups.reduce((n, g) => n + g.mean, 0)).toBe(23.5);
-    expect(parliamentGroups(overview, 'camera', 'subject', false, scenario.subjects.lists).reduce((n, g) => n + g.mean, 0)).toBe(23.5);
-    expect(parliamentGroups(overview, 'senato', 'list', false, scenario.subjects.lists)).toEqual([]);
-    // Missing requested runs remain lower bounds with the requested denominator.
+    const catalogue = majoritySource(scenario, ROSATELLUM, '1.0.0', overview).catalogue;
+    const groups = parliamentGroups(overview, catalogue, 'camera', 'list');
+    expect(groups.find(g => g.id === 'uninominal:C')).toMatchObject({ mean: 6.5, color: '#123456', minimum: false, unitIds: ['uninominal:C'] });
+    expect(groups.find(g => g.id === 'list:S')).toMatchObject({ mean: 5, color: first.color, unitIds: ['list:S'] });
+    expect(groups).toHaveLength(4);
+    expect(groups.reduce((n, g) => n + (g.mean ?? 0), 0)).toBe(23.5);
+    const coalitions = parliamentGroups(overview, catalogue, 'camera', 'subject');
+    expect(coalitions.reduce((n, g) => n + (g.mean ?? 0), 0)).toBe(23.5);
+    expect(coalitions.find(g => g.id === 'coalition:C')?.unitIds).toEqual([`list:${first.id}`, 'list:B', 'uninominal:C']);
+    // Missing requested runs retain the denominator. The uninominal difference
+    // cannot be inferred by subtracting independent lower bounds.
     overview.requested = 4;
-    const incomplete = parliamentGroups(overview, 'camera', 'list', false, scenario.subjects.lists);
+    const incompleteCatalogue = majoritySource(scenario, ROSATELLUM, '1.0.0', overview).catalogue;
+    const incomplete = parliamentGroups(overview, incompleteCatalogue, 'camera', 'list');
     expect(incomplete.every(g => g.minimum)).toBe(true);
-    expect(incomplete.reduce((n, g) => n + g.mean, 0)).toBe(11.75);
-    // Reform affiliations already cover every category: no residual buckets.
-    expect(parliamentGroups(overview, 'camera', 'list', true, scenario.subjects.lists)).toHaveLength(3);
+    expect(incomplete.find(g => g.id === 'uninominal:C')?.mean).toBeNull();
+    expect(incomplete.find(g => g.id === 'list:S')?.mean).toBe(2.5);
+    expect(parliamentGroups(overview, incompleteCatalogue, 'senato', 'list')).toEqual([]);
+  });
+
+  it('groups final affiliations rather than entitlement totals, retaining zero, unknown and unaffiliated units', () => {
+    const overview: StatisticsOverview = { requested: 2, saved: 2, legacy: false, colleges: [], series: [
+      { ...emptySummary({ id: 'entitlement', chamber: 'camera', kind: 'subject', owner: 'coalition:c', college: null, territory: null, name: 'C', color: '#123456', order: 0 }), electedKnown: 2, electedSum: 300 },
+    ] };
+    const catalogue: MajorityCatalogue = { requested: 2, chambers: ['camera', 'senato'], seats: { camera: 392, senato: 196 }, coalitions: [{ id: 'c', name: 'C' }], units: [
+      { id: 'list:a', name: 'Same name', coalition: 'c', kind: 'list', means: { camera: 40, senato: 20 }, minimum: false },
+      { id: 'list:b', name: 'Same name', coalition: 'c', kind: 'list', means: { camera: 0, senato: 0 }, minimum: false },
+      { id: 'unaffiliated', name: 'Unaffiliated', coalition: null, kind: 'unaffiliated', means: { camera: 2 }, minimum: true },
+      { id: 'list:missing', name: 'Missing', coalition: null, kind: 'list', means: {}, minimum: true },
+    ] };
+    const groups = parliamentGroups(overview, catalogue, 'camera', 'subject');
+    expect(groups).toEqual([
+      { id: 'coalition:c', name: 'C', color: '#123456', mean: 40, minimum: false, unitIds: ['list:a', 'list:b'] },
+      { id: 'unaffiliated', name: 'Unaffiliated', color: '#64748b', mean: 2, minimum: true, unitIds: ['unaffiliated'] },
+      { id: 'list:missing', name: 'Missing', color: '#64748b', mean: null, minimum: true, unitIds: ['list:missing'] },
+    ]);
+    const lists = parliamentGroups(overview, catalogue, 'camera', 'list');
+    expect(lists.find(g => g.id === 'list:b')?.mean).toBe(0);
+    expect(parliamentGroups(overview, catalogue, 'senato', 'subject').map(g => g.id)).toEqual(groups.map(g => g.id));
+    catalogue.units[1].means = {};
+    expect(parliamentGroups(overview, catalogue, 'camera', 'subject')[0]).toMatchObject({ mean: 40, minimum: true });
+    catalogue.chambers = ['senato'];
+    expect(parliamentGroups(overview, catalogue, 'camera', 'list')).toEqual([]);
+    overview.requested = 0;
+    expect(parliamentGroups(overview, catalogue, 'senato', 'list')).toEqual([]);
+  });
+
+  it('completes partial coalitions, removes complete groups and preserves independent selections', () => {
+    const coalition = ['list:a', 'list:b', 'uninominal:c'];
+    const original = ['list:a', 'list:x'];
+    expect(parliamentSelection(coalition, original)).toBe('mixed');
+    const selected = toggleParliamentGroup(coalition, original);
+    expect(selected).toEqual(['list:a', 'list:x', 'list:b', 'uninominal:c']);
+    expect(original).toEqual(['list:a', 'list:x']);
+    expect(parliamentSelection(coalition, selected)).toBe(true);
+    expect(toggleParliamentGroup(coalition, selected)).toEqual(['list:x']);
+    expect(parliamentSelection(coalition, ['list:x'])).toBe(false);
+    expect(toggleParliamentGroup(['list:a', 'list:a'], ['list:x'])).toEqual(['list:x', 'list:a']);
   });
 
   it('keeps rounding bounded and draws distinct seats inside the semicircle', () => {

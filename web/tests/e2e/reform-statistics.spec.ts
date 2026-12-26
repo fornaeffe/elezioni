@@ -7,6 +7,8 @@ import { expect, test } from '../fixtures/editor-preparation';
 import type { ReformGenerationScenario } from '../../src/lib/politics/reform-2026/generation-types';
 import { multipleSeriesResult, statisticalResult, refinementResult, constituencyResult, archivedConstituencyResult } from '../fixtures/statistical-result';
 import { positionTable, positionColumns } from '../../src/lib/politics/reform-2026/election-probability';
+import { createDefaultCommonPoliticsScenario } from '../../src/lib/politics/scenario/defaults';
+import { reformSeriesTable } from '../../src/lib/politics/reform-2026/result-series';
 
 test('result sections distinguish pending requests, empty bonus results and independent failures', async ({ page }) => {
   await page.addInitScript(() => {
@@ -35,16 +37,32 @@ test('result sections distinguish pending requests, empty bonus results and inde
   const session = await currentBrowserSession();
   const scenario = session.scenario as unknown as ReformGenerationScenario;
   await page.goto(`${process.env.BASE_PATH ?? ''}/politics`);
-  await seedPresentationSession(page, currentArchive(refinementResult(scenario), session));
+  const archive = refinementResult(scenario);
+  // The storage fixture supplies this common executed scenario to the viewer.
+  // Match its IDs: the majority catalogue intentionally rejects the unrelated
+  // constructed-* owners retained by the older statistical presentation fixture.
+  const executed = createDefaultCommonPoliticsScenario();
+  const national = archive.result.tables.find(t => t.name === reformSeriesTable)!;
+  for (const row of national.rows) {
+    if (row[national.columns.indexOf('Kind')] !== 'list') continue;
+    const owner = national.columns.indexOf('Owner');
+    const index = Number(String(row[owner]).replace('list:constructed-', '')) - 1;
+    row[owner] = `list:${executed.subjects.lists[index].id}`;
+  }
+  await seedPresentationSession(page, currentArchive(archive, session));
   const statistics = page.getByLabel('Statistiche riforma', { exact: true });
   const parliament = statistics.getByRole('region', { name: 'Parlamento', exact: true });
   await expect(parliament).toHaveAttribute('open', '');
   await expect(statistics.locator(':scope > details').nth(1)).toHaveAttribute('aria-label', 'Parlamento');
-  await expect(parliament.getByRole('img')).toHaveAccessibleName(/^Camera:/);
+  await expect(parliament.locator('svg')).toHaveAccessibleName(/^Camera:/);
   expect(await parliament.locator('circle').count()).toBeGreaterThan(0);
+  const composer = parliament.getByRole('region', { name: 'Compositore di maggioranze', exact: true });
+  await parliament.locator('svg .seat').first().click();
+  await expect(composer).toContainText('Selezione: ' + executed.subjects.lists[0].name);
+  await expect(composer).toContainText('Soglia: 197 su 392');
   await parliament.getByRole('combobox', { name: 'Raggruppamento', exact: true }).selectOption('subject');
   await parliament.getByRole('combobox', { name: 'Ramo', exact: true }).selectOption('senato');
-  await expect(parliament.getByRole('img')).toHaveAccessibleName(/^Senato:/);
+  await expect(parliament.locator('svg')).toHaveAccessibleName(/^Senato:/);
   expect(await parliament.getByRole('listitem').count()).toBeGreaterThan(0);
   await page.setViewportSize({ width: 360, height: 800 });
   await parliament.scrollIntoViewIfNeeded();

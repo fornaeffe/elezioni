@@ -9,6 +9,9 @@ meantime, the linked file has been edited and the link has not been updated.
 
 ## Future work
 
+- [x] Integrate the majority composer into Parliament with dot/legend selection,
+  complete/partial coalition rings and shared selection across views. See
+  [verification](docs/history/2026/2026-12-26-parliament-majority-selection.md).
 - [x] Preserve majority-search identity during result-session teardown, preventing
   missing results and cancellation against a replacement session. See
   [verification](docs/history/2026/2026-12-26-majority-session-teardown.md).

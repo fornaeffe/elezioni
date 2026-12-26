@@ -3,6 +3,8 @@
 Stato: implementato il 26 dicembre 2026, con verifiche mirate riportate nella
 [history](../history/2026/2026-12-26-majority-composer-implementation.md).
 Questo documento conserva il criterio concordato e i contratti della sezione.
+L’interfaccia è stata successivamente integrata nel Parlamento: si veda la
+[verifica della selezione dal grafico](../history/2026/2026-12-26-parliament-majority-selection.md).
 
 ## Obiettivo e perimetro
 
@@ -106,16 +108,24 @@ sovrapposte sono deduplicate sulle unità atomiche.
 | `web/src/lib/politics/stored-majorities.ts` | Adattatori delle due leggi, lettura paginata dei campioni, allineamento per ID, calcolo e ricerca dei suggerimenti nel worker. |
 | `web/src/lib/workers/result-service.ts` | Azioni tipizzate `statistics-majority` e `statistics-majority-suggestions`, integrate con controllo proprietario, gestione dei lavori ed errori esistenti. |
 | `web/src/lib/core/statistics-cache.ts` | Riutilizzare `samples`/pagine e fingerprint della cache; aggiungere helper solo se necessari per una lettura condivisa efficiente. |
-| `web/src/lib/politics/PoliticsMajorityComposer.svelte` | Selezione, scorciatoie, stati di caricamento/errore, indicatori e tabella dei suggerimenti. |
-| `PoliticsResultStatistics.svelte` | Inserire la sezione dopo «Parlamento», prima dei risultati medi. Il worker legge i metadati dello scenario eseguito dal record autenticato. |
+| `web/src/lib/politics/PoliticsParliament.svelte` | Sezione Parlamento, filtri, catalogo e unica selezione condivisa. |
+| `web/src/lib/politics/parliament.ts` | Gruppi del grafico dalle unità disgiunte del catalogo, stati di selezione e toggle di gruppi completi/parziali. |
+| `web/src/lib/results/ParliamentChart.svelte` | Pallini interattivi, anelli di selezione e pulsanti accessibili della legenda; nessuna logica elettorale. |
+| `web/src/lib/politics/PoliticsMajorityComposer.svelte` | Sottosezione del Parlamento: indicatori, suggerimenti, applicazione/svuotamento della selezione e annullamento della ricerca. |
+| `PoliticsResultStatistics.svelte` | Montare il Parlamento prima dei risultati medi. Il worker legge i metadati dello scenario eseguito dal record autenticato. |
 
 L'infrastruttura corrente da riusare è `ensureStatistics` in
 `reform-2026/stored-statistics.ts`: indicizza già le osservazioni nazionali in
 IndexedDB anche per il Rosatellum. `reform-2026/result-series.ts` conserva
 `Elected` distinto da `Confirmed`; `execution/result-presentation.ts` documenta
 la differenza fra liste plurinominali e sostegni Rosatellum.
-`parliament.ts` offre un precedente di conteggio degli uninominali, ma lavora
-su riepiloghi: non può fornire probabilità o mediane del gruppo.
+`parliament.ts` usa le medie normalizzate del catalogo per rappresentare le
+stesse unità selezionate: non ricalcola gli uninominali dai riepiloghi, né
+fornisce probabilità o mediane del gruppo. Nella riforma la vista per coalizione
+somma le affiliazioni finali delle liste aderenti, non le serie di titolarità
+elettorale `subject`. L’unità senza affiliazione resta separata in entrambe le
+viste. Medie mancanti restano `n.d.` in legenda, distinte dagli zeri certificati;
+le somme con dati parziali sono minimi dei valori disponibili.
 
 Restituire alla UI solo catalogo e aggregati: dotazioni/soglie, conteggi di
 successi/insuccessi/sconosciuti, mediane e coperture per ramo e congiunte,
@@ -136,12 +146,19 @@ Non introdurre una migrazione degli archivi o un nuovo database per questa vista
 
 ## Interfaccia e reattività
 
-- `ResultSection` «Compositore di maggioranze», inizialmente chiuso. Avviare il
-  lavoro aggiuntivo alla prima apertura; nessun costo di ricerca dei suggerimenti
-  durante l'apertura della pagina politica.
-- Checkbox native con etichette delle liste, scorciatoie di coalizione e
-  «Svuota selezione». Unità aggiuntive identificate come tali, senza colori che
-  costituiscano l'unica distinzione. Nessuna selezione iniziale implicita.
+- «Compositore di maggioranze» è una sottosezione visibile del `ResultSection`
+  Parlamento, aperto inizialmente. Caricare il solo catalogo all’apertura della
+  vista; aggregare i campioni solo con selezione non vuota e Parlamento aperto.
+  La ricerca dei suggerimenti richiede sempre un’azione esplicita.
+- Cliccare un pallino seleziona/deseleziona la lista o, nella vista per coalizioni,
+  tutte le unità della coalizione, inclusi gli uninominali Rosatellum. Una coalizione
+  parziale viene prima completata, poi deselezionata. Anelli continui e tratteggiati
+  distinguono selezione completa e parziale, conservando i colori dei soggetti.
+- I pulsanti nativi della legenda offrono la stessa azione da tastiera o tocco,
+  con stato premuto anche misto; includono gruppi con zero seggi o media `n.d.`.
+  Nessuna fermata di tabulazione sui singoli pallini. «Svuota selezione» e
+  l’applicazione di un suggerimento aggiornano lo stesso insieme di ID.
+  Nessuna selezione iniziale implicita; ramo e raggruppamento non la modificano.
 - Risultati Camera/Senato affiancati quando possibile, impilati su mobile, più
   probabilità congiunta. Soglia e perimetro vicini ai valori; mediana distinta
   dalla probabilità. Con gruppo vuoto chiedere di selezionare almeno una voce.

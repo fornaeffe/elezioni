@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { StoredResult } from '../../src/lib/core/result-store';
   import type { ResultServiceClient } from '../../src/lib/core/result-service-client';
-  import type { MajorityCatalogue } from '../../src/lib/politics/majority';
+  import { aggregateMajority, type MajorityCatalogue } from '../../src/lib/politics/majority';
   import type { StatisticsOverview } from '../../src/lib/results/statistics';
   import { run as resultFixture } from '../../src/lib/politics/files/files.fixture';
   import PoliticsSessionResults from '../../src/lib/politics/PoliticsSessionResults.svelte';
@@ -13,7 +13,7 @@
   let resolveSuggestions: (() => void) | undefined;
   const catalogue: MajorityCatalogue = {
     requested: 10, chambers: ['camera', 'senato'], seats: { camera: 392, senato: 196 },
-    coalitions: [], units: [],
+    coalitions: [], units: [{ id: 'list:a', name: 'Lista di prova', kind: 'list', coalition: null, means: { camera: 0, senato: 0 }, minimum: false }],
   };
   function makeClient(via: string): ResultServiceClient {
     return { call: async (action: string, fields: Fields) => {
@@ -25,7 +25,8 @@
           return { requested: 10, saved: 2, legacy: false, series: [], colleges: [] } satisfies StatisticsOverview;
         case 'statistics-endowments': return { colleges: [], bonusSlates: [] };
         case 'statistics-bonus': return [];
-        case 'statistics-majority': return catalogue;
+        case 'statistics-majority': return fields.majorityUnits
+          ? aggregateMajority(catalogue, fields.majorityUnits, () => ({ exact: 0, confirmed: 0 })) : catalogue;
         case 'statistics-majority-suggestions':
           if (pending) await new Promise<void>(resolve => { resolveSuggestions = resolve; });
           return { catalogue, results: [], conservative: false };
