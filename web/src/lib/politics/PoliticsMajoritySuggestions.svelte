@@ -69,6 +69,7 @@
 </script>
 
 <div class="suggestions">
+  <h4>Cerca possibili maggioranze</h4>
   <label class="coalitions"><input type="checkbox" bind:checked={respectCoalitions} disabled={running} aria-describedby={`${uid}-coalitions-help`} /> Mantieni intere le coalizioni negli accordi con altri soggetti</label>
   <p id={`${uid}-coalitions-help`}>Sono ammessi sottoinsiemi di una sola coalizione. Per unirli ad altri soggetti occorre includere tutta la coalizione; disattiva il vincolo per esplorare anche ricomposizioni parziali.</p>
   <details>
