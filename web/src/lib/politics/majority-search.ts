@@ -1,5 +1,5 @@
 import type { Chamber } from './scenario/schema';
-import { aggregateMajorityTotals, evaluateMajority, type MajorityCatalogue, type MajorityProbability, type MajorityResult, type SeatObservation } from './majority';
+import { aggregateMajorityTotals, evaluateMajority, majoritySampleCount, majorityUnitValue, type MajorityCatalogue, type MajorityProbability, type MajorityResult, type SeatObservation } from './majority';
 
 export interface MajoritySeatSeries { confirmed: Float64Array; missing: Uint8Array }
 export type MajoritySamples = Map<string, Partial<Record<Chamber, MajoritySeatSeries>>>;
@@ -73,17 +73,18 @@ export async function searchMajorities(c: MajorityCatalogue, samples: MajoritySa
     checkpoint?: () => Promise<void>;
     onUpdate?: MajoritySearchListener;
 } = {}): Promise<MajoritySearchResult> {
-    const levels = majorityLevels(options.levels);
+    const levels = majorityLevels(c.simulation === undefined ? options.levels : [1]);
+    const n = majoritySampleCount(c);
     const respectCoalitions = options.respectCoalitions ?? true;
     // Visit promising units early; this is discovery order, never a final ranking.
     const units = [...c.units].sort((a, b) => {
-        const weight = (u: typeof a) => Math.min(...c.chambers.map(ch => (u.means[ch] ?? 0) / c.seats[ch]!));
+        const weight = (u: typeof a) => Math.min(...c.chambers.map(ch => (majorityUnitValue(c, u, ch).value ?? 0) / c.seats[ch]!));
         return weight(b) - weight(a) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
     }).filter(u => c.chambers.some(ch => {
         const s = samples.get(u.id)![ch]!;
         return s.confirmed.some(v => v > 0) || s.missing.some(v => v !== 0);
     }));
-    const totals = new Map(c.chambers.map(ch => [ch, { confirmed: new Float64Array(c.requested), missing: new Uint32Array(c.requested) }]));
+    const totals = new Map(c.chambers.map(ch => [ch, { confirmed: new Float64Array(n), missing: new Uint32Array(n) }]));
     const proposals = new Map<string, MajorityProposal>();
     let evaluated = 0, pending: MajorityProposal[] = [], lastUpdate = -Infinity, lastYield = performance.now();
     const flush = (force = false) => {
@@ -103,7 +104,7 @@ export async function searchMajorities(c: MajorityCatalogue, samples: MajoritySa
     const apply = (ids: readonly string[], sign: number) => {
         for (const id of ids) for (const ch of c.chambers) {
             const s = samples.get(id)![ch]!, t = totals.get(ch)!;
-            for (let i = 0; i < c.requested; i++) {
+            for (let i = 0; i < n; i++) {
                 t.confirmed[i] += sign * s.confirmed[i];
                 t.missing[i] += sign * s.missing[i];
             }
@@ -127,9 +128,9 @@ export async function searchMajorities(c: MajorityCatalogue, samples: MajoritySa
             try { removals.push({ ids: group, probability: await evaluate() }); }
             finally { apply(group, 1); }
         }
-        const own = probabilityBounds(probability, c.requested);
+        const own = probabilityBounds(probability, n);
         // A missing result must not certify that a member is dispensable or essential.
-        const minimal = levels.filter(q => own.lower >= q && removals.every(w => probabilityBounds(w.probability, c.requested).upper < q));
+        const minimal = levels.filter(q => own.lower >= q && removals.every(w => probabilityBounds(w.probability, n).upper < q));
         if (!minimal.length) return;
         const chosen = new Set(ids);
         const splitCoalitions = c.coalitions.filter(co => {
@@ -161,7 +162,7 @@ export async function searchMajorities(c: MajorityCatalogue, samples: MajoritySa
                 apply(ids, 1);
                 try {
                     let p = await evaluate();
-                    if (probabilityBounds(p, c.requested).lower < q) continue;
+                    if (probabilityBounds(p, n).lower < q) continue;
                     // Recompute removals after shrinking: a mixed agreement can become
                     // a single coalition, where individual members are removable again.
                     let shrunk: boolean;
@@ -172,7 +173,7 @@ export async function searchMajorities(c: MajorityCatalogue, samples: MajoritySa
                             let keepRemoved = false;
                             try {
                                 const reduced = await evaluate();
-                                if (probabilityBounds(reduced, c.requested).lower >= q) {
+                                if (probabilityBounds(reduced, n).lower >= q) {
                                     ids = ids.filter(id => !group.includes(id)); p = reduced; keepRemoved = true; shrunk = true;
                                 }
                             } finally { if (!keepRemoved) apply(group, 1); }
@@ -186,13 +187,13 @@ export async function searchMajorities(c: MajorityCatalogue, samples: MajoritySa
                 await checkpoint();
                 if ([...proposals.values()].some(p => p.levels.includes(q) && p.result.ids.every(id => ids.includes(id)))) return;
                 const p = await evaluate();
-                if (probabilityBounds(p, c.requested).lower >= q) { await certify(ids, p); return; }
+                if (probabilityBounds(p, n).lower >= q) { await certify(ids, p); return; }
                 if (at === domain.length) return;
                 const remaining = domain.slice(at).flat();
                 apply(remaining, 1);
                 let possible: MajorityProbability;
                 try { possible = await evaluate(); } finally { apply(remaining, -1); }
-                if (probabilityBounds(possible, c.requested).upper < q) return;
+                if (probabilityBounds(possible, n).upper < q) return;
                 for (let i = at; i < domain.length; i++) {
                     const group = domain[i];
                     apply(group, 1);

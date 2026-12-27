@@ -138,8 +138,8 @@ export async function handleResultService(request: ResultServiceRequest, onProgr
                 controller.signal.throwIfAborted();
               };
               return request.action === 'statistics-majority-suggestions'
-                ? await storedMajoritySearch(record, { levels: request.majorityLevels, respectCoalitions: request.majorityRespectCoalitions, checkpoint, onUpdate: onMajorities })
-                : await storedMajorities(record, request.majorityUnits, checkpoint);
+                ? await storedMajoritySearch(record, { levels: request.majorityLevels, simulation: request.simulation, respectCoalitions: request.majorityRespectCoalitions, checkpoint, onUpdate: onMajorities })
+                : await storedMajorities(record, request.majorityUnits, { checkpoint, simulation: request.simulation });
             } finally {
               if (request.majorityJob && majorityJobs.get(key) === controller) majorityJobs.delete(key);
             }

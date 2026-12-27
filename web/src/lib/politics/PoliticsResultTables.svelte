@@ -2,24 +2,21 @@
   import type { StoredResult } from '../core/result-store';
   import type { ResultServiceClient } from '../core/result-service-client';
   import type { ResultTable } from '../core/types';
-  import type { ResultInspection } from './result-inspection';
   import ResultTableView from '../workspaces/ResultTable.svelte';
   import ResultSection from '$lib/results/ResultSection.svelte';
 
   let {
     record,
     client,
-    inspection,
   }: {
     record: StoredResult;
     client: ResultServiceClient;
-    inspection?: ResultInspection;
   } = $props();
   type Controls = { offset: number; simulation: number | undefined };
   type Page = { table?: ResultTable; error?: string };
   let index = $state(0);
-  let open = $derived(inspection !== undefined);
-  let controls = $derived<Controls>({ offset: 0, simulation: inspection?.simulation });
+  let open = $state(false);
+  let controls = $state<Controls>({ offset: 0, simulation: undefined });
   const descriptor = $derived(record.result.storage?.tables[index]);
   const pageRequest = $derived({
     index,

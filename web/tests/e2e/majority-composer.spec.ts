@@ -18,6 +18,94 @@ async function routeComposerHarness(page: Page, fixture: string) {
     await page.route(/\/majority-harness(?:\?.*)?$/, route => route.fulfill({ contentType: 'text/html', body: `<html lang="it"><head><style>body{margin:8px;font-family:sans-serif}*{box-sizing:border-box}${css}</style></head><body><script type="module" src="/majority-harness.js"></script></body></html>` }));
 }
 
+for (const reform of [false, true]) test(`single simulation: exact seats, majority nuclei and filters (${reform ? 'reform' : 'Rosatellum'})`, async ({ page }) => {
+    await routeComposerHarness(page, 'majority-composer-harness.ts');
+    await page.goto(`/majority-harness${reform ? '?reform' : ''}`);
+    const parliament = page.getByRole('region', { name: 'Parlamento', exact: true });
+    const input = parliament.getByLabel('Simulazione (vuoto = tutte)', { exact: true });
+    const summary = parliament.getByRole('group', { name: 'Statistiche della selezione', exact: true });
+    const legend = () => parliament.getByRole('list', { name: 'Eletti per soggetto', exact: true });
+    const selected = parliament.getByRole('region', { name: 'Maggioranza selezionata', exact: true });
+    await parliament.getByRole('list', { name: 'Eletti medi per soggetto' }).getByRole('button', { name: 'Lista autonoma X', exact: true }).click();
+    await input.fill('1');
+    await expect(input).toBeFocused();
+    await expect(legend().getByRole('button', { name: 'Lista autonoma X', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await expect(summary.locator('text')).toHaveCount(2);
+    await expect(summary.locator('text').first()).toContainText('eletti: 200');
+    await expect(summary.locator('text').last()).toContainText('maggioranza: sì');
+    await expect(selected).toContainText('Eletti: 200');
+    await expect(selected).toContainText('Maggioranza contemporanea Camera–Senato: sì');
+    await expect(parliament).not.toContainText(/mediana|eletti medi|probabilità|punti percentuali/i);
+    await expect(parliament.getByText('Livelli di probabilità', { exact: true })).toHaveCount(0);
+    await parliament.getByRole('button', { name: 'Mostra combinazioni suggerite' }).click();
+    await expect(parliament).toContainText('Ricerca completata sui dati disponibili');
+    const proposal = parliament.getByRole('article', { name: 'Lista autonoma X', exact: true });
+    await expect(proposal).toContainText('Nucleo minimo di maggioranza');
+    await proposal.getByText('Ruolo dei membri', { exact: true }).click();
+    await expect(proposal).toContainText('Senza Lista autonoma X: no');
+    await input.fill('2');
+    await expect(summary.locator('text').first()).toContainText('eletti: 100');
+    await expect(summary.locator('text').last()).toContainText('maggioranza: no');
+    await expect(proposal).toHaveCount(0);
+    await expect(parliament.locator('svg g[aria-label="Lista autonoma X"] .seat')).toHaveCount(100);
+    await parliament.getByRole('combobox', { name: 'Ramo', exact: true }).selectOption('senato');
+    await expect(summary.locator('text').first()).toContainText('eletti: 50');
+    await parliament.getByRole('combobox', { name: 'Raggruppamento', exact: true }).selectOption('subject');
+    await expect(legend().getByRole('button', { name: 'Lista autonoma X', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    for (const invalid of ['0', '1001', '1.5']) {
+        await input.fill(invalid);
+        await expect(input).toHaveAttribute('aria-invalid', 'true');
+        await expect(parliament.getByRole('alert')).toContainText('Inserisci un numero intero');
+        await expect(parliament.getByRole('figure')).toHaveCount(0);
+    }
+    await input.fill('1');
+    await expect(input).toHaveAttribute('aria-invalid', 'false');
+    await expect(summary.locator('text').last()).toContainText('maggioranza: sì');
+    await parliament.getByRole('button', { name: 'Svuota selezione' }).click();
+    await expect(input).toHaveValue('1');
+    await expect(summary).toHaveCount(0);
+    await input.fill('');
+    await expect(parliament.getByText('Livelli di probabilità', { exact: true })).toBeVisible();
+    await expect(parliament.getByRole('list', { name: 'Eletti medi per soggetto', exact: true })).toBeVisible();
+    await input.fill('1');
+    await parliament.getByRole('combobox', { name: 'Raggruppamento', exact: true }).selectOption('list');
+    await legend().getByRole('button', { name: 'Lista con dati mancanti', exact: true }).click();
+    await expect(selected).toContainText('Maggioranza: non determinabile');
+    await expect(selected).toContainText('Eletti: n.d.');
+    await expect(summary.locator('text').first()).toContainText('eletti: n.d.');
+    await expect(summary.locator('text').last()).toContainText('maggioranza: n.d.');
+    await input.fill('');
+    await input.pressSequentially('417');
+    await expect(input).toHaveValue('417');
+    await expect(input).toBeFocused();
+    await expect(parliament).toContainText('Eletti della simulazione 417');
+    await expect(summary.locator('text').first()).toContainText('eletti: n.d.');
+    await page.setViewportSize({ width: 360, height: 800 });
+    expect(await parliament.evaluate(e => e.scrollWidth)).toBeLessThanOrEqual(await parliament.evaluate(e => e.clientWidth));
+    await parliament.screenshot({ path: test.info().outputPath('single-simulation-mobile.png') });
+});
+
+test('single simulation: changing scope cancels the original search and rejects stale updates', async ({ page }) => {
+    await routeComposerHarness(page, 'majority-composer-harness.ts');
+    await page.goto('/majority-harness?progressive');
+    const input = page.getByLabel('Simulazione (vuoto = tutte)', { exact: true });
+    await page.getByRole('button', { name: 'Mostra combinazioni suggerite' }).click();
+    await expect(page.getByRole('article').first()).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Interrompi ricerca' })).toBeVisible();
+    await input.fill('2');
+    await expect(page.getByRole('list', { name: 'Eletti per soggetto', exact: true })).toBeVisible();
+    await expect(page.getByRole('article')).toHaveCount(0);
+    await expect.poll(() => page.evaluate(() => (window as any).majorityCalls.filter((c: any) => c.action === 'statistics-majority-cancel').length)).toBe(1);
+    await page.evaluate(() => (window as any).releaseMajoritySearch());
+    await expect(page.getByText(/valutazioni\./)).toHaveCount(0);
+    await page.getByRole('button', { name: 'Mostra combinazioni suggerite' }).click();
+    await expect(page.getByRole('article').first()).toBeVisible();
+    await input.fill('1');
+    await expect(page.getByRole('list', { name: 'Eletti per soggetto', exact: true })).toBeVisible();
+    await expect(page.getByRole('article')).toHaveCount(0);
+    await expect.poll(() => page.evaluate(() => (window as any).majorityCalls.filter((c: any) => c.action === 'statistics-majority-cancel').length)).toBe(2);
+});
+
 test('parliament majority: central statistics share selection results across chambers and groups', async ({ page }) => {
     await routeComposerHarness(page, 'majority-composer-harness.ts');
     await page.goto('/majority-harness');
@@ -247,6 +335,11 @@ test('parliament majority: reform affiliation groups, coalition removal, unaffil
     await expect(composer).toContainText('Mediana dei seggi: 1 (1000/1000)');
     await expect(composer).not.toContainText('Maggioranza contemporanea');
     await expect(composer).not.toContainText('Uninominali');
+    await parliament.getByLabel('Simulazione (vuoto = tutte)', { exact: true }).fill('2');
+    await expect(composer).toContainText('Eletti: 1');
+    await expect(composer).toContainText('Maggioranza: no');
+    await expect(composer).not.toContainText('Mediana');
+    await expect(composer).not.toContainText('Camera');
 });
 
 test('parliament majority: catalogue, aggregation and suggestion failures stay local', async ({ page }) => {
@@ -443,6 +536,17 @@ test('majority storage and RPC: 1000 synthetic runs, both laws, unknowns, owners
         expect(item.manual.ok, item.manual.error?.message).toBe(true);
         expect(item.manual.data.joint).toEqual({ wins: 999, losses: 0, unknown: 1 });
         expect(item.manual.data.chambers[0]).toMatchObject({ median: item.law === 'politiche-reform-2026-v1' ? 200 : 220, exact: 998 });
+        const seats = item.law === 'politiche-reform-2026-v1' ? 200 : 220;
+        expect(item.singleCatalogue.ok).toBe(true);
+        expect(item.singleCatalogue.data).toMatchObject({ requested: 1000, simulation: 2, units: [expect.objectContaining({ observations: expect.objectContaining({ camera: { exact: null, confirmed: seats } }) })] });
+        expect(item.single.ok).toBe(true);
+        expect(item.single.data).toMatchObject({ simulation: 2, requested: 1, joint: { wins: 1, losses: 0, unknown: 0 } });
+        expect(item.missing.ok).toBe(true);
+        expect(item.missing.data).toMatchObject({ simulation: 3, requested: 1, joint: { wins: 0, losses: 0, unknown: 1 } });
+        expect(item.singleSuggested.ok).toBe(true);
+        expect(item.singleSuggested.data.levels).toEqual([1]);
+        expect(item.singleSuggested.data.proposals.map((p: any) => p.result)).toEqual([item.single.data]);
+        expect(item.invalidSimulation.ok).toBe(false);
         expect(item.suggested.data.proposals.map((p: any) => p.result)).toEqual([item.manual.data]);
         expect(item.suggested.data.proposals[0].levels).toEqual([0.5, 0.8, 0.95]);
         expect(item.updates.flatMap((u: any) => u.proposals)).toEqual(item.suggested.data.proposals);

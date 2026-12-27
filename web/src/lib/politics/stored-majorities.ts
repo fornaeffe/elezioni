@@ -1,9 +1,9 @@
 import type { StoredResult } from '../core/result-store';
-import { samples } from '../core/statistics-cache';
+import { samples, statisticalSample } from '../core/statistics-cache';
 import { ensureStatistics } from './reform-2026/stored-statistics';
 import { REFORM, ROSATELLUM, type Chamber, type LawId, type PoliticsScenario } from './scenario/schema';
 import { effectiveFilings } from './scenario/effective';
-import { aggregateMajorityTotals, selection, type MajorityCatalogue, type MajorityUnit } from './majority';
+import { aggregateMajorityTotals, majoritySampleCount, selection, type MajorityCatalogue, type MajorityUnit } from './majority';
 import { searchMajorities, majorityLevels, isSearchInterruption, type MajoritySamples, type MajoritySeatSeries, type MajoritySearchListener, type MajoritySearchResult } from './majority-search';
 import type { StatisticsOverview } from '../results/statistics';
 type Term = {
@@ -76,32 +76,45 @@ export function majoritySource(s: PoliticsScenario, law: string, version: string
     }
     return { catalogue: { units, chambers, requested: overview.requested, coalitions: s.subjects.coalitions.map(c => ({ id: c.id, name: c.name })), seats: { camera: 392, senato: 196 } }, terms };
 }
-async function storedSource(record: StoredResult) {
+async function storedSource(record: StoredResult, simulation?: number) {
     const run = record.politics?.run;
     if (!run) throw new Error('Majority scenario metadata unavailable');
-    return majoritySource(run.executedScenario, run.execution.scrutiny.id, run.execution.scrutiny.version, (await ensureStatistics(record)).overview);
+    const source = majoritySource(run.executedScenario, run.execution.scrutiny.id, run.execution.scrutiny.version, (await ensureStatistics(record)).overview);
+    if (simulation !== undefined) {
+        if (!Number.isSafeInteger(simulation) || simulation < 1 || simulation > source.catalogue.requested)
+            throw new RangeError('Invalid majority simulation ID');
+        source.catalogue.simulation = simulation;
+    }
+    return source;
+}
+async function* observations(record: StoredResult, series: string, simulation?: number) {
+    if (simulation === undefined) yield* samples(record.id, series);
+    else {
+        const sample = await statisticalSample(record.id, series, simulation);
+        if (sample) yield sample;
+    }
 }
 /** Load every requested unit once, preserving missing and confirmed seat semantics.
  * Manual selection loads only its units; a search reuses all units throughout. */
 async function loadSamples(record: StoredResult, source: MajoritySource, ids: string[], checkpoint: () => Promise<void>): Promise<MajoritySamples> {
-    const c = source.catalogue, result: MajoritySamples = new Map();
+    const c = source.catalogue, n = majoritySampleCount(c), result: MajoritySamples = new Map();
     for (const id of ids) {
         const byCh: Partial<Record<Chamber, MajoritySeatSeries>> = {};
         result.set(id, byCh);
         for (const ch of c.chambers) {
             const recipe = source.terms.get(id)![ch];
-            const confirmed = new Float64Array(c.requested), known = new Uint32Array(c.requested), missing = new Uint8Array(c.requested);
+            const confirmed = new Float64Array(n), known = new Uint32Array(n), missing = new Uint8Array(n);
             for (const term of recipe ?? []) {
                 let processed = 0;
-                for await (const p of samples(record.id, term.series)) {
-                    const at = p.simulation - 1;
+                for await (const p of observations(record, term.series, c.simulation)) {
+                    const at = c.simulation === undefined ? p.simulation - 1 : 0;
                     confirmed[at] += term.sign * (p.y ?? p.confirmed);
                     if (p.y !== null) known[at]++;
                     if (++processed % 256 === 0) await checkpoint();
                 }
                 await checkpoint();
             }
-            for (let sim = 0; sim < c.requested; sim++) {
+            for (let sim = 0; sim < n; sim++) {
                 const exact = recipe != null && known[sim] === recipe.length;
                 if (!exact) {
                     missing[sim] = 1;
@@ -116,17 +129,30 @@ async function loadSamples(record: StoredResult, source: MajoritySource, ids: st
     }
     return result;
 }
-export async function storedMajorities(record: StoredResult, ids?: string[], checkpoint: () => Promise<void> = async () => {}) {
-    const source = await storedSource(record), c = source.catalogue;
-    if (ids === undefined) return c;
+/** Attach exact/conservative observations without overwriting archive means. */
+function attachObservations(c: MajorityCatalogue, loaded: MajoritySamples) {
+    if (c.simulation === undefined) return;
+    for (const u of c.units) u.observations = Object.fromEntries(c.chambers.map(ch => {
+        const s = loaded.get(u.id)![ch]!;
+        return [ch, { confirmed: s.confirmed[0], exact: s.missing[0] ? null : s.confirmed[0] }];
+    }));
+}
+export async function storedMajorities(record: StoredResult, ids?: string[], {
+    checkpoint = async () => {}, simulation,
+}: { checkpoint?: () => Promise<void>; simulation?: number } = {}) {
+    const source = await storedSource(record, simulation), c = source.catalogue, n = majoritySampleCount(c);
+    if (ids === undefined) {
+        if (simulation !== undefined) attachObservations(c, await loadSamples(record, source, c.units.map(u => u.id), checkpoint));
+        return c;
+    }
     const selected = selection(c, ids);
     // Keep manual aggregation O(N), independently of the size of the selection.
-    const totals = new Map(c.chambers.map(ch => [ch, { confirmed: new Float64Array(c.requested), missing: new Uint8Array(c.requested) }]));
+    const totals = new Map(c.chambers.map(ch => [ch, { confirmed: new Float64Array(n), missing: new Uint8Array(n) }]));
     for (const id of selected) {
         const unit = (await loadSamples(record, source, [id], checkpoint)).get(id)!;
         for (const ch of c.chambers) {
             const target = totals.get(ch)!, part = unit[ch]!;
-            for (let i = 0; i < c.requested; i++) {
+            for (let i = 0; i < n; i++) {
                 target.confirmed[i] += part.confirmed[i];
                 target.missing[i] ||= part.missing[i];
             }
@@ -138,16 +164,17 @@ export async function storedMajorities(record: StoredResult, ids?: string[], che
     });
 }
 export async function storedMajoritySearch(record: StoredResult, options: {
-    levels?: number[]; respectCoalitions?: boolean; checkpoint: () => Promise<void>; onUpdate?: MajoritySearchListener;
+    levels?: number[]; simulation?: number; respectCoalitions?: boolean; checkpoint: () => Promise<void>; onUpdate?: MajoritySearchListener;
 }): Promise<MajoritySearchResult> {
-    const levels = majorityLevels(options.levels);
+    const levels = majorityLevels(options.simulation === undefined ? options.levels : [1]);
     options.onUpdate?.({ phase: 'loading', evaluated: 0, found: 0, proposals: [] });
-    const source = await storedSource(record), c = source.catalogue;
+    const source = await storedSource(record, options.simulation), c = source.catalogue;
     let loaded: MajoritySamples;
     try { loaded = await loadSamples(record, source, c.units.map(u => u.id), options.checkpoint); }
     catch (error) {
         if (!isSearchInterruption(error)) throw error;
         return { catalogue: c, levels, respectCoalitions: options.respectCoalitions ?? true, proposals: [], evaluated: 0, status: 'interrupted', uncertain: true };
     }
+    attachObservations(c, loaded);
     return searchMajorities(c, loaded, { ...options, levels });
 }

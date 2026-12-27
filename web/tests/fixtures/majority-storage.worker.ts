@@ -34,6 +34,11 @@ self.onmessage = async () => {
             const call = (action: Parameters<typeof handleResultService>[0]['action'], extra: object = {}) => handleResultService({ type: 'result-service', requestId: 1, action, resultId: id, owner, ...extra });
             const started = performance.now();
             const manual = await call('statistics-majority', { majorityUnits: ['list:x'] });
+            const singleCatalogue = await call('statistics-majority', { simulation: 2 });
+            const single = await call('statistics-majority', { simulation: 2, majorityUnits: ['list:x'] });
+            const missing = await call('statistics-majority', { simulation: 3, majorityUnits: ['list:x'] });
+            const singleSuggested = await call('statistics-majority-suggestions', { simulation: 2, majorityLevels: [0.5] });
+            const invalidSimulation = await call('statistics-majority', { simulation: 1001 });
             const updates: unknown[] = [];
             const suggested = await handleResultService({ type: 'result-service', requestId: 2, action: 'statistics-majority-suggestions', resultId: id, owner }, undefined, update => updates.push(update));
             const foreign = await call('statistics-majority', { owner: 'foreign' });
@@ -42,7 +47,7 @@ self.onmessage = async () => {
             await new Promise(resolve => setTimeout(resolve, 0));
             await call('statistics-majority-cancel', { majorityJob: 'cancel-me' });
             const cancelled = await pending;
-            observations.push({ law, manual, suggested, updates, foreign, invalid, cancelled, elapsedMs: performance.now() - started });
+            observations.push({ law, manual, singleCatalogue, single, missing, singleSuggested, invalidSimulation, suggested, updates, foreign, invalid, cancelled, elapsedMs: performance.now() - started });
             await deleteStoredResult(id, owner);
         }
         self.postMessage({ observations });

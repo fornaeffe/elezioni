@@ -5,7 +5,7 @@ import '../../src/lib/ui/token.css';
 import '../../src/lib/ui/base.css';
 import Component from '../../src/lib/politics/PoliticsParliament.svelte';
 import type { ResultServiceClient } from '../../src/lib/core/result-service-client';
-import { aggregateMajority, type MajorityCatalogue } from '../../src/lib/politics/majority';
+import { aggregateMajority, majoritySampleCount, majorityUnitValue, type MajorityCatalogue } from '../../src/lib/politics/majority';
 import { searchMajorities, type MajoritySamples, type MajoritySearchListener } from '../../src/lib/politics/majority-search';
 import { emptySummary, type StatisticsOverview } from '../../src/lib/results/statistics';
 import { denseMajorityFamilies } from './majority-dense-families';
@@ -37,23 +37,39 @@ const overview: StatisticsOverview = { requested: 1000, saved: 1000, legacy: fal
 const calls: {
     action: string;
     ids?: string[];
+    simulation?: number;
 }[] = [];
 Object.assign(window, { majorityCalls: calls });
 const jobs = new Map<string, AbortController>();
 let release = () => {};
+function catalogueAt(simulation?: number): MajorityCatalogue {
+    if (simulation === undefined) return catalogue;
+    return { ...catalogue, simulation, units: catalogue.units.map(u => ({ ...u,
+        observations: Object.fromEntries(catalogue.chambers.map(ch => {
+            const count = u.means[ch];
+            const seats = count === undefined ? null : count * (simulation === 2 && u.id === 'list:x' ? 0.5 : 1);
+            return [ch, { exact: seats, confirmed: seats ?? 0 }];
+        })),
+    })) };
+}
 const client = { call: async (action: string, fields: {
-        majorityUnits?: string[]; majorityJob?: string;
+        majorityUnits?: string[]; majorityJob?: string; simulation?: number;
     }) => {
-        calls.push({ action, ids: fields.majorityUnits });
+        calls.push({ action, ids: fields.majorityUnits, ...(fields.simulation === undefined ? {} : { simulation: fields.simulation }) });
         await new Promise(resolve => setTimeout(resolve, fields.majorityUnits?.includes('list:a') ? 100 : 10));
         if (options.has('catalogueError') && action === 'statistics-majority' && !fields.majorityUnits) throw new Error('Controlled catalogue failure');
         if (options.has('resultError') && fields.majorityUnits) throw new Error('Controlled aggregation failure');
         if (options.has('suggestionsError') && action === 'statistics-majority-suggestions') throw new Error('Controlled suggestions failure');
         if (action === 'statistics-majority-cancel') { jobs.get(fields.majorityJob!)?.abort(); release(); return null; }
-        const calculate = (ids: string[]) => aggregateMajority(catalogue, ids, (id, ch) => ({ exact: catalogue.units.find(u => u.id === id)!.means[ch] ?? null, confirmed: 0 }));
-        return fields.majorityUnits ? calculate(fields.majorityUnits) : catalogue;
-    }, searchMajorities: async (fields: { majorityJob: string; majorityLevels: number[]; majorityRespectCoalitions?: boolean }, onUpdate: MajoritySearchListener) => {
-        calls.push({ action: 'statistics-majority-suggestions' });
+        const c = catalogueAt(fields.simulation);
+        const calculate = (ids: string[]) => aggregateMajority(c, ids, (id, ch) => {
+            const u = c.units.find(u => u.id === id)!;
+            return u.observations?.[ch] ?? { exact: u.means[ch] ?? null, confirmed: 0 };
+        });
+        return fields.majorityUnits ? calculate(fields.majorityUnits) : c;
+    }, searchMajorities: async (fields: { majorityJob: string; majorityLevels: number[]; majorityRespectCoalitions?: boolean; simulation?: number }, onUpdate: MajoritySearchListener) => {
+        calls.push({ action: 'statistics-majority-suggestions', ...(fields.simulation === undefined ? {} : { simulation: fields.simulation }) });
+        const c = catalogueAt(fields.simulation), n = majoritySampleCount(c);
         if (options.has('suggestionsError')) throw new Error('Controlled suggestions failure');
         if (options.has('denseShared')) {
             const proposals = denseMajorityFamilies(catalogue);
@@ -64,9 +80,9 @@ const client = { call: async (action: string, fields: {
             return { catalogue, levels: fields.majorityLevels, respectCoalitions: fields.majorityRespectCoalitions ?? true, proposals, evaluated: 10000, status: 'complete', uncertain: false };
         }
         const controller = new AbortController(); jobs.set(fields.majorityJob, controller);
-        const samples: MajoritySamples = new Map(catalogue.units.map(u => [u.id, Object.fromEntries(catalogue.chambers.map(ch => [ch, {
-            confirmed: new Float64Array(catalogue.requested).fill(u.means[ch] ?? 0),
-            missing: new Uint8Array(catalogue.requested).fill(u.means[ch] === undefined ? 1 : 0),
+        const samples: MajoritySamples = new Map(c.units.map(u => [u.id, Object.fromEntries(c.chambers.map(ch => [ch, {
+            confirmed: new Float64Array(n).fill(majorityUnitValue(c, u, ch).value ?? 0),
+            missing: new Uint8Array(n).fill(majorityUnitValue(c, u, ch).minimum ? 1 : 0),
         }]))]));
         if (options.has('families')) for (const [id, byCh] of samples) for (const ch of catalogue.chambers) {
             const scale = ch === 'camera' ? 1 : 0.5;
@@ -75,7 +91,7 @@ const client = { call: async (action: string, fields: {
         }
         let hold: Promise<void> | undefined, sent = false;
         Object.assign(window, { releaseMajoritySearch: () => release() });
-        try { return await searchMajorities(catalogue, samples, { levels: fields.majorityLevels, respectCoalitions: fields.majorityRespectCoalitions, onUpdate: update => {
+        try { return await searchMajorities(c, samples, { levels: fields.majorityLevels, respectCoalitions: fields.majorityRespectCoalitions, onUpdate: update => {
             onUpdate(update);
             if (update.proposals.length && !sent) {
                 sent = true;

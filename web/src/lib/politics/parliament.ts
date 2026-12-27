@@ -1,7 +1,7 @@
 import type { StatisticsOverview } from '../results/statistics';
 import { parliamentLayout, type ParliamentGroup } from '../results/parliament-layout';
 import type { Chamber } from './scenario/schema';
-import type { MajorityCatalogue, MajorityUnit } from './majority';
+import { majorityUnitValue, type MajorityCatalogue, type MajorityUnit } from './majority';
 
 export interface SelectableParliamentGroup extends ParliamentGroup {
   unitIds: string[];
@@ -9,22 +9,23 @@ export interface SelectableParliamentGroup extends ParliamentGroup {
 
 export type ParliamentSelection = boolean | 'mixed';
 
-/** Sum unrounded unit means, including units hidden inside partial coalitions. */
-export function parliamentSelectedMean(catalogue: MajorityCatalogue, ids: readonly string[], chamber: Chamber) {
+/** Sum unit values, including units hidden inside partial coalitions. */
+export function parliamentSelectedSeats(catalogue: MajorityCatalogue, ids: readonly string[], chamber: Chamber) {
   const units = catalogue.units.filter(u => ids.includes(u.id));
-  const means = units.flatMap(u => u.means[chamber] === undefined ? [] : [u.means[chamber]!]);
+  const observations = units.map(u => majorityUnitValue(catalogue, u, chamber));
+  const values = observations.flatMap(o => o.value === null ? [] : [o.value]);
   return {
-    mean: means.length ? means.reduce((sum, mean) => sum + mean, 0) : null,
-    minimum: means.length < units.length || units.some(u => u.minimum),
+    value: values.length ? values.reduce((sum, value) => sum + value, 0) : null,
+    minimum: values.length < units.length || observations.some(o => o.minimum),
   };
 }
 
 /** Round and position the disjoint units once, then relabel their seats.
- * Aggregating means before rounding can transfer a seat between unrelated units.
+ * Aggregating values before rounding can transfer a seat between unrelated units.
  * Groups partition the same units in either view, even when not contiguous. */
 export function parliamentGroupLayout(units: readonly SelectableParliamentGroup[],
   groups: readonly SelectableParliamentGroup[]) {
-  const layout = parliamentLayout(units.map(u => u.mean ?? 0));
+  const layout = parliamentLayout(units.map(u => u.value ?? 0));
   const owners = new Map(groups.flatMap((g, index) => g.unitIds.map(id => [id, index] as const)));
   return { ...layout, dots: layout.dots.map(dot => ({ ...dot, group: owners.get(units[dot.group].id)! })) };
 }
@@ -40,10 +41,8 @@ export function parliamentGroups(overview: StatisticsOverview, catalogue: Majori
     series.find(s => s.owner === owner && s.kind === kind)?.color
     ?? overview.series.find(s => s.owner === owner && s.kind === kind)?.color ?? '#64748b';
   function group(id: string, name: string, color: string, units: MajorityUnit[]): SelectableParliamentGroup {
-    const means = units.flatMap(u => u.means[chamber] === undefined ? [] : [u.means[chamber]!]);
     return { id, name, color, unitIds: units.map(u => u.id),
-      mean: means.length ? means.reduce((sum, n) => sum + n, 0) : null,
-      minimum: means.length < units.length || units.some(u => u.minimum) };
+      ...parliamentSelectedSeats(catalogue, units.map(u => u.id), chamber) };
   }
   const unitGroup = (u: MajorityUnit) => group(u.id, u.name,
     u.kind === 'uninominal' ? color(`coalition:${u.coalition}`, 'subject') : color(u.id, 'list'), [u]);

@@ -5,12 +5,15 @@ export interface MajorityUnit {
     kind: 'list' | 'uninominal' | 'unaffiliated';
     coalition: string | null;
     means: Partial<Record<Chamber, number>>;
+    observations?: Partial<Record<Chamber, SeatObservation>>;
     minimum: boolean;
 }
 export interface MajorityCatalogue {
     units: MajorityUnit[];
     chambers: Chamber[];
     requested: number;
+    /** Original simulation ID; requested retains the archive's denominator. */
+    simulation?: number;
     coalitions: {
         id: string;
         name: string;
@@ -32,12 +35,25 @@ export interface MajorityChamber extends MajorityProbability {
     threshold: number;
     median: number | null;
     exact: number;
+    observation?: SeatObservation;
 }
 export interface MajorityResult {
     ids: string[];
+    /** Number of evaluated samples: archive requested count, or one when filtered. */
     requested: number;
+    simulation?: number;
     chambers: MajorityChamber[];
     joint: MajorityProbability | null;
+}
+export const majoritySampleCount = (c: MajorityCatalogue) => c.simulation === undefined ? c.requested : 1;
+export function majorityOutcome(p: MajorityProbability) {
+    return p.wins ? 'sì' : p.losses ? 'no' : 'non determinabile';
+}
+/** Values for presentation and search ordering; never store exact counts as means. */
+export function majorityUnitValue(c: MajorityCatalogue, u: MajorityUnit, chamber: Chamber) {
+    if (c.simulation === undefined) return { value: u.means[chamber] ?? null, minimum: u.minimum };
+    const o = u.observations?.[chamber];
+    return { value: o ? o.exact ?? (o.confirmed > 0 ? o.confirmed : null) : null, minimum: o?.exact == null };
 }
 export const threshold = (seats: number) => Math.floor(seats / 2) + 1;
 export type MajorityState = -1 | 0 | 1;
@@ -50,7 +66,7 @@ export function jointMajorityState(states: MajorityState[]): MajorityState {
 /** Same outcome contract as the detailed aggregation, without sorting medians. */
 export function evaluateMajority(c: MajorityCatalogue, read: (ch: Chamber, simulation: number) => SeatObservation): MajorityProbability {
     const result = { wins: 0, losses: 0, unknown: 0 };
-    for (let sim = 1; sim <= c.requested; sim++) {
+    for (let sim = 1; sim <= majoritySampleCount(c); sim++) {
         const state = jointMajorityState(c.chambers.map(ch => majorityState(read(ch, sim), threshold(c.seats[ch]!))));
         if (state === 1) result.wins++;
         else if (state === 0) result.losses++;
@@ -84,7 +100,7 @@ export function aggregateMajorityTotals(c: MajorityCatalogue, ids: string[], rea
         const seats = c.seats[chamber]!;
         const t = threshold(seats);
         const values: number[] = [], outcomes: MajorityState[] = [];
-        for (let sim = 1; sim <= c.requested; sim++) {
+        for (let sim = 1; sim <= majoritySampleCount(c); sim++) {
             const o = read(chamber, sim);
             if (o.exact !== null)
                 values.push(o.exact);
@@ -94,9 +110,10 @@ export function aggregateMajorityTotals(c: MajorityCatalogue, ids: string[], rea
         values.sort((a, b) => a - b);
         const n = values.length;
         return { chamber, seats, threshold: t, ...count(outcomes), exact: n,
+            ...(c.simulation === undefined ? {} : { observation: read(chamber, 1) }),
             median: n ? (values[Math.floor((n - 1) / 2)] + values[Math.ceil((n - 1) / 2)]) / 2 : null };
     });
-    return { ids, requested: c.requested, chambers, joint: states.length === 2 ? count(states[0].map((s, i) => jointMajorityState([s, states[1][i]]))) : null };
+    return { ids, requested: majoritySampleCount(c), ...(c.simulation === undefined ? {} : { simulation: c.simulation }), chambers, joint: states.length === 2 ? count(states[0].map((s, i) => jointMajorityState([s, states[1][i]]))) : null };
 }
 function count(states: number[]): MajorityProbability { return { wins: states.filter(s => s === 1).length, losses: states.filter(s => s === 0).length, unknown: states.filter(s => s === -1).length }; }
 export function majorityProbability(p: MajorityProbability, n: number) {

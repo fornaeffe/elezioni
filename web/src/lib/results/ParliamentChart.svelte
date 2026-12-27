@@ -3,13 +3,14 @@
   import type { parliamentLayout, ParliamentGroup } from './parliament-layout';
   import { displayNumber } from './chart-builders';
 
-  let { groups, layout, chamber, selection, onToggle, center }: {
+  let { groups, layout, chamber, selection, onToggle, center, single = false }: {
     groups: ParliamentGroup[];
     layout: ReturnType<typeof parliamentLayout>;
     chamber: string;
     selection: ReadonlyMap<string, boolean | 'mixed'>;
     onToggle: (id: string) => void;
     center?: Snippet;
+    single?: boolean;
   } = $props();
   let focused = $state<string | null>(null);
   // A new layout/grouping invalidates the last pointer target. Pointer events
@@ -21,10 +22,11 @@
     for (const dot of layout.dots) dots[dot.group].push(dot);
     return dots;
   });
-  const total = $derived(groups.some(g => g.mean !== null) ? groups.reduce((sum, g) => sum + (g.mean ?? 0), 0) : null);
-  const minimum = $derived(groups.some(g => g.minimum || g.mean === null));
-  const description = $derived(`${chamber}: ${total === null ? 'eletti medi non disponibili' : `${minimum ? 'almeno ' : ''}${displayNumber(total)} eletti medi`}. Selezione anche nella legenda.`);
-  const meanLabel = (g: ParliamentGroup) => g.mean === null ? 'n.d.' : `${g.minimum ? '≥ ' : ''}${displayNumber(g.mean)}`;
+  const total = $derived(groups.some(g => g.value !== null) ? groups.reduce((sum, g) => sum + (g.value ?? 0), 0) : null);
+  const minimum = $derived(groups.some(g => g.minimum || g.value === null));
+  const quantity = $derived(single ? 'eletti' : 'eletti medi');
+  const description = $derived(`${chamber}: ${total === null ? `${quantity} non disponibili` : `${minimum ? 'almeno ' : ''}${displayNumber(total)} ${quantity}`}. Selezione anche nella legenda.`);
+  const seatLabel = (g: ParliamentGroup) => g.value === null ? 'n.d.' : `${g.minimum ? '≥ ' : ''}${displayNumber(g.value)}`;
 </script>
 
 <figure>
@@ -41,7 +43,7 @@
         {#each dotsByGroup[index] as dot, i (i)}
           <circle class="halo" cx={dot.x} cy={dot.y} r={layout.radius * 1.23} />
           <circle class="seat" cx={dot.x} cy={dot.y} r={layout.radius} fill={group.color}>
-            <title>{group.name}: {meanLabel(group)} eletti medi. Clicca per selezionare o deselezionare.</title>
+            <title>{group.name}: {seatLabel(group)} {quantity}. Clicca per selezionare o deselezionare.</title>
           </circle>
         {/each}
       </g>
@@ -53,11 +55,11 @@
     </g>
   </svg>
   <figcaption>
-    <strong>{chamber}: {total === null ? 'n.d.' : `${minimum ? '≥ ' : ''}${displayNumber(total)}`} eletti medi</strong>
+    <strong>{chamber}: {total === null ? 'n.d.' : `${minimum ? '≥ ' : ''}${displayNumber(total)}`} {quantity}</strong>
     <p>
-      Un pallino rappresenta un eletto. Le medie delle singole liste e delle
+      Un pallino rappresenta un eletto. {#if !single}Le medie delle singole liste e delle
       altre unità sono arrotondate ai seggi interi conservando il totale
-      arrotondato; la legenda riporta le medie prima dell’arrotondamento.
+      arrotondato; la legenda riporta le medie prima dell’arrotondamento.{/if}
       L’ordine segue quello dei soggetti nello scenario, senza indicare una
       collocazione politica.
     </p>
@@ -66,16 +68,16 @@
       L’anello indica la selezione;
       l’anello tratteggiato indica una coalizione selezionata in parte.
     </p>
-    {#if groups.some(g => g.mean === null)}
-      <p>Le medie non disponibili (n.d.) restano selezionabili nella legenda, senza pallini. Quando sono disponibili solo alcune medie, il totale rappresentato è un minimo.</p>
+    {#if groups.some(g => g.value === null)}
+      <p>Le unità con dati non disponibili (n.d.) restano selezionabili nella legenda, senza pallini. Quando sono disponibili solo alcuni dati, il totale rappresentato è un minimo.</p>
     {/if}
-    <ul aria-label="Eletti medi per soggetto">
+    <ul aria-label={single ? 'Eletti per soggetto' : 'Eletti medi per soggetto'}>
       {#each groups as group (group.id)}
         {@const state = selection.get(group.id) ?? false}
         <li>
           <button type="button" aria-label={group.name} aria-pressed={state} data-selected={String(state)}
             onfocus={() => focused = group.id} onblur={() => focused = null} onclick={() => onToggle(group.id)}>
-            <span class="swatch" style:background={group.color}></span><span>{group.name}</span><strong>{meanLabel(group)}</strong>
+            <span class="swatch" style:background={group.color}></span><span>{group.name}</span><strong>{seatLabel(group)}</strong>
             {#if state}<small>{state === 'mixed' ? 'Selezione parziale' : 'Selezionato'}</small>{/if}
           </button>
         </li>

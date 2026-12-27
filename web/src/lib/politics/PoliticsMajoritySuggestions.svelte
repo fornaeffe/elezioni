@@ -11,9 +11,11 @@
     onSelect: (ids: readonly string[]) => void;
   } = $props();
   const uid = $props.id();
+  const single = $derived(catalogue.simulation !== undefined);
   let levelText = $state('50; 80; 95');
   let respectCoalitions = $state(true);
   const parsed = $derived.by(() => {
+    if (single) return { levels: [1], error: '' };
     try { return { levels: parseMajorityLevels(levelText), error: '' }; }
     catch { return { levels: [], error: 'Inserisci percentuali maggiori di 0 e fino a 100, separate da punto e virgola.' }; }
   });
@@ -35,7 +37,7 @@
     if (parsed.error) return;
     dispose();
     // Capture the original session/client: parent teardown may already expose a replacement.
-    const request = { resultId, owner, majorityJob: crypto.randomUUID(), majorityLevels: [...parsed.levels], majorityRespectCoalitions: respectCoalitions };
+    const request = { resultId, owner, simulation: catalogue.simulation, majorityJob: crypto.randomUUID(), majorityLevels: [...parsed.levels], majorityRespectCoalitions: respectCoalitions };
     const jobClient = client;
     const job = { cancel: () => { void jobClient.call('statistics-majority-cancel', request).catch(() => {}); } };
     active = job;
@@ -72,13 +74,15 @@
   <h4>Cerca possibili maggioranze</h4>
   <label class="coalitions"><input type="checkbox" bind:checked={respectCoalitions} disabled={running} aria-describedby={`${uid}-coalitions-help`} /> Mantieni intere le coalizioni negli accordi con altri soggetti</label>
   <p id={`${uid}-coalitions-help`}>Sono ammessi sottoinsiemi di una sola coalizione. Per unirli ad altri soggetti occorre includere tutta la coalizione; disattiva il vincolo per esplorare anche ricomposizioni parziali.</p>
-  <details>
+  {#if !single}<details>
     <summary>Livelli di probabilità</summary>
     <label for={`${uid}-levels`}>Livelli di probabilità (%)</label>
     <input id={`${uid}-levels`} bind:value={levelText} disabled={running} aria-invalid={Boolean(parsed.error)} aria-describedby={`${uid}-help${parsed.error ? ` ${uid}-error` : ''}`} />
     <p id={`${uid}-help`}>Separa i livelli con «;», ad esempio 50; 80; 95. Ogni nucleo deve raggiungere il livello e perderlo togliendo una componente ammessa dai vincoli: negli accordi misti, una coalizione intera oppure un soggetto autonomo.</p>
     {#if parsed.error}<p id={`${uid}-error`} role="alert">{parsed.error}</p>{/if}
-  </details>
+  </details>{:else}
+    <p>La ricerca trova i nuclei minimi che raggiungono la maggioranza {catalogue.chambers.length === 2 ? 'contemporaneamente alla Camera e al Senato' : 'nel ramo rinnovato'} nella simulazione {catalogue.simulation}.</p>
+  {/if}
   <button onclick={search} disabled={running || Boolean(parsed.error)}>Mostra combinazioni suggerite</button>
   {#if running}<button onclick={stop} disabled={status === 'stopping'}>Interrompi ricerca</button>{/if}
   {#if status !== 'idle'}
@@ -91,8 +95,7 @@
       {:else}Ricerca non completata. Le proposte già verificate restano disponibili.{/if}
       {proposals.size.toLocaleString('it-IT')} nuclei trovati · {evaluated.toLocaleString('it-IT')} valutazioni.
     </p>
-    <p>Le probabilità riguardano il raggiungimento dei seggi, se i soggetti si alleassero; non la probabilità di un accordo politico. L’ordine segue la scoperta, non una graduatoria.</p>
-    {#if uncertain}<p>Esiti incompleti: sono mostrati solo nuclei la cui probabilità e minimalità sono dimostrate dai dati disponibili. Altre combinazioni potrebbero non essere certificabili.</p>{/if}
+    {#if uncertain}<p>Esiti incompleti: sono mostrati solo nuclei la cui {single ? 'maggioranza' : 'probabilità'} e minimalità sono dimostrate dai dati disponibili. Altre combinazioni potrebbero non essere certificabili.</p>{/if}
     {#if failure}
       <p role="alert">Ricerca non completata. Riprova con «Mostra combinazioni suggerite».</p>
       <details><summary>Dettagli dell’errore</summary><pre>{JSON.stringify(errorDiagnostic(failure, 'RESULT_SERVICE_ERROR'), null, 2)}</pre></details>
@@ -106,7 +109,7 @@
       <p>Visualizzate {shown} di {families.length} famiglie trovate.</p>
       <button onclick={() => shown += 10}>Mostra altre famiglie ({families.length - shown})</button>
     {/if}
-    {#if status === 'complete' && !proposals.size}<p>Nessuna combinazione raggiunge i livelli scelti con minimalità verificabile. Puoi cambiare i livelli o usare il compositore manuale.</p>{/if}
+    {#if status === 'complete' && !proposals.size}<p>{single ? 'Nessuna combinazione raggiunge la maggioranza con minimalità verificabile. Puoi usare il compositore manuale.' : 'Nessuna combinazione raggiunge i livelli scelti con minimalità verificabile. Puoi cambiare i livelli o usare il compositore manuale.'}</p>{/if}
   {/if}
 </div>
 

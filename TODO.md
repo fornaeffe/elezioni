@@ -9,46 +9,6 @@ meantime, the linked file has been edited and the link has not been updated.
 
 ## Future work
 
-- [x] Fix the readonly palette test blocking acceptance preparation type checks;
-  verify cloned list identity without mutation. See
-  [verification](docs/history/2026/2026-12-26-default-palette-readonly-test.md).
-- [x] Verify AVS + PD + M5S against the completed default archive through both the
-  search core and IndexedDB/worker. The user resolved the display discrepancy
-  by restarting the dev server; see [evidence](docs/history/2026/2026-12-26-majority-default-archive-verification.md).
-- [x] Default majority searches to intact coalitions in mixed agreements, with an
-  opt-out and minimality over admissible subsets; reduce family grouping and DOM
-  costs. See [verification](docs/history/2026/2026-12-26-majority-coalition-constraints-and-ui.md).
-- [x] Replace mean-ranked majority suggestions with progressive, certified minimal
-  nuclei at configurable probability levels, reinforcement families and retained
-  results on interruption. See [contract](docs/tasks/politics-majority-search.md)
-  and [verification](docs/history/2026/2026-12-26-progressive-minimal-majorities.md).
-- [x] Rename the majority details component to `PoliticsMajorityStats`, move
-  selection clearing into Parliament's filters and align tests with the revised
-  labels. See [verification](docs/history/2026/2026-12-26-parliament-majority-stats.md).
-- [x] Show selected mean seats, median total seats and majority probability in
-  Parliament's center for the active chamber, sharing the composer's aggregation.
-  See [verification](docs/history/2026/2026-12-26-parliament-selection-statistics.md).
-- [x] Keep Parliament hover highlighting across seat gaps and clear it in the
-  central semicircle or outside the chart. See
-  [verification](docs/history/2026/2026-12-26-parliament-stable-hover.md).
-- [x] Replace the Parliament SVG group's rectangular focus outline with seat
-  focus styling while preserving legend keyboard indicators. See
-  [verification](docs/history/2026/2026-12-26-parliament-focus-indicator.md).
-- [x] Preserve each Parliament dot's position and unit ownership when switching
-  between lists and coalitions, including fractional-seat rounding. See
-  [verification](docs/history/2026/2026-12-26-parliament-stable-grouping.md).
-- [x] Integrate the majority composer into Parliament with dot/legend selection,
-  complete/partial coalition rings and shared selection across views. See
-  [verification](docs/history/2026/2026-12-26-parliament-majority-selection.md).
-- [x] Preserve majority-search identity during result-session teardown, preventing
-  missing results and cancellation against a replacement session. See
-  [verification](docs/history/2026/2026-12-26-majority-session-teardown.md).
-- [x] Verify default list/coalition reordering against manifests, refresh local
-  release packaging and remove order assumptions from palette/filing tests. See
-  [verification](docs/history/2026/2026-12-26-default-order-packaging.md).
-- [x] Add the majority composer with correlated probabilities, median seats and
-  up to twenty suggestions selected by unit count and mean seats. See
-  [verification and limitations](docs/history/2026/2026-12-26-majority-composer-implementation.md).
 - [ ] Add a per-fixed-candidate result section, showing for each fixed candidate
   the election probability, global and for each of its slots (if filed in more 
   than one slot).
@@ -65,6 +25,8 @@ meantime, the linked file has been edited and the link has not been updated.
       to https://github.com/fornaeffe/valore_voto)
     - most effective vote score, as designed in https://github.com/fornaeffe/valore_voto,
       counting nationwide effects.
+- [ ] Design a deeper single-simulation inspection workflow, including seat
+  categories and unresolved outcomes; entry from simulation messages is deferred.
 - [ ] For about 5-6 seconds the politics page stay non-interactive on opening.
   Inpsect and diagnose the problem, and propose a fix if easily feasible, 
   otherwise evaluate a visual representation of the not-yet-ready state (other

@@ -25,7 +25,9 @@
       {:catch error}{@render failure('Impossibile calcolare la maggioranza. Riprova modificando la selezione.',error)}{/await}
     {:else}<p>Seleziona almeno una voce nel Parlamento o nella legenda per calcolare la maggioranza.</p>{/if}
   </div>
-  <PoliticsMajoritySuggestions {client} {resultId} {owner} {catalogue} {onSelect} />
+  {#key catalogue.simulation}
+    <PoliticsMajoritySuggestions {client} {resultId} {owner} {catalogue} {onSelect} />
+  {/key}
 </section>
 <style>
   section { border-block-start: 1px solid var(--color-border); margin-block-start: var(--space-4); padding-block-start: var(--space-4); }

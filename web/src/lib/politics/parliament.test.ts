@@ -2,11 +2,27 @@ import { describe, expect, it } from 'vitest';
 import { addSample, emptySummary, type StatisticsOverview } from '../results/statistics';
 import { rosatellumSeries } from './execution/result-presentation';
 import { fixture } from './scenario/scenario.fixture';
-import { parliamentGroupLayout, parliamentGroups, parliamentSelectedMean, parliamentSelection, toggleParliamentGroup } from './parliament';
 import { parliamentLayout } from '../results/parliament-layout';
 import { majoritySource } from './stored-majorities';
 import { ROSATELLUM } from './scenario/schema';
 import type { MajorityCatalogue } from './majority';
+import { parliamentGroupLayout, parliamentGroups, parliamentSelectedSeats, parliamentSelection, toggleParliamentGroup } from './parliament';
+
+it('uses exact original-run observations in both groupings without rounding or changing selection', () => {
+  const c: MajorityCatalogue = { requested: 1000, simulation: 417, chambers: ['camera'], seats: { camera: 392 }, coalitions: [{ id: 'c', name: 'C' }], units: [
+    { id: 'a', name: 'A', kind: 'list', coalition: 'c', means: { camera: 1.4 }, minimum: true, observations: { camera: { exact: 197, confirmed: 197 } } },
+    { id: 'b', name: 'B', kind: 'list', coalition: 'c', means: { camera: 1.8 }, minimum: false, observations: { camera: { exact: 0, confirmed: 0 } } },
+    { id: 'x', name: 'X', kind: 'list', coalition: null, means: { camera: 300 }, minimum: false, observations: { camera: { exact: null, confirmed: 5 } } },
+  ] };
+  const o = { requested: 1000, series: [] } as unknown as StatisticsOverview;
+  const units = parliamentGroups(o, c, 'camera', 'list');
+  const groups = parliamentGroups(o, c, 'camera', 'subject');
+  expect(units.map(u => [u.value, u.minimum])).toEqual([[197, false], [0, false], [5, true]]);
+  expect(groups[0]).toMatchObject({ value: 197, minimum: false, unitIds: ['a', 'b'] });
+  expect(parliamentGroupLayout(units, groups).dots).toHaveLength(202);
+  expect(parliamentSelectedSeats(c, ['a', 'b'], 'camera')).toEqual({ value: 197, minimum: false });
+  expect(parliamentSelection(groups[0].unitIds, ['a'])).toBe('mixed');
+});
 
 describe('parliament presentation', () => {
   it('sums unrounded selected means once and distinguishes zero, missing and minimum values', () => {
@@ -15,12 +31,12 @@ describe('parliament presentation', () => {
       { id: 'b', name: 'B', kind: 'list', coalition: null, means: { camera: 20.25, senato: 0 }, minimum: false },
       { id: 'missing', name: 'Missing', kind: 'list', coalition: null, means: {}, minimum: true },
     ] };
-    expect(parliamentSelectedMean(catalogue, ['a', 'b', 'a'], 'camera')).toEqual({ mean: 120.5, minimum: false });
-    expect(parliamentSelectedMean(catalogue, ['b'], 'senato')).toEqual({ mean: 0, minimum: false });
-    expect(parliamentSelectedMean(catalogue, ['missing'], 'camera')).toEqual({ mean: null, minimum: true });
-    expect(parliamentSelectedMean(catalogue, ['a', 'missing'], 'camera')).toEqual({ mean: 100.25, minimum: true });
+    expect(parliamentSelectedSeats(catalogue, ['a', 'b', 'a'], 'camera')).toEqual({ value: 120.5, minimum: false });
+    expect(parliamentSelectedSeats(catalogue, ['b'], 'senato')).toEqual({ value: 0, minimum: false });
+    expect(parliamentSelectedSeats(catalogue, ['missing'], 'camera')).toEqual({ value: null, minimum: true });
+    expect(parliamentSelectedSeats(catalogue, ['a', 'missing'], 'camera')).toEqual({ value: 100.25, minimum: true });
     catalogue.units[0].minimum = true;
-    expect(parliamentSelectedMean(catalogue, ['a'], 'senato')).toEqual({ mean: 50, minimum: true });
+    expect(parliamentSelectedSeats(catalogue, ['a'], 'senato')).toEqual({ value: 50, minimum: true });
   });
   it('conserves Rosatellum totals in both views without assigning coalition uni seats to member lists', () => {
     const original = fixture().scenario;
@@ -46,12 +62,12 @@ describe('parliament presentation', () => {
     }
     const catalogue = majoritySource(scenario, ROSATELLUM, '1.0.0', overview).catalogue;
     const groups = parliamentGroups(overview, catalogue, 'camera', 'list');
-    expect(groups.find(g => g.id === 'uninominal:C')).toMatchObject({ mean: 6.5, color: '#123456', minimum: false, unitIds: ['uninominal:C'] });
-    expect(groups.find(g => g.id === 'list:S')).toMatchObject({ mean: 5, color: first.color, unitIds: ['list:S'] });
+    expect(groups.find(g => g.id === 'uninominal:C')).toMatchObject({ value: 6.5, color: '#123456', minimum: false, unitIds: ['uninominal:C'] });
+    expect(groups.find(g => g.id === 'list:S')).toMatchObject({ value: 5, color: first.color, unitIds: ['list:S'] });
     expect(groups).toHaveLength(4);
-    expect(groups.reduce((n, g) => n + (g.mean ?? 0), 0)).toBe(23.5);
+    expect(groups.reduce((n, g) => n + (g.value ?? 0), 0)).toBe(23.5);
     const coalitions = parliamentGroups(overview, catalogue, 'camera', 'subject');
-    expect(coalitions.reduce((n, g) => n + (g.mean ?? 0), 0)).toBe(23.5);
+    expect(coalitions.reduce((n, g) => n + (g.value ?? 0), 0)).toBe(23.5);
     expect(coalitions.find(g => g.id === 'coalition:C')?.unitIds).toEqual([`list:${first.id}`, 'list:B', 'uninominal:C']);
     const listLayout = parliamentGroupLayout(groups, groups);
     const coalitionLayout = parliamentGroupLayout(groups, coalitions);
@@ -64,8 +80,8 @@ describe('parliament presentation', () => {
     const incompleteCatalogue = majoritySource(scenario, ROSATELLUM, '1.0.0', overview).catalogue;
     const incomplete = parliamentGroups(overview, incompleteCatalogue, 'camera', 'list');
     expect(incomplete.every(g => g.minimum)).toBe(true);
-    expect(incomplete.find(g => g.id === 'uninominal:C')?.mean).toBeNull();
-    expect(incomplete.find(g => g.id === 'list:S')?.mean).toBe(2.5);
+    expect(incomplete.find(g => g.id === 'uninominal:C')?.value).toBeNull();
+    expect(incomplete.find(g => g.id === 'list:S')?.value).toBe(2.5);
     expect(parliamentGroups(overview, incompleteCatalogue, 'senato', 'list')).toEqual([]);
   });
 
@@ -81,15 +97,15 @@ describe('parliament presentation', () => {
     ] };
     const groups = parliamentGroups(overview, catalogue, 'camera', 'subject');
     expect(groups).toEqual([
-      { id: 'coalition:c', name: 'C', color: '#123456', mean: 40, minimum: false, unitIds: ['list:a', 'list:b'] },
-      { id: 'unaffiliated', name: 'Unaffiliated', color: '#64748b', mean: 2, minimum: true, unitIds: ['unaffiliated'] },
-      { id: 'list:missing', name: 'Missing', color: '#64748b', mean: null, minimum: true, unitIds: ['list:missing'] },
+      { id: 'coalition:c', name: 'C', color: '#123456', value: 40, minimum: false, unitIds: ['list:a', 'list:b'] },
+      { id: 'unaffiliated', name: 'Unaffiliated', color: '#64748b', value: 2, minimum: true, unitIds: ['unaffiliated'] },
+      { id: 'list:missing', name: 'Missing', color: '#64748b', value: null, minimum: true, unitIds: ['list:missing'] },
     ]);
     const lists = parliamentGroups(overview, catalogue, 'camera', 'list');
-    expect(lists.find(g => g.id === 'list:b')?.mean).toBe(0);
+    expect(lists.find(g => g.id === 'list:b')?.value).toBe(0);
     expect(parliamentGroups(overview, catalogue, 'senato', 'subject').map(g => g.id)).toEqual(groups.map(g => g.id));
     catalogue.units[1].means = {};
-    expect(parliamentGroups(overview, catalogue, 'camera', 'subject')[0]).toMatchObject({ mean: 40, minimum: true });
+    expect(parliamentGroups(overview, catalogue, 'camera', 'subject')[0]).toMatchObject({ value: 40, minimum: true });
     catalogue.chambers = ['senato'];
     expect(parliamentGroups(overview, catalogue, 'camera', 'list')).toEqual([]);
     overview.requested = 0;

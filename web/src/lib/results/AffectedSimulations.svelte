@@ -1,6 +1,5 @@
 <script lang="ts">
   import { Download } from '@lucide/svelte';
-  import type { InspectSimulation } from '../politics/result-inspection';
   import Notice from '$lib/ui/Notice.svelte';
   import { errorMessage } from '../core/operation-error';
   import type { ResultServiceClient } from '../core/result-service-client';
@@ -13,7 +12,6 @@
     owner,
     filter,
     selected,
-    onInspect,
     onClose,
   }: {
     client: ResultServiceClient;
@@ -21,7 +19,6 @@
     owner: string;
     filter: DiagnosticFilter;
     selected: { code: string; severity: string };
-    onInspect: InspectSimulation;
     onClose: () => void;
   } = $props();
   type IdPage = { ids: number[]; total: number };
@@ -38,14 +35,6 @@
   const selectedFilter = $derived({ ...filter, ...selected, ...detailFilter });
   const processed = $derived(result.storage?.completedSimulations ?? 0);
   const instanceId = $props.id();
-  const returnNavigation = new WeakMap<HTMLButtonElement, (() => void) | void>();
-  function inspectionSource(element: HTMLButtonElement) {
-    return () => {
-      returnNavigation.get(element)?.();
-      returnNavigation.delete(element);
-    };
-  }
-
   async function readPage<T>(query: Promise<T>) {
     try {
       return { data: await query };
@@ -137,11 +126,6 @@
               >
                 Messaggi di {id}
               </button>
-              <button {@attach inspectionSource} onclick={(event) => {
-                const element = event.currentTarget;
-                returnNavigation.get(element)?.();
-                returnNavigation.set(element, onInspect(id, filter.chamber, element));
-              }}>Risultato di {id}</button>
               {#if inspecting === id}<div id={`${instanceId}-messages-${id}`} class="simulation-messages">
                 {@render simulationMessages(id)}
               </div>{/if}

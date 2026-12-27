@@ -43,7 +43,7 @@ congiunta richiede entrambe le soglie nello stesso ID di simulazione; non è il
 prodotto delle probabilità marginali. Un rinnovo di un solo ramo non ha un
 indicatore congiunto.
 
-Il denominatore $N$ resta il numero di simulazioni richieste. Ogni esito è:
+Nella vista aggregata il denominatore $N$ resta il numero di simulazioni richieste. Ogni esito è:
 
 - successo se il totale esatto, o il minimo confermato, raggiunge la soglia;
 - insuccesso se il totale è esatto e inferiore alla soglia;
@@ -59,6 +59,51 @@ dal progetto. Con copertura parziale, etichetta «Mediana sugli esiti disponibil
 (k/N)»; con nessun totale esatto, «n.d.». Non promuovere i minimi confermati a
 totali esatti e non chiamare questa mediana una stima su tutte le simulazioni.
 Gli esiti esatti comprendono anche quelli senza maggioranza.
+
+## Singola simulazione nel Parlamento
+
+Il filtro «Simulazione (vuoto = tutte)», prima di «Svuota selezione», accetta
+un ID originale intero da 1 al numero di simulazioni richieste. Vuoto mantiene
+la vista aggregata; un valore non valido mostra un errore vicino al campo e
+sospende la visualizzazione. La selezione delle unità sopravvive al cambio ID,
+ramo e raggruppamento; «Svuota selezione» non cambia il filtro della simulazione.
+Il filtro riguarda soltanto Parlamento e maggioranze, non le altre statistiche
+o il filtro manuale delle tabelle.
+
+Con un ID selezionato, grafico, legenda e riepiloghi mostrano gli eletti di
+quell’esito, senza arrotondamenti statistici, medie, mediane o percentuali di
+maggioranza. Ogni ramo e l’eventuale indicatore congiunto mostrano «sì», «no» o
+«non determinabile» secondo le stesse regole conservative sopra; nel centro del
+grafico l’ultimo stato è abbreviato «n.d.», con spiegazione nel tooltip.
+Gli eletti esatti possono essere zero; gli eletti incompleti con confermati
+positivi sono «≥», mentre un conteggio interamente sconosciuto è «n.d.».
+Una simulazione mancante conserva il suo ID e non diventa uno zero.
+
+`MajorityCatalogue.requested` conserva il denominatore originale;
+`simulation` identifica il filtro e `majoritySampleCount` vale uno nella vista
+singola. Le `observations` per unità/ramo sono distinte dalle `means` aggregate.
+Le serie interne contengono una sola osservazione, letta dalla chiave IndexedDB
+`[resultId, series, simulation]`; i callback del nucleo leggono l’indice di
+campione, da 1, non l’ID originale. `MajorityResult.requested` conta gli esiti
+valutati (uno in questa modalità) e riporta separatamente `simulation`.
+Le ricette e le regole sulle differenze Rosatellum rimangono condivise.
+
+La ricerca nasconde i livelli e applica internamente il livello 1 al solo
+campione selezionato: cerca nuclei di maggioranza minimi nei vincoli scelti.
+Le schede e il ruolo dei membri mostrano esiti, senza guadagni di probabilità.
+Cambiare ID o tornare alla vista aggregata distrugge il lavoro precedente,
+annulla la ricerca sul client/sessione originali e ne scarta gli aggiornamenti
+tardivi. La nuova vista parte senza suggerimenti e con la configurazione
+predefinita della ricerca.
+
+Le sezioni «Eletti medi e percentuali sui voti validi» e «Seggi della singola
+simulazione» sono rimosse, insieme al collegamento dai messaggi ai risultati e
+alla relativa navigazione di ritorno. Restano messaggi e ID consultabili,
+esportazione e filtro manuale delle tabelle. Il dettaglio grafico per categoria
+e stato dei seggi non è trasferito nel Parlamento: i dati restano nelle tabelle,
+in attesa di una futura ispezione approfondita.
+L’avviso sugli archivi precedenti con affiliazioni non ricostruibili resta nel
+Parlamento, anche dopo la rimozione dei grafici ridondanti.
 
 ## Unità selezionabili e proprietà dei seggi
 
@@ -106,21 +151,21 @@ sovrapposte sono deduplicate sulle unità atomiche.
 | Punto | Intervento previsto |
 | --- | --- |
 | `web/src/lib/politics/majority.ts` | Tipi, risoluzione delle selezioni, somma per simulazione, classificazione e mediane: funzioni TypeScript pure e testate. |
-| `web/src/lib/politics/stored-majorities.ts` | Adattatori delle due leggi, lettura paginata dei campioni, allineamento per ID, calcolo e ricerca dei suggerimenti nel worker. |
+| `web/src/lib/politics/stored-majorities.ts` | Adattatori delle due leggi, lettura paginata o puntuale del campione selezionato, allineamento per ID, calcolo e ricerca dei suggerimenti nel worker. |
 | `web/src/lib/workers/result-service.ts` | Azioni tipizzate `statistics-majority` e `statistics-majority-suggestions`, integrate con controllo proprietario, gestione dei lavori ed errori esistenti. |
 | `web/src/lib/core/statistics-cache.ts` | Riutilizzare `samples`/pagine e fingerprint della cache; aggiungere helper solo se necessari per una lettura condivisa efficiente. |
 | `web/src/lib/politics/PoliticsParliament.svelte` | Sezione Parlamento, filtri con svuotamento della selezione, catalogo e unica selezione condivisa. |
 | `web/src/lib/politics/parliament.ts` | Gruppi del grafico dalle unità disgiunte del catalogo, stati di selezione e toggle di gruppi completi/parziali. |
 | `web/src/lib/results/ParliamentChart.svelte` | Pallini interattivi, anelli di selezione e pulsanti accessibili della legenda; nessuna logica elettorale. |
 | `web/src/lib/politics/PoliticsMajorityStats.svelte` | Indicatori della selezione e montaggio di `PoliticsMajoritySuggestions.svelte`, che possiede ricerca, progressione e interruzione. |
-| `PoliticsResultStatistics.svelte` | Montare il Parlamento prima dei risultati medi. Il worker legge i metadati dello scenario eseguito dal record autenticato. |
+| `PoliticsResultStatistics.svelte` | Montare il Parlamento nelle statistiche. Il worker legge i metadati dello scenario eseguito dal record autenticato. |
 
 L'infrastruttura corrente da riusare è `ensureStatistics` in
 `reform-2026/stored-statistics.ts`: indicizza già le osservazioni nazionali in
 IndexedDB anche per il Rosatellum. `reform-2026/result-series.ts` conserva
 `Elected` distinto da `Confirmed`; `execution/result-presentation.ts` documenta
 la differenza fra liste plurinominali e sostegni Rosatellum.
-`parliament.ts` usa le medie normalizzate del catalogo per rappresentare le
+`parliament.ts` usa le medie normalizzate o le osservazioni singole del catalogo per rappresentare le
 stesse unità selezionate: non ricalcola gli uninominali dai riepiloghi, né
 fornisce probabilità o mediane del gruppo. Nella riforma la vista per coalizione
 somma le affiliazioni finali delle liste aderenti, non le serie di titolarità
@@ -162,11 +207,12 @@ Non introdurre una migrazione degli archivi o un nuovo database per questa vista
   filtri del Parlamento, e l’applicazione di un suggerimento aggiornano lo stesso insieme di ID.
   Nessuna selezione iniziale implicita; ramo e raggruppamento non la modificano.
 - Risultati Camera/Senato affiancati quando possibile, impilati su mobile, più
-  probabilità congiunta. Soglia e perimetro vicini ai valori; mediana distinta
-  dalla probabilità. Con gruppo vuoto chiedere di selezionare almeno una voce.
+  indicatore congiunto. Soglia e perimetro vicini ai valori; nella vista aggregata
+  mediana distinta dalla probabilità. Con gruppo vuoto chiedere di selezionare
+  almeno una voce.
 - Pulsante «Mostra combinazioni suggerite» per avviare separatamente la ricerca;
-  ogni riga riporta componenti, probabilità e mediane per ramo, probabilità
-  congiunta e azione «Usa questa combinazione».
+  ogni riga riporta componenti, indicatori della modalità attiva per ramo e
+  congiunti, e azione «Usa questa combinazione».
 - `$state` per le scelte, `$derived` per selezione normalizzata e richieste;
   blocco await o derived asincrono con gestione locale di attesa ed errore.
   Nessuna mutazione di stato dentro `$effect`. Rendere riconoscibili risultati

@@ -4,13 +4,19 @@ import { majoritySource, storedMajorities, storedMajoritySearch } from './stored
 import { emptySummary, type SeriesSummary, type StatisticsOverview } from '../results/statistics';
 import { REFORM, ROSATELLUM } from './scenario/schema';
 import type { StoredResult } from '../core/result-store';
-const mocks = vi.hoisted(() => ({ reads: [] as string[], overview: undefined as unknown, values: new Map<string, {
+const mocks = vi.hoisted(() => ({ reads: [] as string[], singleReads: [] as number[], overview: undefined as unknown, values: new Map<string, {
         simulation: number;
         y: number | null;
         confirmed: number;
     }[]>() }));
 vi.mock('./reform-2026/stored-statistics', () => ({ ensureStatistics: async () => ({ overview: mocks.overview }) }));
-vi.mock('../core/statistics-cache', () => ({ samples: async function* (id: string, series: string) { mocks.reads.push(series); yield* mocks.values.get(series) ?? []; } }));
+vi.mock('../core/statistics-cache', () => ({
+    samples: async function* (id: string, series: string) { mocks.reads.push(series); yield* mocks.values.get(series) ?? []; },
+    statisticalSample: async (id: string, series: string, simulation: number) => {
+        mocks.singleReads.push(simulation);
+        return mocks.values.get(series)?.find(p => p.simulation === simulation);
+    },
+}));
 function fixture(law = ROSATELLUM) {
     type Mutable<T> = T extends readonly (infer V)[] ? Mutable<V>[] : T extends object ? {
         -readonly [K in keyof T]: Mutable<T[K]>;
@@ -33,6 +39,47 @@ function fixture(law = ROSATELLUM) {
     return { s, overview, record };
 }
 describe('stored majority adapters', () => {
+    it.each([REFORM, ROSATELLUM])('filters original simulation IDs for %s without scanning the archive', async law => {
+        const { record } = fixture(law);
+        const kind = law === REFORM ? 'list' : 'subject';
+        for (const ch of ['camera', 'senato']) mocks.values.set(`${ch}:${kind}:list:x`, [
+            { simulation: 1, y: 198, confirmed: 198 }, { simulation: 2, y: 12, confirmed: 12 },
+        ]);
+        mocks.reads = []; mocks.singleReads = [];
+        const c = await storedMajorities(record, undefined, { simulation: 2 });
+        expect(c).toMatchObject({ requested: 2, simulation: 2, units: expect.arrayContaining([
+            expect.objectContaining({ id: 'list:x', observations: { camera: { exact: 12, confirmed: 12 }, senato: { exact: 12, confirmed: 12 } } }),
+        ]) });
+        const first = await storedMajorities(record, ['list:x'], { simulation: 1 });
+        const second = await storedMajorities(record, ['list:x'], { simulation: 2 });
+        expect(first).toMatchObject({ requested: 1, simulation: 1, joint: { wins: 1 }, chambers: [{ observation: { exact: 198 } }, { observation: { exact: 198 } }] });
+        expect(second).toMatchObject({ requested: 1, simulation: 2, joint: { losses: 1 }, chambers: [{ observation: { exact: 12 } }, { observation: { exact: 12 } }] });
+        const search = await storedMajoritySearch(record, { simulation: 1, levels: [0.5], checkpoint: async () => {} });
+        expect(search.levels).toEqual([1]);
+        expect(search.proposals.some(p => p.result.ids.length === 1 && p.result.ids[0] === 'list:x')).toBe(true);
+        expect(search.proposals.every(p => p.result.simulation === 1 && p.result.joint?.wins === 1)).toBe(true);
+        expect(mocks.reads).toEqual([]);
+        expect(mocks.singleReads).toContain(1); expect(mocks.singleReads).toContain(2);
+    });
+    it('preserves confirmed minima, unknown differences and missing original IDs in single mode', async () => {
+        const { record } = fixture();
+        mocks.values.set('camera:subject:list:x', [{ simulation: 1, y: null, confirmed: 198 }]);
+        mocks.values.set('camera:list:list:a', [{ simulation: 1, y: null, confirmed: 30 }]);
+        const c = await storedMajorities(record, undefined, { simulation: 1 });
+        expect(c).toMatchObject({ units: expect.arrayContaining([
+            expect.objectContaining({ id: 'uninominal:c', observations: expect.objectContaining({ camera: { exact: null, confirmed: 0 } }) }),
+        ]) });
+        expect(await storedMajorities(record, ['list:x'], { simulation: 1 })).toMatchObject({ joint: { wins: 1 }, chambers: expect.arrayContaining([expect.objectContaining({ observation: { exact: null, confirmed: 198 }, wins: 1 })]) });
+        expect(await storedMajorities(record, ['list:x'], { simulation: 2 })).toMatchObject({ joint: { unknown: 1 }, chambers: expect.arrayContaining([expect.objectContaining({ observation: { exact: null, confirmed: 0 }, unknown: 1 })]) });
+        const search = await storedMajoritySearch(record, { simulation: 2, checkpoint: async () => {} });
+        expect(search.uncertain).toBe(true);
+        expect(search.proposals.some(p => p.result.ids.includes('list:x'))).toBe(false);
+    });
+    it.each([0, -1, 1.5, 3, NaN, Infinity])('rejects invalid simulation ID %s', async simulation => {
+        const { record } = fixture();
+        await expect(storedMajorities(record, undefined, { simulation: simulation })).rejects.toThrow('Invalid majority simulation ID');
+        await expect(storedMajoritySearch(record, { simulation, checkpoint: async () => {} })).rejects.toThrow('Invalid majority simulation ID');
+    });
     it('folds standalone support seats into one unit and keeps coalition uni disjoint', async () => {
         const { s, overview, record } = fixture();
         const source = majoritySource(s, ROSATELLUM, '1.0.0', overview);

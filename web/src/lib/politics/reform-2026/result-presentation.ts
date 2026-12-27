@@ -219,37 +219,3 @@ export function createReformPresentation(scenario: ReformGenerationScenario|Rele
     }
   };
 }
-
-/** Charts read the same exported table contract as the UI and CSV. Bonus
- * coalitions remain separate subjects, even when candidates have affiliations. */
-export function buildReformSeatChart(table: ResultTable | undefined, chamber: string, simulation: number, scenario?: ReformGenerationScenario|ReleasedScenario | import('../scenario/schema').PoliticsScenario | null) {
-  const totals = new Map<string, number>();
-  for (const r of table?.rows ?? []) if (r.Chamber === chamber && r.Simulation === simulation) {
-    const label = json([r.Category, r.Category === 'bonus' ? r.Subject : r.List ?? r.Subject, r.Status]);
-    totals.set(label, (totals.get(label) ?? 0) + 1);
-  }
-  const common = scenario?.kind === 'politics-scenario' ? scenario : null;
-  const projected = scenario && scenario.kind !== 'politics-scenario' ? scenario : null;
-  const lists = common?.subjects.lists ?? projected?.lists[chamber === 'camera' ? 'camera' : 'senato'] ?? [];
-  const name = (owner: string) => {
-    if (owner.startsWith('coalition:')) {
-      const label = (common?.subjects.coalitions ?? projected?.presentation?.coalitions)?.find(c => c.id === owner.slice('coalition:'.length))?.name;
-      if (label) return `Coalizione: ${label}`;
-      const members = lists.filter(l => l.coalitionId === owner.slice('coalition:'.length));
-      return members.length ? `Coalizione: ${members.map(l => l.name).join(' + ')}` : owner;
-    }
-    const id = owner.startsWith('list:') ? owner.slice('list:'.length) : owner;
-    return lists.find(l => l.id === id)?.name ?? id;
-  };
-  const categories: Record<string, string> = { ordinary: 'Ordinari', bonus: 'Premio', 'special-uninominal': 'Uninominali speciali', 'taa-proportional': 'Proporzionali TAA' };
-  const statuses: Record<string, string> = { filled: 'coperti', unfilled: 'non coperti', unresolved: 'irrisolti' };
-  return [...totals].map(([id, seats]) => {
-    const [category, owner, status] = JSON.parse(id) as string[];
-    const coalition = owner.startsWith('coalition:');
-    const subjectId = owner.startsWith('list:') ? owner.slice(5) : coalition ? owner.slice(10) : owner;
-    const color = coalition
-      ? (common?.subjects.coalitions ?? projected?.presentation?.coalitions)?.find(c => c.id === subjectId)?.color
-      : (common?.subjects.lists ?? projected?.presentation?.lists)?.find(l => l.id === subjectId)?.color;
-    return { id, label: `${categories[category] ?? category} / ${name(owner)} / ${statuses[status] ?? status}`, seats, color: color ?? '#64748b' };
-  });
-}

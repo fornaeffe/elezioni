@@ -1,6 +1,5 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import type { InspectSimulation } from '../politics/result-inspection';
   import Notice from '$lib/ui/Notice.svelte';
   import type { ResultServiceClient } from '../core/result-service-client';
   import type { SimulationResult } from '../core/types';
@@ -14,12 +13,10 @@
     client,
     result,
     owner,
-    onInspect,
   }: {
     client: ResultServiceClient;
     result: SimulationResult;
     owner: string;
-    onInspect: InspectSimulation;
   } = $props();
   let summaryOffset = $state(0);
   let open = $state<boolean>();
@@ -167,7 +164,7 @@
                     {#if simulationsOpen && selected}
                       <div id={`${panelId}-simulations`}>
                         {#key selected}
-                          <AffectedSimulations {client} {result} {owner} {filter} {selected} {onInspect}
+                          <AffectedSimulations {client} {result} {owner} {filter} {selected}
                             onClose={() => {
                               simulationsOpen = false;
                               simulationTrigger?.focus();

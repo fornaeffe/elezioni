@@ -18,7 +18,7 @@ test('global context precedes exact frequencies and bounded ID inspection, filte
   const general = page.getByLabel('Informazioni e avvisi generali', { exact: true });
   const summary = page.getByLabel('Messaggi delle simulazioni', { exact: true });
   const sectionStyles = await Promise.all(['Informazioni e avvisi generali', 'Messaggi delle simulazioni',
-    'Eletti medi e percentuali sui voti validi', 'Seggi della singola simulazione'].map(name =>
+    'Parlamento', 'Eletti e percentuali'].map(name =>
     page.getByRole('region', { name, exact: true }).locator(':scope > summary').evaluate(element => {
       const style = getComputedStyle(element);
       return [style.fontSize, style.fontWeight, style.color, style.cursor];
@@ -64,25 +64,12 @@ test('global context precedes exact frequencies and bounded ID inspection, filte
   await expect(affected.locator('.ids li').first()).toContainText('Messaggi della simulazione 1201');
   await expect(affected).toContainText('seat-camera'); await expect(affected).toContainText('seat-senato');
   await expect(affected).toContainText('Motivo: origin'); await expect(affected).toContainText('Motivo: propagated');
-  await affected.getByRole('button', { name: 'Risultato di 1201', exact: true }).click();
-  const returnButton = page.getByRole('button', { name: 'Torna alla simulazione nell’elenco', exact: true });
-  await expect(returnButton).toBeInViewport();
-  await returnButton.click();
-  await expect(affected.getByRole('button', { name: 'Risultato di 1201', exact: true })).toBeFocused();
+  await expect(affected.getByRole('button', { name: /^Risultato di / })).toHaveCount(0);
   await openResultTables(page);
-  await expect(page.getByLabel('Simulazione (vuoto = tutte)', { exact: true })).toHaveValue('1201');
-  await expect(page.getByLabel('Simulazione grafico', { exact: true })).toHaveValue('1201');
-  // Editing one view leaves the other alone; repeating inspection synchronizes both again.
-  await page.getByLabel('Simulazione grafico', { exact: true }).fill('1');
-  await page.getByRole('combobox', { name: 'Ramo grafico', exact: true }).selectOption('senato');
-  await expect(page.getByLabel('Simulazione (vuoto = tutte)', { exact: true })).toHaveValue('1201');
-  await page.getByLabel('Simulazione (vuoto = tutte)', { exact: true }).fill('2');
-  await expect(page.getByLabel('Simulazione grafico', { exact: true })).toHaveValue('1');
-  const single = page.getByRole('region', { name: 'Seggi della singola simulazione', exact: true });
-  await single.locator(':scope > summary').click();
-  await affected.getByRole('button', { name: 'Risultato di 1201', exact: true }).click();
-  await expect(page.getByLabel('Simulazione (vuoto = tutte)', { exact: true })).toHaveValue('1201');
-  await expect(page.getByLabel('Simulazione grafico', { exact: true })).toHaveValue('1201');
+  const tables = page.getByRole('region', { name: 'Tabelle', exact: true });
+  await expect(tables.getByLabel('Simulazione (vuoto = tutte)', { exact: true })).toHaveValue('');
+  await tables.getByLabel('Simulazione (vuoto = tutte)', { exact: true }).fill('1201');
+  await expect(page.getByRole('region', { name: 'Parlamento', exact: true }).getByLabel('Simulazione (vuoto = tutte)', { exact: true })).toHaveValue('');
   // The drill-down belongs to this disclosure and keeps its controls across collapse/reopen.
   await expect(summary.getByRole('region', { name: 'Simulazioni interessate', exact: true })).toBeVisible();
   await summary.locator(':scope > summary').click();

@@ -13,6 +13,13 @@ Non filtrare tramite seggi medi né dedurre affinità da colori, ordine,
 correlazioni elettorali o nomi. Le medie servono solo a scegliere l’ordine
 deterministico di esplorazione.
 
+Con il filtro di una singola simulazione, applicare questi criteri al solo
+campione selezionato con livello interno 1: maggioranza certa e perdita della
+maggioranza in ogni rimozione ammessa. Nascondere livelli e probabilità nella UI,
+usare gli esiti sì/no/non determinabile e i conteggi della simulazione anche
+per ordinare l’esplorazione. Denominatori, lettura puntuale e ciclo di vita sono
+descritti nel [contratto della vista singola](politics-majority-composer.md#singola-simulazione-nel-parlamento).
+
 I livelli predefiniti sono 50%, 80%, 95%. L’utente può modificarli con percentuali
 maggiori di zero e fino a 100, separate da `;` (virgola decimale ammessa).
 Duplicati eliminati, livelli ordinati. Nessun tetto al numero di proposte.
