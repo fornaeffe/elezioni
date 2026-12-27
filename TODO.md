@@ -6,6 +6,9 @@ tasks when the evidence changes; detailed execution plans belong near their work
 
 ## Future work
 
+- [ ] Complete Luca's `acceptance:reform` rerun after aligning the M01 CP-01
+  baseline with explicit manual slots. Focused replay and preparation types pass;
+  see the [baseline update](docs/history/2026/2026-12-27-explicit-slots-baseline.md).
 - [ ] Add an analysis similar to https://github.com/fornaeffe/valore_voto:
   from a result of at least 1000 simulations let the user open a page that:
   - ask the user in which college he want to simulate a vote increment
