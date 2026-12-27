@@ -7,6 +7,8 @@ import { expect, test } from '../fixtures/editor-preparation';
 import type { ReformGenerationScenario } from '../../src/lib/politics/reform-2026/generation-types';
 import { multipleSeriesResult, statisticalResult, refinementResult, constituencyResult, archivedConstituencyResult } from '../fixtures/statistical-result';
 import { positionTable, positionColumns } from '../../src/lib/politics/reform-2026/election-probability';
+import { createDefaultCommonPoliticsScenario } from '../../src/lib/politics/scenario/defaults';
+import { reformSeriesTable } from '../../src/lib/politics/reform-2026/result-series';
 
 test('result sections distinguish pending requests, empty bonus results and independent failures', async ({ page }) => {
   await page.addInitScript(() => {
@@ -35,16 +37,52 @@ test('result sections distinguish pending requests, empty bonus results and inde
   const session = await currentBrowserSession();
   const scenario = session.scenario as unknown as ReformGenerationScenario;
   await page.goto(`${process.env.BASE_PATH ?? ''}/politics`);
-  await seedPresentationSession(page, currentArchive(refinementResult(scenario), session));
+  const archive = refinementResult(scenario);
+  // The storage fixture supplies this common executed scenario to the viewer.
+  // Match its IDs: the majority catalogue intentionally rejects the unrelated
+  // constructed-* owners retained by the older statistical presentation fixture.
+  const executed = createDefaultCommonPoliticsScenario();
+  const national = archive.result.tables.find(t => t.name === reformSeriesTable)!;
+  for (const row of national.rows) {
+    if (row[national.columns.indexOf('Kind')] !== 'list') continue;
+    const owner = national.columns.indexOf('Owner');
+    const index = Number(String(row[owner]).replace('list:constructed-', '')) - 1;
+    row[owner] = `list:${executed.subjects.lists[index].id}`;
+  }
+  await seedPresentationSession(page, currentArchive(archive, session));
   const statistics = page.getByLabel('Statistiche riforma', { exact: true });
   const parliament = statistics.getByRole('region', { name: 'Parlamento', exact: true });
   await expect(parliament).toHaveAttribute('open', '');
   await expect(statistics.locator(':scope > details').nth(1)).toHaveAttribute('aria-label', 'Parlamento');
-  await expect(parliament.getByRole('img')).toHaveAccessibleName(/^Camera:/);
+  await expect(parliament.locator('svg')).toHaveAccessibleName(/^Camera:/);
   expect(await parliament.locator('circle').count()).toBeGreaterThan(0);
+  const composer = parliament.getByRole('region', { name: 'Maggioranza selezionata', exact: true });
+  await parliament.locator('svg .seat').first().click();
+  await expect(composer).toContainText(executed.subjects.lists[0].name);
+  await expect(composer).toContainText('Soglia: 197 su 392');
+  const simulation = parliament.getByLabel('Simulazione (vuoto = tutte)', { exact: true });
+  await simulation.fill('1');
+  await expect(composer.locator('.values > div').first()).toContainText('Eletti: 1');
+  await expect(composer.locator('.values > div').first()).toContainText('Maggioranza: no');
+  await expect(parliament.getByRole('group', { name: 'Statistiche della selezione', exact: true })).toContainText('eletti: 1');
+  await expect(parliament.getByText('Livelli di probabilità', { exact: true })).toHaveCount(0);
+  await simulation.fill('');
+  await expect(parliament.getByRole('list', { name: 'Eletti medi per soggetto', exact: true })).toBeVisible();
+  await expect(composer).toContainText(executed.subjects.lists[0].name);
+  const seats = () => parliament.locator('svg .seat').evaluateAll(nodes => nodes.map(node => ({
+    x: node.getAttribute('cx'), y: node.getAttribute('cy'), radius: node.getAttribute('r'),
+    owner: node.parentElement!.getAttribute('aria-label'),
+  })).sort((a, b) => Number(a.x) - Number(b.x) || Number(a.y) - Number(b.y)));
+  const listSeats = await seats();
+  const coalitionOwner = new Map(executed.subjects.lists.map(list => [list.name,
+    executed.subjects.coalitions.find(c => c.id === list.coalitionId)?.name ?? list.name]));
+  await parliament.getByRole('combobox', { name: 'Raggruppamento', exact: true }).selectOption('subject');
+  expect(await seats()).toEqual(listSeats.map(seat => ({ ...seat, owner: coalitionOwner.get(seat.owner!) ?? seat.owner })));
+  await parliament.getByRole('combobox', { name: 'Raggruppamento', exact: true }).selectOption('list');
+  expect(await seats()).toEqual(listSeats);
   await parliament.getByRole('combobox', { name: 'Raggruppamento', exact: true }).selectOption('subject');
   await parliament.getByRole('combobox', { name: 'Ramo', exact: true }).selectOption('senato');
-  await expect(parliament.getByRole('img')).toHaveAccessibleName(/^Senato:/);
+  await expect(parliament.locator('svg')).toHaveAccessibleName(/^Senato:/);
   expect(await parliament.getByRole('listitem').count()).toBeGreaterThan(0);
   await page.setViewportSize({ width: 360, height: 800 });
   await parliament.scrollIntoViewIfNeeded();
@@ -158,7 +196,7 @@ test('position probabilities and the last-position spinogram use local ranked ev
     const previous = await results.count() ? await results.inputValue() : null;
     await seedPresentationSession(page, currentArchive(payload, await currentBrowserSession()));
     if (previous !== null) await expect(results).not.toHaveValue(previous, {timeout:30000});
-    await expect(page.getByRole('region', { name: 'Eletti medi e percentuali sui voti validi', exact: true })).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Parlamento', exact: true })).toBeVisible();
   };
   await importArchive(archive, 'positions.json');
   const statistics = page.getByLabel('Statistiche riforma', { exact: true });
@@ -268,7 +306,7 @@ test('college spinogram filters joint bonus decisions and reports plotted simula
   const previousResult = await page.getByRole('combobox', { name: 'Sessione dei risultati', exact: true }).inputValue();
   await seedPresentationSession(page, currentArchive(statisticalResult(scenario, 12), await currentBrowserSession()));
   await expect(page.getByRole('combobox', { name: 'Sessione dei risultati', exact: true })).not.toHaveValue(previousResult);
-  await expect(statistics.getByRole('region', { name: 'Eletti medi e percentuali sui voti validi' })).toBeVisible();
+  await expect(statistics.getByRole('region', { name: 'Parlamento' })).toBeVisible();
   await local.locator(':scope > summary').click();
   for (const value of ['awarded', 'not-awarded']) {
     await filter.selectOption(value);
@@ -391,8 +429,8 @@ test('reform chart families render all available points lazily and keep sparse r
   await page.getByLabel('Legge elettorale').selectOption(scenario.algorithmId);
   await seedPresentationSession(page, currentArchive(archive, await currentBrowserSession()));
   const statistics = page.getByLabel('Statistiche riforma', { exact: true });
-  await expect(statistics.getByRole('region', { name: 'Eletti medi e percentuali sui voti validi' })).toBeVisible({ timeout: 30000 });
-  await expect(statistics).toContainText('1201/1201');
+  await expect(statistics.getByRole('region', { name: 'Parlamento' })).toBeVisible({ timeout: 30000 });
+  await expect(statistics.getByRole('region', { name: 'Parlamento', exact: true })).toContainText('Eletti medi sulle 1201 simulazioni richieste');
   await expect(statistics.getByRole('region', { name: 'Percentuali simulate per lista', exact: true })).toBeVisible({ timeout: 30000 });
   const scatter = statistics.getByRole('region', { name: 'Eletti e percentuali', exact: true });
   expect(await scatter.locator('canvas').count()).toBe(0);
@@ -475,19 +513,7 @@ test('reform selectors display one chart per family and replace the selected dat
   await page.getByLabel('Legge elettorale').selectOption(scenario.algorithmId);
   await seedPresentationSession(page, currentArchive(multipleSeriesResult(scenario), await currentBrowserSession()));
   const statistics = page.getByLabel('Statistiche riforma', { exact: true });
-  const means = statistics.locator('.paired-bars');
-  const meanSection = statistics.getByRole('region', { name: 'Eletti medi e percentuali sui voti validi', exact: true });
-  await expect(meanSection).toHaveJSProperty('open', false);
-  await expect(means).toBeHidden();
-  await meanSection.locator(':scope > summary').click();
-  await expect(means).toBeVisible();
-  await expect(means).toHaveCount(1);
-  await expect(means.locator('.row')).toHaveCount(2);
-  await expect(means).toContainText('camera list 1');
-  await statistics.getByRole('region', { name: 'Eletti medi e percentuali sui voti validi' }).getByRole('combobox', { name: 'Ramo', exact: true }).selectOption('senato');
-  await expect(means).toHaveCount(1);
-  await expect(means).toContainText('senato list 1');
-  await expect(means).not.toContainText('camera list');
+  await expect(statistics.getByRole('region', { name: 'Parlamento', exact: true })).toBeVisible();
 
   const boxes = statistics.locator('details[aria-label="Percentuali simulate per lista"]');
   await boxes.locator(':scope > summary').click();
@@ -548,10 +574,6 @@ test('refinements preserve probabilities, coalition data, bonus decisions, local
   await page.getByLabel('Legge elettorale').selectOption(scenario.algorithmId);
   await seedPresentationSession(page, currentArchive(refinementResult(scenario), await currentBrowserSession()));
   const statistics = page.getByLabel('Statistiche riforma', { exact: true });
-  await statistics.getByRole('region', { name: 'Eletti medi e percentuali sui voti validi', exact: true }).locator(':scope > summary').click();
-  await expect(statistics.locator('.paired-bars')).toBeVisible();
-  await statistics.getByRole('region', { name: 'Eletti medi e percentuali sui voti validi' }).getByRole('combobox', { name: 'Raggruppamento', exact: true }).selectOption('subject');
-  await expect(statistics.locator('.paired-bars')).toContainText('camera subject 1');
   await statistics.getByRole('region', { name: 'Percentuali simulate per lista', exact: true }).locator(':scope > summary').click();
   await statistics.getByLabel('Raggruppamento dei boxplot').selectOption('subject');
   const boxes = statistics.locator('details[aria-label="Percentuali simulate per coalizione / lista singola"]');
@@ -585,16 +607,9 @@ test('refinements preserve probabilities, coalition data, bonus decisions, local
   await expect(list).toHaveValue('list:constructed-2');
   await local.getByLabel('Ramo del collegio').selectOption('senato');
   await expect(list).toHaveValue('list:constructed-2');
-  const single = page.getByRole('region', { name: 'Seggi della singola simulazione', exact: true });
-  const singleChart = single.getByRole('figure', { name: 'Seggi per categoria e titolare', exact: true });
   const parliament = statistics.getByRole('region', { name: 'Parlamento', exact: true });
   await expect(parliament.getByRole('figure')).toBeVisible();
-  await expect(singleChart).toHaveCount(0);
-  await single.locator(':scope > summary').click();
-  await expect(singleChart).toBeVisible();
-  await single.locator(':scope > summary').click();
-  await expect(singleChart).toHaveCount(0);
-  await expect(parliament.getByRole('figure')).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Seggi della singola simulazione', exact: true })).toHaveCount(0);
   await page.getByLabel('Carica scenario', {exact:true}).setInputFiles({name:'invalid.json',mimeType:'application/json',buffer:Buffer.from('{')});
   await expectStatusError(page, /Scenario non caricato/);
   await page.screenshot({ path: 'test-results/reform-refinements-desktop.png', fullPage: true });

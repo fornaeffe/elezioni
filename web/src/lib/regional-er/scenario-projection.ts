@@ -1,4 +1,9 @@
-import type { Scenario, ScenarioList, ScenarioLocalShareOverride, ScenarioLocalShareOverrideScope } from '$lib/core/types';
+import type {
+  Scenario,
+  ScenarioList,
+  ScenarioLocalShareOverride,
+  ScenarioLocalShareOverrideScope,
+} from '$lib/core/scenario-types';
 import { buildPoliticsParametersFromHistoricalVotes } from '$lib/politics/parameter-preparation';
 import type {
   RegionalErHistoricalMunicipalListVoteRow,

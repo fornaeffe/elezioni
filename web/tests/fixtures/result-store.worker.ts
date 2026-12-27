@@ -1,7 +1,8 @@
-import { appendResultBatch, deleteStoredResult, getStoredResult, newResultStorage, registerStoredExport, saveStoredResult, storedTablePage, storedRows, type StoredResult } from '../../src/lib/core/result-store';
+import { appendResultBatch, deleteStoredResult, getStoredResult, newResultStorage, registerStoredExport, saveStoredResult, storedTablePage, storedRows } from '../../src/lib/core/result-store';
+import type { StoredResult } from '../../src/lib/core/result-record-types';
 import { importResultStream, resultTablesToCsv, streamStoredResult } from '../../src/lib/core/result-export';
 import { createDefaultPoliticsScenario } from './retired-politics/scenario';
-import type { ResultTable } from '../../src/lib/core/types';
+import type { ResultTable } from '../../src/lib/core/result-table';
 import { handleRetiredResultService as handleResultService } from './retired-result-service';
 
 self.onmessage = async () => {

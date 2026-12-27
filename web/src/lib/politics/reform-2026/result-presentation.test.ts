@@ -2,10 +2,9 @@ import { expect, it } from 'vitest';
 import { generationFixture } from './generation.fixture';
 import { completeScrutinyFixture } from './scrutiny.fixture';
 import { runPoliticsReformScrutiny } from './scrutiny';
-import { createReformPresentation, buildReformSeatChart } from './result-presentation';
+import { createReformPresentation } from './result-presentation';
 import { createSimulationResultExport, parseSimulationResultExport } from '../../core/result-export';
 import { diagnosticTableName, createMessageSummary } from '../../core/diagnostic-messages';
-import { createDefaultCommonPoliticsScenario } from '../scenario/defaults';
 
 it('emits I12 once as context information across drains and separate compute tasks', () => {
   const { scenario, snapshot } = generationFixture();
@@ -35,22 +34,6 @@ it('emits I12 once as context information across drains and separate compute tas
   scenario.renewal = 'senato';
   const senateOnly = createReformPresentation(scenario, snapshot, 1).finish();
   expect(senateOnly.warnings.some(w => w.code === oldWarning.code)).toBe(false);
-});
-
-it('single-run charts resolve immutable common subject names and exclude other runs/chambers', () => {
-  const scenario = createDefaultCommonPoliticsScenario();
-  const list = scenario.subjects.lists.find(l => l.coalitionId)!;
-  const coalition = scenario.subjects.coalitions.find(c => c.id === list.coalitionId)!;
-  const rows = [
-    { Simulation: 2, Chamber: 'camera', Category: 'ordinary', List: list.id, Subject: `coalition:${coalition.id}`, Status: 'filled' },
-    { Simulation: 2, Chamber: 'camera', Category: 'bonus', List: list.id, Subject: `coalition:${coalition.id}`, Status: 'unfilled' },
-    { Simulation: 1, Chamber: 'camera', Category: 'ordinary', List: list.id, Subject: '', Status: 'filled' },
-    { Simulation: 2, Chamber: 'senato', Category: 'ordinary', List: list.id, Subject: '', Status: 'filled' }
-  ];
-  const bars = buildReformSeatChart({ name: 'Saved seats', columns: Object.keys(rows[0]), rows }, 'camera', 2, scenario);
-  expect(bars.map(b => [b.label, b.seats, b.color])).toEqual([
-    [`Ordinari / ${list.name} / coperti`, 1, list.color], [`Premio / Coalizione: ${coalition.name} / non coperti`, 1, coalition.color]
-  ]);
 });
 
 it('retains different message contexts, deduplicates only identical events, and scopes global conditions explicitly', () => {
@@ -87,9 +70,7 @@ it('keeps failed/partial runs in the requested denominator and exports distinct 
   expect(find('Models, references and conditions').rows).toContainEqual(expect.objectContaining({ Kind: 'Candidate/vote condition', Value: expect.stringContaining('unknown-ballot-composition') }));
   expect(find('I11 zero-entitlement exclusions').rows.length).toBeGreaterThan(0);
   expect(find('Models, references and conditions').rows).toContainEqual(expect.objectContaining({ Kind: 'Applied interpretation', Value: expect.stringContaining('I11-v1') }));
-  const bars = buildReformSeatChart(find('Seat entitlement and election locations'), 'camera', 3);
-  expect(bars.reduce((n, b) => n + b.seats, 0)).toBe(392);
-  expect(bars.some(b => b.label.startsWith('Premio /'))).toBe(true);
+  expect(find('Seat entitlement and election locations').rows.some(r => r.Category === 'bonus')).toBe(true);
   const result = { type: 'result' as const, status: 'completed' as const, ...output,
     benchmark: { startedAt: '2026-10-20T00:00:00Z', elapsedMs: 10, simulations: 3, dataVersion: scenario.snapshotVersion, scrutinyAlgorithmId: scenario.algorithmId, seed: scenario.seed } };
   expect(()=>createSimulationResultExport({scenario,result,exportedAt:'2026-10-20T00:00:00Z'})).toThrow('Only latest');

@@ -1,4 +1,4 @@
-import type { ScenarioPlurinominalCandidacyCountShares } from '../core/types';
+import type { ScenarioPlurinominalCandidacyCountShares } from '../core/scenario-types';
 
 /** Convert probabilities of 1–5 candidacies to fractions of occupied slots.
  * The common domain validates the input; never consult a retired UI default. */

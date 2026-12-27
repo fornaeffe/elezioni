@@ -35,7 +35,7 @@ export interface Candidate {
 }
 
 export interface PoliticalList {
-  readonly kind?: import('../../core/other-list').ListKind;
+  readonly kind?: import('../../core/list-kind').ListKind;
   readonly id: string;
   readonly name: string;
   readonly coalitionId: string | null;

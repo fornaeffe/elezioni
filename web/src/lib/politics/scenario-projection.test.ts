@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import type { Scenario } from '$lib/core/types';
+import type { Scenario } from '$lib/core/scenario-types';
 import type { PoliticsHistoricalMunicipalListVoteRow, PoliticsMunicipalityCatalogRow, PoliticsPipelineSource } from './types';
 import { projectScenarioOntoPoliticsSource } from './scenario-projection';
 

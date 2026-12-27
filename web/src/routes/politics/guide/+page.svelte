@@ -66,6 +66,62 @@
     associati allo scenario originale; avvia un nuovo calcolo per valutare le modifiche.
   </p>
 
+  <h3>Compositore di maggioranze</h3>
+  <p>
+    Nella sezione Parlamento, clicca un pallino per selezionare o deselezionare
+    l’intera lista, oppure l’intera coalizione nella vista per coalizioni.
+    Puoi usare anche i pulsanti della legenda, con mouse, tocco o tastiera,
+    comprese le voci senza pallini. Un anello evidenzia i gruppi selezionati;
+    un anello tratteggiato indica una coalizione selezionata in parte.
+    Cliccare una coalizione parziale completa la selezione, cliccarla di nuovo
+    la svuota. Cambiare ramo o raggruppamento conserva le scelte.
+  </p>
+  <p>
+    Al centro del grafico, la selezione mostra la somma dei seggi medi («media»),
+    la mediana della somma dei seggi («mediana») e la probabilità di maggioranza
+    («maggioranza») nel ramo selezionato. La media usa i valori prima
+    dell’arrotondamento dei pallini; la mediana e la probabilità coincidono con
+    quelle del compositore. «≥» indica un minimo confermato, «n.d.» un dato
+    non disponibile.
+  </p>
+  <p>
+    Il compositore sotto il grafico mostra la probabilità di maggioranza
+    nei singoli rami e contemporaneamente alla Camera e al Senato. Le soglie sono
+    197 su 392 seggi simulati e 99 su 196; Estero e senatori a vita sono esclusi.
+    La mediana dei seggi descrive solo gli esiti esatti disponibili, con la loro
+    copertura. Gli esiti sconosciuti non valgono zero.
+  </p>
+  <p>
+    Nel Rosatellum le liste non coalizzate includono i propri uninominali;
+    quelli di coalizione sono selezionabili separatamente nella vista per liste.
+    Selezionare una coalizione include anche i suoi uninominali. Nella riforma
+    le coalizioni del Parlamento riuniscono le affiliazioni finali delle liste;
+    gli eletti senza affiliazione dichiarata restano autonomi. Le medie non
+    disponibili sono indicate con «n.d.» e non producono pallini.
+    «Mostra combinazioni suggerite» cerca nuclei minimi per probabilità di
+    maggioranza: di base 50%, 80% e 95%, modificabili in «Livelli di probabilità».
+    Un nucleo raggiunge il livello, ma lo perde togliendo una componente ammessa
+    dai vincoli: una coalizione intera negli accordi misti, oppure una singola
+    unità nei nuclei interni a una coalizione e nella ricerca libera.
+    Per un rinnovo congiunto conta la maggioranza contemporanea nei due rami.
+    Le proposte compaiono già verificate durante la ricerca; l’elenco resta
+    incompleto fino alla conclusione. «Interrompi ricerca» conserva quelle trovate.
+    L’ordine segue la scoperta, non una graduatoria.
+  </p>
+  <p>
+    Le estensioni che rendono possibile un livello superiore sono raccolte nei
+    «Rinforzi utili». «Ruolo dei membri» mostra quanto cambia la probabilità
+    togliendo ciascuna componente rimovibile. Di base le coalizioni restano intere
+    negli accordi con altri soggetti; sono ammessi sottoinsiemi interni a una sola
+    coalizione. Disattivando «Mantieni intere le coalizioni negli accordi con altri
+    soggetti» puoi esplorare anche ricomposizioni parziali miste, indicate nei risultati.
+    Gli uninominali di
+    coalizione restano un gruppo separato, senza attribuzioni arbitrarie alle liste.
+    I dati incompleti consentono solo le certificazioni dimostrabili.
+    Le probabilità riguardano il raggiungimento dei seggi, se i soggetti si
+    alleassero, senza stimare la fattibilità politica degli accordi.
+  </p>
+
   <h2>Approfondimenti su GitHub</h2>
   <p>La documentazione tecnica descrive nel dettaglio assunzioni, regole e limiti:</p>
   <ul>

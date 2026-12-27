@@ -1,10 +1,6 @@
 /** Scenario-only edits. No fitting, source mutation, random draws or legal scrutiny. */
 import { cloneReformValue, subjectColor } from '../presentation-metadata';
-import {
-  OTHER_LIST_ID,
-  OTHER_LIST_NAME,
-  OTHER_LIST_COLOR,
-} from '../../../core/other-list';
+import { OTHER_LIST_ID, OTHER_LIST_NAME, OTHER_LIST_COLOR } from '../../../core/other-list';
 import { canonicalJson } from './source-codec';
 import type { ReleasedScenario } from './release';
 import type { Chamber, ReferenceScope } from '../input';

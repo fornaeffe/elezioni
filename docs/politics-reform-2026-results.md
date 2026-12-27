@@ -86,6 +86,55 @@ view of existing ballots, never an extra national ballot contribution. Local
 percentages use local ballots. Calculations and bin boundaries retain their
 precision; only display labels are rounded.
 
+## Majority composer (both political laws)
+
+The section after Parliament starts closed and loads its selectable units on
+first opening. Selecting lists shows per-chamber majority probabilities and
+median group seats, plus the joint probability for a joint renewal. Totals are
+joined by simulation ID; medians of lists and marginal probabilities are never
+added or multiplied. Thresholds use the fixed domestic scrutiny-v1.0.0 scope:
+197 of 392 Camera seats and 99 of 196 Senato seats, excluding Estero and life
+senators. Vacancies do not lower these thresholds.
+
+Reform list units use final personal affiliation. For Rosatellum, coalition
+member lists contain plurinominal seats and coalition uninominal winners are a
+separate unit within that coalition. A standalone list is one unit including
+both kinds of seats. Coalition buttons toggle all member units. The unaffiliated
+bucket remains independent when present. Selections survive section closure
+and reset when the selected results session changes.
+
+Probabilities use all requested simulations. Confirmed winners can prove a
+success; an exact below-threshold total proves failure; other outcomes remain
+unknown. Joint failure needs only one known failed chamber. The `≥` prefix
+denotes a confirmed minimum with unknown outcomes; wholly unknown probabilities
+are `n.d.`. Medians use exact group totals only, with their count/requested
+coverage and the label “sugli esiti disponibili” for incomplete coverage.
+
+Suggestions run only on request and stream certified inclusion-minimal nuclei
+at configurable joint-majority probability levels (defaults: 50%, 80%, 95%).
+By default, mixed agreements require complete coalitions; subsets within one
+coalition remain allowed. A checkbox enables unrestricted recompositions.
+Minimality is relative to admissible subsets: mixed agreements remove whole
+coalitions or autonomous units, while single-coalition/free searches remove
+individual units. Every such removal must make the level unattainable; with
+unknown outcomes, use the lower bound for the nucleus and upper bounds for
+its reductions. Means are not an admission filter. Partial coalitions in
+unrestricted recompositions are labelled; no political
+compatibility is inferred.
+
+Useful supersets appear as reinforcement details of inclusion families, with
+probability gains and member-removal probabilities. Shared reinforcements have
+one card with links from other roots. Reinforcements, shared links and removal
+details are mounted only on opening; shared links are paged in groups of ten.
+Family grouping skips equal-size comparisons and uses smaller-root bit masks;
+immutable proposals avoid deep reactivity and terminal duplicate replacement.
+Search order is discovery order, not a
+ranking. All units' samples are read once and reused in the worker; worst-case
+search and output size remain exponential. Intermediate results are verified,
+but the list is incomplete until completion. Stopping or a late failure retains
+already verified proposals. With missing data, completion only guarantees
+exhaustion of certifiable nuclei. See the [search contract](tasks/politics-majority-search.md).
+
 ## Unknowns and conditions
 
 Known zero, no declared affiliation, unresolved preferences and unavailable data

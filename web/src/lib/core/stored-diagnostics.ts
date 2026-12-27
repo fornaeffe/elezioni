@@ -1,7 +1,8 @@
-import { cellsWarning, storedRows, type StoredResult } from './result-store';
+import { cellsWarning, storedRows } from './result-store';
+import type { StoredResult } from './result-record-types';
 import { createMessageSummary, diagnosticEvent, diagnosticScope, diagnosticTableIndex, type DiagnosticFilter, type DiagnosticGroupCounts } from './diagnostic-messages';
 import { diagnosticCopy, diagnosticMatcher } from '../results/diagnostic-copy';
-import type { ScrutinyWarning } from './types';
+import type { ScrutinyWarning } from './diagnostics';
 
 async function* messages(record: StoredResult) {
   const index = diagnosticTableIndex(record.result.storage!.tables);

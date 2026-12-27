@@ -1,4 +1,4 @@
-import type { ScrutinyWarning } from '$lib/core/types';
+import type { ScrutinyWarning } from '$lib/core/diagnostics';
 import type { Chamber, ChamberModel, Provenance, SeatTableSource, Subject } from './input';
 import { REFORM_ALGORITHM_ID, REFORM_INPUT_VERSION } from './input';
 

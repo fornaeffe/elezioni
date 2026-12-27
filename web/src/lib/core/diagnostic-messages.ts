@@ -1,5 +1,5 @@
 import { readDiagnosticDetails } from './diagnostic-details';
-import type { ScrutinyWarning } from './types';
+import type { ScrutinyWarning } from './diagnostics';
 
 export type DiagnosticSeverity = 'error' | 'warning' | 'info';
 export interface DiagnosticFilter {

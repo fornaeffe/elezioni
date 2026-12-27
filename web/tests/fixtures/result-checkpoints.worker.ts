@@ -1,6 +1,7 @@
 /** Storage-only opaque payloads: file/algorithm validation is tested by the
  * common lifecycle archive suite. Here test real IDB migration and atomicity. */
-import { getStoredResult, saveStoredResult, deleteStoredResult, newResultStorage, withStoredFittedState, type StoredResult } from '../../src/lib/core/result-store';
+import { getStoredResult, saveStoredResult, deleteStoredResult, newResultStorage, withStoredFittedState } from '../../src/lib/core/result-store';
+import type { StoredResult } from '../../src/lib/core/result-record-types';
 import { createDefaultPoliticsScenario } from './retired-politics/scenario';
 
 const request = <T>(r: IDBRequest<T>) => new Promise<T>((resolve, reject) => { r.onsuccess = () => resolve(r.result); r.onerror = () => reject(r.error); });

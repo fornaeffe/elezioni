@@ -2,12 +2,12 @@ import { ResultServiceClient } from '../../core/result-service-client';
 import { OperationError, restoreOperationError } from '../../core/operation-error';
 import type { PoliticsTaskReply } from '../../workers/politics-workspace.worker';
 import type { ResultServiceProgress, ResultServiceReply } from '../../workers/result-service';
-import type { StoredResult } from '../../core/result-store';
+import type { StoredResult } from '../../core/result-record-types';
 import type { PoliticsScenario } from '../scenario/schema';
 import type { PoliticsCheckpoint } from '../scenario/envelopes';
 import type { PreparedPoliticsExecution } from './prepare';
 import type { politicsCapacity } from './resources';
-import type { SimulationProgress } from '../../core/types';
+import type { SimulationProgress } from '../../core/simulation-protocol';
 
 export interface PreparationSummary {
   note?: string;

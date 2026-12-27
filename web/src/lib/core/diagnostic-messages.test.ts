@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import { createMessageSummary, diagnosticScope, diagnosticEvent, diagnosticCells, diagnosticColumns } from './diagnostic-messages';
 import { diagnosticMatcher } from '../results/diagnostic-copy';
 import { streamDiagnosticIdsCsv } from './result-export';
-import type { ScrutinyWarning } from './types';
+import type { ScrutinyWarning } from './diagnostics';
 
 const event = (code: string, simulationId?: number, extra: Partial<ScrutinyWarning> = {}): ScrutinyWarning => ({ code, simulationId, message: 'Original reason', severity: 'error', electionKind: 'politiche', ...extra });
 

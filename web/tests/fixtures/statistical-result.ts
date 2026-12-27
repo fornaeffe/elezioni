@@ -1,5 +1,5 @@
 import { electionPositionColumns, positionColumns, positionTable } from '../../src/lib/politics/reform-2026/election-probability';
-import type { ResultTable } from '../../src/lib/core/types';
+import type { ResultTable } from '../../src/lib/core/result-table';
 import type { ReformGenerationScenario } from '../../src/lib/politics/reform-2026/generation-types';
 import { reformSeriesColumns, reformSeriesTable, reformCollegeSeriesTable, reformConstituencySeriesTable } from '../../src/lib/politics/reform-2026/result-series';
 

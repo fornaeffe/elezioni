@@ -1,5 +1,5 @@
-import type { ResultTable } from '../../core/types';
-import type { StoredResult } from '../../core/result-store';
+import type { ResultTable } from '../../core/result-table';
+import type { StoredResult } from '../../core/result-record-types';
 import type { SeriesDescriptor, SeriesSummary } from '../../results/statistics';
 import { finiteNumber } from '../../results/statistics';
 import { reformCollegeSeriesTable, reformSeriesTable, seriesKey } from './result-series';

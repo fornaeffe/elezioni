@@ -1,4 +1,4 @@
-import type { Scenario, ScenarioListCorrespondence } from '$lib/core/types';
+import type { Scenario, ScenarioListCorrespondence } from '$lib/core/scenario-types';
 import type {
   AdministrativeCode,
   PoliticsHistoricalMunicipalListVoteRow,

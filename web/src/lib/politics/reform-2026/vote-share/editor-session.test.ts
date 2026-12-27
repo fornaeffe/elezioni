@@ -32,7 +32,7 @@ import {
   createSimulationResultExport,
   parseSimulationResultExport,
 } from '../../../core/result-export';
-import type { SimulationResult } from '../../../core/types';
+import type { SimulationResult } from '../../../core/simulation-result';
 describe('FV-07 scenario editing and portable fitted sessions', () => {
   it('requires frozen fitted state for schema 3 results and preserves columnar replay', async () => {
     const f = await loadedFitFixture(),

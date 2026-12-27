@@ -8,7 +8,7 @@ import { diagnosticTableName, diagnosticColumns, diagnosticCells } from '../core
 import { REFORM } from '../politics/scenario/schema';
 import { reformResultSettings } from '../politics/execution/reform';
 import type { ReformRunReady, ReformRunBatch } from './reform-compute';
-import type { ScrutinyWarning } from '../core/types';
+import type { ScrutinyWarning } from '../core/diagnostics';
 export { preparePoliticsCompute, type PoliticsComputePacket } from '../politics/execution/compute-packet';
 export function computePoliticsRun(prepared: PreparedPoliticsCompute, simulation: number) {
   const timings = { generationMs: 0, scrutinyMs: 0, presentationMs: 0 };

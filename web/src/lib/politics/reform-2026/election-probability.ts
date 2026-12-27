@@ -1,4 +1,4 @@
-import type { ResultTable } from '../../core/types';
+import type { ResultTable } from '../../core/result-table';
 import type { ReformScrutinyInput } from './input';
 import type { ComposedReformScrutinyResult } from './scrutiny';
 import type { ReformAssemblyContext } from './generation-types';

@@ -9,7 +9,7 @@ import { isFiled } from './filing';
 import { validateSnapshot, loadWorkspaceSnapshot } from './data';
 import { snapshotDescriptors } from './snapshots.generated';
 import { readResultPage } from './result-access';
-import type { SimulationResult } from '../core/types';
+import type { SimulationResult } from '../core/simulation-result';
 import future from '../../../../data/fast-share-future-scenario.json';
 
 describe('supported workspace contracts', () => {

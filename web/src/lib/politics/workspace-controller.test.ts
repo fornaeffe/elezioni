@@ -5,7 +5,7 @@ import { politicsDraftKey } from './files/draft';
 import { fixture } from './scenario/scenario.fixture';
 import { selectLaw } from './scenario/edits';
 import { ROSATELLUM } from './scenario/schema';
-import type { StoredResult } from '../core/result-store';
+import type { StoredResult } from '../core/result-record-types';
 import type { PreparationSummary, PoliticsRuntime } from './execution/client';
 
 const deferred = <T>() => { let resolve!: (v: T) => void, reject!: (e: unknown) => void;

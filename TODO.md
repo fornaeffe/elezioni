@@ -7,20 +7,36 @@ tasks when the evidence changes; detailed execution plans belong near their work
 Keep in mind that links with a line number might point to the wrong line if, in the 
 meantime, the linked file has been edited and the link has not been updated.
 
-## Releases
+## Release 0.3.0
 
-- [x] Publish 0.2.1 through the [hosting gates](docs/hosting.md), then tag the
-  exact deployed revision, create its GitHub Release using the
-  [prepared notes](docs/releases/0.2.1.md), and record publication evidence.
-  See [publication evidence](docs/history/2026/2026-12-25-release-0.2.1-publication.md).
-
-- [x] Create the GitHub Release for the published tag `v0.2.0` using the
-  [prepared notes](docs/releases/0.2.0.md). Hosting gates, deployment, remote
-  tag and evidence recording are complete; see
-  [publication evidence](docs/history/2026/2026-12-25-release-0.2.0-publication.md).
+- [ ] Merge the prepared `majority-composer` release into `main`, publish using
+  the [hosting procedure](docs/hosting.md), and require cold/warm, deploy and
+  public-smoke success. Tag the exact published revision as `v0.3.0`, create
+  the GitHub Release from the [release notes](docs/releases/0.3.0.md), and record
+  publication evidence in history. See the
+  [preparation record](docs/history/2026/2026-12-27-release-0.3.0-preparation.md)
+  for local acceptance and production-data verification.
 
 ## Future work
 
+- [ ] Add a per-fixed-candidate result section, showing for each fixed candidate
+  the election probability, global and for each of its slots (if filed in more 
+  than one slot).
+- [ ] Add an analysis similar to https://github.com/fornaeffe/valore_voto:
+  from a result of at least 1000 simulations let the user open a page that:
+  - ask the user in which college he want to simulate a vote increment
+  - computes, for that college, for each simulation in results and for each list
+    in that college, a new result obtained adding a fixed amount of votes to the
+    list (define the votes amount in order to expect significant results with
+    1000 simulations)
+  - show results in an UI similar to the UI of https://github.com/fornaeffe/valore_voto:
+    - effect of a vote to the selected list onto election probabilities of other
+      lists, in the same college or nationwide (this last choice is new with respect
+      to https://github.com/fornaeffe/valore_voto)
+    - most effective vote score, as designed in https://github.com/fornaeffe/valore_voto,
+      counting nationwide effects.
+- [ ] Design a deeper single-simulation inspection workflow, including seat
+  categories and unresolved outcomes; entry from simulation messages is deferred.
 - [ ] For about 5-6 seconds the politics page stay non-interactive on opening.
   Inpsect and diagnose the problem, and propose a fix if easily feasible, 
   otherwise evaluate a visual representation of the not-yet-ready state (other
@@ -64,28 +80,6 @@ meantime, the linked file has been edited and the link has not been updated.
   information in a rational and understandable set of files with a clear index.
   `docs/history` organization is already ok, do not rearrange it. Move `model-drafts`
   to `research/vote-generation`.
-- [ ] Add a majority result section: where the user could compose a majority 
-  grouping lists, and the app should show the percentage of simulations in which
-  that group owns the majority of seats, and what is the median seat count for 
-  the selected group. Evaluate the feasibilty and logic of a list of suggested
-  majorities, with their respective probability of reach the majority and median
-  seat count.
-- [ ] Add a per-fixed-candidate result section, showing for each fixed candidate
-  the election probability, global and for each of its slots (if filed in more 
-  than one slot).
-- [ ] Add an analysis similar to https://github.com/fornaeffe/valore_voto:
-  from a result of at least 1000 simulations let the user open a page that:
-  - ask the user in which college he want to simulate a vote increment
-  - computes, for that college, for each simulation in results and for each list
-    in that college, a new result obtained adding a fixed amount of votes to the
-    list (define the votes amount in order to expect significant results with
-    1000 simulations)
-  - show results in an UI similar to the UI of https://github.com/fornaeffe/valore_voto:
-    - effect of a vote to the selected list onto election probabilities of other
-      lists, in the same college or nationwide (this last choice is new with respect
-      to https://github.com/fornaeffe/valore_voto)
-    - most effective vote score, as designed in https://github.com/fornaeffe/valore_voto,
-      counting nationwide effects.
 - [ ] Let the user enter fixed vote counts and perform a single scrutiny (e.g.
   applying a new scrutiny algorithm to a previous election result, possibly 
   adapted; or setting national fixed shares and choosing a deterministic 

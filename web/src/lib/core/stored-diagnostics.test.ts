@@ -1,6 +1,7 @@
 import { beforeEach, expect, it, vi } from 'vitest';
-import type { StoredResult, Cell } from './result-store';
-import type { ScrutinyWarning } from './types';
+import type { StoredResult } from './result-record-types';
+import type { Cell } from './result-storage-types';
+import type { ScrutinyWarning } from './diagnostics';
 import { diagnosticCells, diagnosticColumns, diagnosticTableName } from './diagnostic-messages';
 import { storedMessageContext, storedMessageIdPage, storedMessageSummary } from './stored-diagnostics';
 

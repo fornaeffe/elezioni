@@ -1,5 +1,5 @@
 // Retired M00 default captured before CP-08. Test-only evidence; never regenerated or loaded by the app.
-import type { Scenario } from '../../../src/lib/core/types';
+import type { Scenario } from '../../../src/lib/core/scenario-types';
 export const generatedDefaultPoliticsScenario = {
   "id": "politics-default-v1",
   "name": "Politiche — scenario nazionale",

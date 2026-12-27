@@ -50,6 +50,10 @@ export async function* samples(id: string, series: string): AsyncGenerator<Stati
     after = page.at(-1)!.simulation;
   }
 }
+/** The primary key addresses the original ID, including gaps in interrupted runs. */
+export async function statisticalSample(id: string, series: string, simulation: number): Promise<StatisticalSample | undefined> {
+  return value((await db()).transaction('samples').objectStore('samples').get([id, series, simulation]));
+}
 /** Stream the value index in bounded pages, retaining equal values by simulation. */
 export async function* samplesByValue(id: string, series: string): AsyncGenerator<StatisticalSample> {
   let after: IDBValidKey = [id, series, 0, 0];

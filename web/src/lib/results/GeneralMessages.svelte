@@ -2,7 +2,8 @@
   import { onMount } from 'svelte';
   import Notice from '$lib/ui/Notice.svelte';
   import type { ResultServiceClient } from '../core/result-service-client';
-  import type { ScrutinyWarning, SimulationResult } from '../core/types';
+  import type { ScrutinyWarning } from '../core/diagnostics';
+  import type { SimulationResult } from '../core/simulation-result';
   import { diagnosticGroupCounts, diagnosticScope, type DiagnosticGroupCounts } from '../core/diagnostic-messages';
   import { diagnosticChamber, diagnosticCopy, diagnosticSeverityLabel } from './diagnostic-copy';
   import { createMessageQuery } from './message-query.svelte';

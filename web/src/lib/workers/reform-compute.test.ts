@@ -4,7 +4,7 @@ import { generateReformSimulation, prepareReformGeneration } from '../politics/r
 import { runPoliticsReformScrutiny } from '../politics/reform-2026/scrutiny';
 import { createReformPresentation } from '../politics/reform-2026/result-presentation';
 import { cellsWarning, resultChunkBytes, resultChunkRows } from '../core/result-store';
-import type { ResultTable } from '../core/types';
+import type { ResultTable } from '../core/result-table';
 import { computeReformRun, encodeReformRun } from './reform-compute';
 
 it('separate compute tasks reproduce serial presentation, context, counters, warnings and draws', () => {

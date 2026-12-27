@@ -1,12 +1,16 @@
+import type { ExportScenario } from './export-scenario';
 import { readDiagnosticDetails } from './diagnostic-details';
-import type { ReformGenerationScenario } from '../politics/reform-2026/generation-types';
 import type { ReleasedScenario } from '../politics/reform-2026/vote-share/release';
 import { loadCandidate } from '../politics/reform-2026/vote-share/release';
 import { requireFastScenario } from '../politics/reform-2026/vote-share/scenario';
 import { requirePortableFitFile, checkpointReader, sameCheckpointScenario, type PortableFitFile } from '../politics/reform-2026/vote-share/checkpoint';
-import type { ResultTable, Scenario, SimulationResult } from './types';
+import type { ResultTable } from './result-table';
+import type { Scenario } from './scenario-types';
+import type { SimulationResult } from './simulation-result';
 import { JsonStreamReader } from './json-stream';
-import { cellsWarning, storedRows, withStoredFittedState, type Cell, type StoredResult, type StoredTable } from './result-store';
+import { cellsWarning, storedRows, withStoredFittedState } from './result-store';
+import type { Cell, StoredTable } from './result-storage-types';
+import type { StoredResult } from './result-record-types';
 import { validateListFiling } from '../workspaces/filing';
 import { scenarioWorkspace } from '../workspaces/import-routing';
 import { streamStoredPolitics } from '../politics/files/stored-archive';
@@ -16,8 +20,6 @@ import type { ArchiveProgressListener } from './archive-progress';
 export { parsePoliticsResult, serializePoliticsResult, parsePoliticsArchive, streamPoliticsArchive,
   importPoliticsArchiveStream, importPoliticsArchiveFile, readPoliticsResultFile } from '../politics/files/results';
 export type { PoliticsArchiveSink, PoliticsArchiveRows } from '../politics/files/results';
-
-export type ExportScenario = Scenario | ReformGenerationScenario | ReleasedScenario | import('../politics/scenario/schema').PoliticsScenario;
 
 export interface SimulationResultExport {
   schema_version: 2|3;

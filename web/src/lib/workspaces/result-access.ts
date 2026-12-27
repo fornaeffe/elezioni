@@ -1,4 +1,5 @@
-import type { ResultTable, SimulationResult } from '../core/types';
+import type { ResultTable } from '../core/result-table';
+import type { SimulationResult } from '../core/simulation-result';
 
 export interface ResultPage { table: number; offset: number; limit?: number; simulation?: number }
 /** Memory and local storage expose the same table page, without materializing

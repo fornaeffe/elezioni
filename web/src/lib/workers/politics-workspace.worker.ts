@@ -15,7 +15,7 @@ import type { AssetBytes } from '../politics/reform-2026/vote-share/source-codec
 import { readPreparation, writePreparation } from '../politics/execution/preparation-store';
 import type { ErrorDiagnostic } from '../core/operation-error';
 import { politicsErrorDiagnostic } from '../politics/execution/error-diagnostic';
-import type { SimulationProgress } from '../core/types';
+import type { SimulationProgress } from '../core/simulation-protocol';
 
 export interface PoliticsTaskRequest {
   type: 'politics-task'; requestId: number; action: 'prepare' | 'run' | 'cancel' | 'checkpoint' | 'dispose';
@@ -37,7 +37,8 @@ const retainedCoordinatorBytes = () => retainedBytes({ assets: [...assetCache.va
 self.onmessage = (event: MessageEvent<PoliticsTaskRequest | ResultServiceRequest>) => {
   const request = event.data;
   if (request.type === 'result-service') { void handleResultService(request, progress => self.postMessage({
-    type: 'result-service-progress', requestId: request.requestId, progress })).then(reply => self.postMessage(reply)); return; }
+    type: 'result-service-progress', requestId: request.requestId, progress }), update => self.postMessage({
+    type: 'result-service-majorities', requestId: request.requestId, update })).then(reply => self.postMessage(reply)); return; }
   const reply = (data: unknown) => self.postMessage({ type: 'politics-task', requestId: request.requestId, ok: true, data });
   if (request.action === 'dispose') { task?.abort(); ++sequence; for (const worker of ownedWorkers) worker.close(); ownedWorkers.clear(); reply(null); self.close(); return; }
   if (request.action === 'cancel') { cancellation = true; task?.abort(); ++sequence; reply(null); return; }

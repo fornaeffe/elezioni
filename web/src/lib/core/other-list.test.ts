@@ -17,7 +17,7 @@ import { createSeededDrawContext } from '../politics/reform-2026/ties';
 import { reformRunSeries } from '../politics/reform-2026/result-series';
 import { attributeSpecialVotes } from '../politics/reform-2026/special-attribution';
 import { createSimulationResultExport, parseSimulationResultExport } from './result-export';
-import type { SimulationResult } from './types';
+import type { SimulationResult } from './simulation-result';
 
 describe('unique Other category and persistence', () => {
   it.each([

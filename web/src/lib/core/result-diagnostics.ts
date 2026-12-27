@@ -1,4 +1,4 @@
-import type { ResultTable } from './types';
+import type { ResultTable } from './result-table';
 
 /** Counts the presentation warning ledger, including its within-run occurrence
  * counts. Reasons are exact messages: no heuristic merging of distinct failures.

@@ -1,6 +1,6 @@
 import { runStoredReform, handleRetiredResultService as handleResultService } from './retired-result-service';
 import type { ResultServiceRequest } from '../../src/lib/workers/result-service';
-import type { SimulationRequest } from '../../src/lib/core/types';
+import type { SimulationRequest } from '../../src/lib/core/simulation-protocol';
 import { validateWorkspaceRequest } from '../../src/lib/workspaces/registry';
 self.onmessage = ({ data }: {
     data: SimulationRequest | ResultServiceRequest;

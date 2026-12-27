@@ -5,7 +5,7 @@ import { runPoliticsReformScrutiny } from './scrutiny';
 import { finalAffiliations, reformRunSeries, unaffiliatedOwner } from './result-series';
 import { addSample, emptySummary, summaryTable, quantileRanks, binFor } from '../../results/statistics';
 import { seriesObservation } from './stored-statistics';
-import type { StoredResult } from '../../core/result-store';
+import type { StoredResult } from '../../core/result-record-types';
 import { boxPlotItem, spineChart } from '../../results/chart-builders';
 
 describe('reform result observations', () => {

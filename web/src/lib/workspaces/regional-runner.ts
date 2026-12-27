@@ -9,7 +9,10 @@ import { projectScenarioOntoRegionalErSource } from '../regional-er/scenario-pro
 import { runRegionalErScrutiny } from '../regional-er/scrutiny';
 import { buildRegionalErPipelineSourceFromSnapshot } from '../regional-er/static-snapshot';
 import type { RegionalErScenarioProjectionRow } from '../regional-er/types';
-import type { ResultTable, ScrutinyWarning, SimulationProgress, SimulationRequest, SimulationResult, SimulationWorkerMessage } from '../core/types';
+import type { ResultTable } from '../core/result-table';
+import type { ScrutinyWarning } from '../core/diagnostics';
+import type { SimulationProgress, SimulationRequest, SimulationWorkerMessage } from '../core/simulation-protocol';
+import type { SimulationResult } from '../core/simulation-result';
 const regionalErGeneratedChunkSize = 50;
 const progress = (post: (m: SimulationWorkerMessage) => void, start: number, phase: SimulationProgress['phase'], completed: number, total: number) => post({ type: 'progress', phase, completed, total, elapsedMs: performance.now() - start });
 function scenarioProjectionTable(rows: RegionalErScenarioProjectionRow[]): ResultTable {

@@ -1,6 +1,6 @@
 import { readFile, mkdir, writeFile, rename } from 'node:fs/promises';
 import { resolve, dirname } from 'node:path';
-import type { Scenario } from '../../src/lib/core/types';
+import type { Scenario } from '../../src/lib/core/scenario-types';
 import type { PoliticsStaticSnapshot } from '../../src/lib/politics/types';
 import type { RegionalErStaticSnapshot } from '../../src/lib/regional-er/types';
 import { buildPoliticsParametersFromHistoricalVotes } from '../../src/lib/politics/parameter-preparation';

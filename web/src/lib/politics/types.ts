@@ -59,7 +59,7 @@ export interface TotaliPluriRow {
 }
 
 export interface ListaNazRow {
-  kind?: import('../core/other-list').ListKind;
+  kind?: import('../core/list-kind').ListKind;
   LISTA: string;
   COALIZIONE: string | null;
   MINORANZA: boolean;
@@ -538,9 +538,9 @@ export interface PoliticsCollegePluriRow {
 }
 
 export interface PoliticsGeneratedListRow {
-  filing?: import('../core/types').ScenarioList['filing'];
+  filing?: import('../core/scenario-types').ScenarioList['filing'];
   minorityRegion?: string;
-  kind?: import('../core/other-list').ListKind;
+  kind?: import('../core/list-kind').ListKind;
   LISTA: string;
   COALIZIONE: string | null;
 }
@@ -857,7 +857,7 @@ export interface PoliticsScenarioSnapshot {
 
 export interface PoliticsStaticSnapshot {
   metadata: {
-    preparation?: import('../core/types').PreparationProvenance;
+    preparation?: import('../core/election-types').PreparationProvenance;
     schema_version: number;
     source: string;
     purpose: string;

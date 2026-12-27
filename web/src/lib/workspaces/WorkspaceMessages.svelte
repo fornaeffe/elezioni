@@ -1,6 +1,6 @@
 <script lang="ts">
   import Notice from '$lib/ui/Notice.svelte';
-  import type { SimulationResult } from '../core/types';
+  import type { SimulationResult } from '../core/simulation-result';
   let { messages = [], result }: { messages?: { code?: string; message: string; severity?: 'info' | 'warning' | 'error' }[]; result?: SimulationResult | null } = $props();
   // Action feedback (including reset/import) must not hide the interpretation
   // warnings attached to the executed result still displayed underneath.

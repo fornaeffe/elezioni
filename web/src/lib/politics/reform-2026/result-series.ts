@@ -1,5 +1,5 @@
 import { OTHER_LIST_ID } from '../../core/other-list';
-import type { ResultTable } from '../../core/types';
+import type { ResultTable } from '../../core/result-table';
 import type { ReformGenerationScenario, ReformGenerationSnapshot, ReformLegalSettings } from './generation-types';
 import type { ReformAssemblyContext } from './generation-types';
 import type { ReleasedScenario } from './vote-share/release';

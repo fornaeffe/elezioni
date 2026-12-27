@@ -1,4 +1,4 @@
-import type { StoredResult } from '../core/result-store';
+import type { StoredResult } from '../core/result-record-types';
 import { errorDiagnostic, OperationError, type ErrorDiagnostic } from '../core/operation-error';
 import type { PoliticsScenario } from './scenario/schema';
 import type { PoliticsCheckpoint } from './scenario/envelopes';
