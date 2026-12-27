@@ -88,6 +88,10 @@ matching and draft isolation. Browser editor/session integration remains CP-06/0
   a blank birth date once to January 1 of election year minus 50, labelled assumed.
   Same names never merge. Deletion removes all law/chamber pins and external
   declarations; removing one pin retains identities and other slot numbers.
+  In new Common Politics runs, manual people appear only in their active explicit
+  pins. Automatic reuse is reserved for generated people. A fixed bonus person
+  requires an explicitly pinned qualifying ordinary candidature/prefix; an
+  incompatible declaration is rejected instead of completed automatically.
 - Reform supplied votes/preferences preserve their legal discriminated unions,
   provenance, validity certificates, missing reasons and zero counts. Candidate
   keys in supplied evidence can address generated candidates; resolve them against

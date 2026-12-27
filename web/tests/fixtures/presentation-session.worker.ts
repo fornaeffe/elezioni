@@ -6,14 +6,15 @@ import { createDefaultCommonPoliticsScenario } from '../../src/lib/politics/scen
 import { requiredAssets } from '../../src/lib/politics/scenario/dependencies';
 import { requirePair } from '../../src/lib/politics/scenario/registry';
 self.onmessage = async ({ data }) => {
+  const { presentationScenario, ...archive } = data;
   const resultId = crypto.randomUUID(), owner = crypto.randomUUID();
   const reply = await handleResultService({ type: 'result-service', requestId: 1, action: 'import', resultId, owner,
-    file: new File([JSON.stringify(data)], 'presentation-evidence.json') });
+    file: new File([JSON.stringify(archive)], 'presentation-evidence.json') });
   if (!reply?.ok) { self.postMessage({ error: reply?.error?.message ?? 'Missing fixture reply' }); return; }
   try {
     // Only synthetic saved-table evidence is adapted here. No production reader
     // accepts these retired files, and this fixture does not assert model parity.
-    const record = await getStoredResult(resultId, owner), initial = createDefaultCommonPoliticsScenario();
+    const record = await getStoredResult(resultId, owner), initial = presentationScenario ?? createDefaultCommonPoliticsScenario();
     const requested = record.result.benchmark.simulations;
     const completed = record.result.completedSimulations ?? record.result.storage!.completedSimulations;
     const scenario = { ...initial, selection: { ...initial.selection, generatorsByLaw: { ...initial.selection.generatorsByLaw,

@@ -10,6 +10,9 @@ import { runPoliticsSimulation } from '../simulation-scrutiny';
 import { createList, deleteSubject } from '../scenario/edits';
 import { loadExecutionData } from './assets';
 import { createPoliticsComputePacket } from './compute-packet';
+import { candidateCatalogueTable, candidateOutcomesTable, candidateSlotOutcomesShape, parseCandidateJson } from '../candidate-results';
+import { politicsErrorDiagnostic } from './error-diagnostic';
+import { restoreOperationError } from '../../core/operation-error';
 
 describe('CP-03 common execution', () => {
   it.each(['M01', 'M02'] as const)('executes reform/%s from the shared scenario and preserves retained votes', async model => {
@@ -189,9 +192,76 @@ describe('CP-03 common execution', () => {
         expect.objectContaining({ LISTA: list.id, NUMERO: 1, COLLEGIOPLURINOMINALE: location.code })]);
       expect(request.chambers.flatMap(c => c.input.candidati_uni).every(c => c.CANDIDATO !== 'UNI_1_1')).toBe(true);
     }
+    expect(prepared.candidates).toMatchObject([{ id: 'UNI_1_1', name: 'Declared person', slots: [{ position: 1 }] }]);
+    const computed = computePoliticsRun(prepared, 7), evidence = computed.batch.tables.find(t => t.name === candidateOutcomesTable)!;
+    expect(computed.batch.tables[0]).toMatchObject({ name: candidateCatalogueTable, rows: [] });
+    expect(computed.ready.counts.failed).toBe(0);
+    expect(evidence.rows).toHaveLength(1);
+    expect(evidence.rows[0]).toMatchObject({ Simulation: 7, Candidate: 'UNI_1_1' });
+    expect(parseCandidateJson(evidence.rows[0].Slots, candidateSlotOutcomesShape)).toContainEqual(expect.objectContaining({
+      slot: expect.objectContaining({ chamber: 'camera', location: location.code, position: 1 }), outcome: expect.any(Number)
+    }));
     f.scenario.candidates[0].availability = { kind: 'unavailable', reason: 'Test exclusion' };
     await expect(preparePoliticsExecution(f.scenario, f.readers)).rejects.toThrow('INVALID_CANDIDATURE');
     expect(prepared.generate(7).request).toEqual(request);
+  }, 60000);
+  it.each([[REFORM, 'M01'], [REFORM, 'M02'], [ROSATELLUM, 'M01'], [ROSATELLUM, 'M02']] as const)(
+    'generates only explicit manual candidatures under %s/%s with maximum synthetic reuse', async (law, model) => {
+      const f = await commonPoliticsFixture(law, model), list = f.scenario.subjects.lists[0];
+      f.scenario.renewal = 'camera';
+      f.scenario.candidates.push({ id: 'manual-person', name: 'Manual person', birthDate: '1970-01-01', birthDateOrigin: 'declared',
+        gender: 'female', availability: { kind: 'available' } });
+      const locations = f.scenario.lawSettings[law].filings.find(r => r.listId === list.id)!.locations.filter(l => l.chamber === 'camera' &&
+        (law === REFORM ? f.original.accepted.context.seats.geography.colleges.some(c => c.id === l.code && c.kind === 'ordinary') : l.level === 'plurinominal')).slice(0, 2);
+      expect(locations).toHaveLength(2);
+      if (law === REFORM) {
+        f.scenario.lawSettings[REFORM].candidateGeneration.reuseProbability = 1;
+        f.scenario.lawSettings[REFORM].placements = locations.map((location, i) => ({ id: `pin-${i}`, candidateId: 'manual-person', location,
+          owner: { kind: 'list', id: list.id }, role: 'ordinary', position: 7, affiliationListId: list.id }));
+      } else {
+        f.scenario.lawSettings[ROSATELLUM].candidateGeneration.uninominalToPlurinominalShare = 1;
+        f.scenario.lawSettings[ROSATELLUM].placements = locations.map((location, i) => ({ id: `pin-${i}`, candidateId: 'manual-person', location,
+          owner: { kind: 'list', id: list.id }, role: 'plurinominal', position: 1, affiliationListId: list.id, minority: false }));
+        const ballot = f.ros.ballots.find(b => b.chamber === 'camera' && b.plurinominal === locations[0].code)!;
+        f.scenario.lawSettings[ROSATELLUM].placements.push({ id: 'pin-uni', candidateId: 'manual-person',
+          location: { ...locations[0], level: 'uninominal', code: ballot.uninominal }, role: 'uninominal', position: 1, affiliationListId: list.id,
+          owner: list.coalitionId === null ? { kind: 'list', id: list.id } : { kind: 'coalition', id: list.coalitionId }, minority: false });
+      }
+      const prepared = await preparePoliticsExecution(f.scenario, f.readers);
+      for (const simulation of [1, 7]) {
+        const { request } = prepared.generate(simulation);
+        if (request.algorithmId === REFORM) {
+          if (request.input.renewal.kind !== 'single') throw new Error('Expected single chamber');
+          const c = request.input.renewal.chamber;
+          expect(c.ordinarySlates.filter(s => s.candidateIds.includes('manual-person')).map(s => [s.collegeId, s.candidateIds.indexOf('manual-person') + 1]).sort())
+            .toEqual(locations.map(l => [l.code, 7]).sort());
+          expect(c.specialCandidatures.some(c => c.candidateId === 'manual-person')).toBe(false);
+          expect(c.bonusSlates).toEqual([]);
+        } else {
+          const c = request.chambers[0].input;
+          expect(c.candidati_pluri.filter(c => c.CANDIDATO === 'manual-person').map(c => [String(c.COLLEGIOPLURINOMINALE), c.NUMERO]).sort())
+            .toEqual(locations.map(l => [l.code, 1]).sort());
+          expect(c.candidati_uni.filter(c => c.CANDIDATO === 'manual-person')).toHaveLength(1);
+        }
+      }
+    }, 60000);
+  it.each(['M01', 'M02'] as const)('rejects implicit bonus witnesses during %s preparation with a transferable diagnostic', async model => {
+    const f = await commonPoliticsFixture(REFORM, model), list = f.scenario.subjects.lists[0];
+    const location = f.scenario.lawSettings[REFORM].filings.find(r => r.listId === list.id)!.locations.find(l => l.chamber === 'camera' &&
+      f.original.accepted.context.seats.geography.colleges.some(c => c.id === l.code && c.kind === 'ordinary' &&
+        f.original.accepted.context.seats.chambers[0].territories.some(t => t.id === c.territoryId && t.bonusSeats > 0)))!;
+    const college = f.original.accepted.context.seats.geography.colleges.find(c => c.id === location.code && c.chamber === 'camera')!;
+    f.scenario.candidates.push({ id: 'manual-bonus', name: 'Manual bonus candidate', birthDate: '1970-01-01', birthDateOrigin: 'declared',
+      gender: 'female', availability: { kind: 'available' } });
+    f.scenario.lawSettings[REFORM].placements.push({ id: 'bonus-pin', candidateId: 'manual-bonus',
+      location: { ...location, level: 'territory', code: college.territoryId }, role: 'bonus', position: 1, affiliationListId: list.id,
+      owner: list.coalitionId === null ? { kind: 'list', id: list.id } : { kind: 'coalition', id: list.coalitionId } });
+    const before = JSON.stringify(f.scenario);
+    const error = await preparePoliticsExecution(f.scenario, f.readers).then(() => null, error => error);
+    expect(error).toMatchObject({ code: 'POLITICS_BONUS_CANDIDATURES_INCOMPATIBLE' });
+    const restored = restoreOperationError(structuredClone(politicsErrorDiagnostic(error, 'POLITICS_WORKER_ERROR')));
+    expect(restored).toMatchObject({ code: 'POLITICS_BONUS_CANDIDATURES_INCOMPATIBLE', message: expect.stringContaining('Manual bonus candidate') });
+    expect(JSON.stringify(f.scenario)).toBe(before);
   }, 60000);
   it.each(['M01', 'M02'] as const)('excludes presentation, inactive-law and inactive-model edits from %s preparation/generation identities', async model => {
     const f = await commonPoliticsFixture(REFORM, model);

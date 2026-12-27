@@ -12,6 +12,38 @@ import { waitForPoliticsReady } from '../fixtures/politics-readiness';
 
 const base = process.env.BASE_PATH ?? '';
 test.setTimeout(90_000);
+
+test('fixed bonus incompatibility explains the explicit ordinary witness without adding candidatures', async ({ page }) => {
+  await page.addInitScript(({ key, scenario }) => localStorage.setItem(key, JSON.stringify(scenario)),
+    { key: politicsDraftKey, scenario: createDefaultCommonPoliticsScenario() });
+  await page.addInitScript(() => {
+    const post = Worker.prototype.postMessage;
+    Worker.prototype.postMessage = function(message: any, options?: any) {
+      if (message.type === 'politics-task' && message.action === 'prepare') {
+        queueMicrotask(() => this.dispatchEvent(new MessageEvent('message', { data: {
+          type: 'politics-task', requestId: message.requestId, ok: false,
+          error: { code: 'POLITICS_BONUS_CANDIDATURES_INCOMPATIBLE',
+            message: 'Supplied candidates/prefix capacity cannot fill bonus slate camera/territory/list; fixed bonus candidates: Manual candidate (manual)' }
+        } })));
+        return;
+      }
+      post.call(this, message, options);
+    };
+  });
+  await page.goto(`${base}/politics/editor`);
+  const status = page.locator('aside[aria-label="Stato dell\'applicazione"]');
+  await expect(status).toHaveAttribute('data-state', 'error');
+  const toggle = status.getByRole('button', { name: /^Stato:/ });
+  if (await toggle.getAttribute('aria-expanded') !== 'true') await toggle.click();
+  await expect(status).toContainText('Impossibile completare i listini del premio');
+  await expect(status).toContainText('candidatura ordinaria valida nella circoscrizione');
+  await expect(status).toContainText('vincoli di genere');
+  await expect(status).toContainText('POLITICS_BONUS_CANDIDATURES_INCOMPATIBLE');
+  await expect(status).toContainText('Manual candidate (manual)');
+  const saved = await draft(page);
+  expect(saved.candidates).toEqual(authored.candidates);
+  expect(saved.lawSettings["politiche-reform-2026-v1"].placements).toEqual(authored.lawSettings["politiche-reform-2026-v1"].placements);
+});
 const available = [authored.data.historical, authored.data.catalogue, authored.data.electorate,
   ...Object.values(authored.data.lawAssets).flatMap(a => [a.geography, a.seats, ...a.models.M01, ...a.models.M02])].every(p => existsSync(`static/${p.uri}`));
 test.skip(!available, 'Common editor requires generated production politics bundles.');

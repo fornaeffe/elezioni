@@ -6,15 +6,20 @@ The [legal specification](politics-reform-2026-specification.md) remains the
 authority for scrutiny. This policy constructs candidatures; it does not award
 legal bonus entitlements to coalition member lists.
 
-## Policy and replay
+## Policy and saved results
 
 New generated defaults declare
 `candidateGeneration.bonusPolicy: "reference-proportional-v1"`. Its absence
 retains the original filed-prefix generator, including its original streams,
 template interpretation and restriction on automatic reuse of bonus people.
 Parsing, exporting and opening old drafts do not silently change that policy.
-The candidature editor's **Aggiorna selezione del premio** action explicitly
-opts an old draft into the new policy. Saved executed scenarios stay unchanged.
+Common Politics always supplies the reference policy. Its new executions use
+manual identities only in explicitly declared slots; the reuse probability
+applies only to generated people. This development change does not add a
+compatibility switch or change the scenario schema. Exact earlier generation
+can be reproduced with its original app revision, not assumed from the same
+seed in a newer revision. Saved executed scenarios and result tables stay
+unchanged, including any earlier additional filings of manual people.
 
 ## Reference allocations
 
@@ -59,8 +64,9 @@ coalition's legal bonus entitlement and subsequent recovery rules.
    alternating seven-position ordinary slate.
 2. Place every bonus template at its supplied constituency/subject/position.
    An explicit affiliation must match the person's ordinary badge. A null
-   affiliation uses that badge, or, for a bonus-only template, the unpinned
-   proportional plan. Specify affiliation explicitly when it matters.
+   affiliation uses that badge. A bonus-only template without a qualifying
+   explicit ordinary position is incompatible; preparation cannot invent that
+   position. Specify affiliation explicitly when it matters.
 3. An ordinary supplied person is eligible for the bonus only if the same person
    ID has an explicit bonus template. Otherwise that person blocks the qualifying
    prefix at its ordinary position, including subsequent positions in that slate.
@@ -68,16 +74,19 @@ coalition's legal bonus entitlement and subsequent recovery rules.
 4. For each list, seed a uniform permutation of its locally filed colleges using
    chamber, constituency, list and simulation ID. Reuse that permutation when
    traversing heads, second positions, and later positions. Select distinct
-   bonus identities. An already supplied person can witness its bonus candidature
-   through an existing qualifying appearance or an additional compatible one.
+   bonus identities. A supplied person must witness its bonus candidature
+   through an existing qualifying explicit ordinary appearance. The planner
+   enumerates only prefixes containing every required manual person; empty
+   positions in a selected prefix can be filled only with generated people.
 5. When supplied positions constrain the traversal, choose the earliest feasible
    collection of witness prefixes in that traversal. Preserve supplied positions
    and identities. Do not move or automatically promote an ordinary-only person.
 6. Fill remaining bonus positions by interleaving list queues in sorted list-ID
    order, retaining each list's traversal order. Supplied bonus positions remain
    occupied throughout. The slate has exactly the territorial bonus endowment.
-7. Reserve all witness placements before ordinary reuse. Reuse includes bonus
-   people, with the same badge/gender, no duplicate within one ordinary slate,
+7. Reserve all explicit placements and generated witnesses before ordinary
+   reuse. Only generated people enter the reusable pools, including generated
+   bonus people, with the same badge/gender, no duplicate within one ordinary slate,
    and at most the configured number of ordinary colleges (never above five).
    Only one qualifying local prefix is required. Other ordinary uses can lie
    elsewhere and need not be qualifying prefixes. Special/TAA incompatibilities
@@ -89,6 +98,12 @@ positions, affiliations, prefixes, reuse counts or gender combinations fail
 explicitly. They do not cause vote changes or a simulation reroll. The final
 legal input validator remains authoritative. Single-chamber renewals generate
 no bonus slates.
+
+Preparation reports `POLITICS_BONUS_CANDIDATURES_INCOMPATIBLE` for infeasible
+bonus compositions, retaining context and named people in the diagnostic. The UI
+explains the required explicit ordinary/bonus filings and gender constraints.
+These construction rules guarantee the manual-slot boundary; no additional
+final runtime invariant scan is performed. Focused generator tests verify it.
 
 ## Implementation and verification
 

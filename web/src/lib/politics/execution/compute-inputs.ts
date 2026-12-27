@@ -16,6 +16,8 @@ import type { RosatellumSeats } from './rosatellum';
 import { prepareRosatellumAssembly } from './rosatellum';
 import type { DomainContext } from '../scenario/validation';
 import type { PoliticsSimulationRequest } from '../simulation-scrutiny';
+import { fixedCandidates } from '../candidate-results';
+import { effectivePlacements } from '../scenario/effective';
 
 export interface PoliticsExecutionKeys { preparationKey: string; generationKey: string; assemblyKey: string }
 export type PoliticsGeneratorInputs = {
@@ -43,6 +45,13 @@ export function bindPoliticsGeneration(scenario: PoliticsScenario, implementatio
   const pair = requirePair(scenario.selection.scrutiny.id, activeGenerator(scenario).id);
   const context = legal.id === REFORM ? legal.context : undefined;
   const legalSettings = legal.id === REFORM ? legal.settings : undefined;
+  const placements = legal.id === ROSATELLUM ? effectivePlacements(scenario, ROSATELLUM, legal.geographyRelations) :
+    scenario.lawSettings[REFORM].placements.filter(p => legal.settings.candidateTemplates.some(t =>
+      t.candidate.id === p.candidateId && t.chamber === p.location.chamber && t.role === p.role &&
+      t.locationId === p.location.code && t.ownerId === p.owner.id && t.position === p.position));
+  const candidates = fixedCandidates(scenario, placements, p => context?.seats.geography.colleges.find(c =>
+    c.chamber === p.location.chamber && c.id === p.location.code)?.name ?? context?.seats.geography.territories.find(t =>
+    t.id === p.location.code)?.name ?? p.location.code);
   const rosatellum = legal.id === ROSATELLUM ? prepareRosatellumAssembly(scenario, legal.seats,
     { geographyRelations: legal.geographyRelations }, legal.references) : undefined;
   const generate = (simulation: number) => {
@@ -55,7 +64,7 @@ export function bindPoliticsGeneration(scenario: PoliticsScenario, implementatio
     } : rosatellum!(simulation, votes);
     return { request, votes };
   };
-  return { scenario, pair, implementationId, keys, context, legalSettings, generateVotes, generate };
+  return { scenario, pair, implementationId, keys, context, legalSettings, candidates, generateVotes, generate };
 }
 
 /** The caller owns the packet's arrays. No second numeric copy or checkpoint

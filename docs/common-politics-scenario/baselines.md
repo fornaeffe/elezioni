@@ -8,13 +8,27 @@ The added collectors and this guide are test/documentation tools only.
 ## Retained generation and candidature
 
 `web/tests/fixtures/common-politics-baseline.json` preserves the original
-CP-01 M01 and M02 2.0.0 evidence. The live M01 test uses
-`web/tests/fixtures/common-politics-baseline-m01-v2.json`, which records the
+CP-01 M01 and M02 2.0.0 evidence. The historical M01 baseline
+`web/tests/fixtures/common-politics-baseline-m01-v2.json` records the
 same seven M01 cases using scenario-owned memberships and v2 historical
 observations. The snapshot key changed with the new inputs. In all 21 successful
 draws, that key was the only change in the raw ballot and candidature records,
 where it appears in generated ballot and preference provenance. The restricted
 case still reports the same filing-capacity error.
+
+The live M01 test uses
+`web/tests/fixtures/common-politics-baseline-m01-explicit-slots.json` after the
+approved manual-candidate policy change in `90f8afa`. The v2 fixture remains
+unchanged. Relative to its records, the only changed existing field is
+`candidatureSha256` for simulation 7 of `manual`: excluding manual people from
+reuse pools changes synthetic selections (20 ordinary slots in this case), even
+though this draw already used the manual person only in its declared slot.
+All ballots, input digests, counts, identities, statistics and other cases match.
+The new fixture also records `manualCandidateSlots` for every draw, across
+ordinary, bonus and special candidatures. The test checks the manual person's
+single declared ordinary slot independently of the snapshot, as well as exact
+equality of every M01 record. This fixture schema does not change runtime or
+saved-scenario formats.
 
 The collector uses `originalFitFixture` and its reduced fixtures with fixed
 dates, seeds, source observations, conditional electorates, fits and legal
@@ -27,7 +41,7 @@ npx tsx --tsconfig tsconfig.node.json scripts/acceptance/common-politics-baselin
 ```
 
 The second command prints a fresh report to stdout. Compare its M01 records
-with the v2 fixture. For an original replay, use revision
+with the explicit-slots fixture. For an original replay, use revision
 `77e27f4c7bdade61b1dd513d9a2d1068269d39a4` and its collector. The original
 source revision above identifies the pre-merger comparison design.
 

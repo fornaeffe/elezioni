@@ -1,5 +1,6 @@
 import { storedPositionProbabilities, storedBonusProbabilities } from '../politics/reform-2026/stored-probabilities';
 import { storedMajorities, storedMajoritySearch } from '../politics/stored-majorities';
+import { storedCandidateCatalogue, storedCandidateResults, forgetCandidateResults } from '../politics/stored-candidate-results';
 import type { MajoritySearchListener, MajoritySearchUpdate } from '../politics/majority-search';
 import { deleteStoredResult, getStoredResult, withStoredFittedState, registerStoredExport, saveStoredResult, storedRows, storedTablePage, storedWarningPage } from '../core/result-store';
 import type { StoredResult } from '../core/result-record-types';
@@ -22,7 +23,7 @@ import { errorDiagnostic, type ErrorDiagnostic } from '../core/operation-error';
 
 export interface ResultServiceRequest {
   type: 'result-service'; requestId: number;
-  action: 'page' | 'warnings' | 'diagnostics' | 'messages-summary' | 'messages-general' | 'messages-context' | 'messages-ids' | 'messages-export' | 'manifest' | 'fit-session' | 'delete' | 'cancel' | 'import' | 'export' | 'statistics' | 'statistics-series' | 'statistics-points' | 'statistics-box' | 'statistics-positions' | 'statistics-bonus' | 'statistics-endowments' | 'statistics-majority' | 'statistics-majority-suggestions' | 'statistics-majority-cancel';
+  action: 'page' | 'warnings' | 'diagnostics' | 'messages-summary' | 'messages-general' | 'messages-context' | 'messages-ids' | 'messages-export' | 'manifest' | 'fit-session' | 'delete' | 'cancel' | 'import' | 'export' | 'statistics' | 'statistics-series' | 'statistics-points' | 'statistics-box' | 'statistics-positions' | 'statistics-bonus' | 'statistics-endowments' | 'statistics-majority' | 'statistics-majority-suggestions' | 'statistics-majority-cancel' | 'statistics-candidate-catalogue' | 'statistics-candidates';
   resultId: string; owner: string;
   majorityUnits?: string[]; majorityJob?: string; majorityLevels?: number[]; majorityRespectCoalitions?: boolean;
   table?: number; offset?: number; limit?: number; simulation?: number;
@@ -147,6 +148,8 @@ export async function handleResultService(request: ResultServiceRequest, onProgr
             }
           }
           if (request.action === 'statistics-endowments') return storedSeatEndowments(record);
+          if (request.action === 'statistics-candidate-catalogue') return storedCandidateCatalogue(record);
+          if (request.action === 'statistics-candidates') return storedCandidateResults(record);
           if (request.action === 'statistics-positions') return await storedPositionProbabilities(record, request.chamber ?? '', request.list ?? '', request.positionMetric);
           if (request.action === 'statistics-bonus') return await storedBonusProbabilities(record);
           if (request.action === 'statistics') return (await ensureStatistics(record)).overview;
@@ -171,7 +174,7 @@ export async function handleResultService(request: ResultServiceRequest, onProgr
       } else if (request.action === 'delete') {
         if (active.has(record.id)) throw new Error('Cancel the calculation before deleting its result');
         deleting.add(record.id);
-        try { await Promise.allSettled([...(resultJobs.get(record.id) ?? [])]); await deleteStoredResult(record.id, request.owner); data = null; }
+        try { await Promise.allSettled([...(resultJobs.get(record.id) ?? [])]); await deleteStoredResult(record.id, request.owner); forgetCandidateResults(record.id); data = null; }
         finally { deleting.delete(record.id); }
       } else throw new Error('Unknown result operation');
     }

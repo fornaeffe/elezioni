@@ -70,6 +70,26 @@ export async function collectCommonPoliticsBaseline() {
           const chambers: ChamberInput[] = generated.input.renewal.kind === 'joint'
             ? [generated.input.renewal.camera, generated.input.renewal.senato]
             : [generated.input.renewal.chamber];
+          const manualIds = new Set(s.candidateTemplates.map(t => t.candidate.id));
+          const manualCandidateSlots: Array<{
+            candidateId: string; chamber: ChamberInput['chamber'];
+            role: 'ordinary' | 'bonus' | 'special'; locationId: string; ownerId: string; position: number;
+          }> = [];
+          for (const ch of chambers) {
+            const add = (candidateId: string, role: 'ordinary' | 'bonus' | 'special',
+              locationId: string, ownerId: string, position: number) => {
+              if (manualIds.has(candidateId)) manualCandidateSlots.push({ candidateId, chamber: ch.chamber,
+                role, locationId, ownerId, position });
+            };
+            for (const slate of ch.ordinarySlates) slate.candidateIds.forEach((id, i) =>
+              add(id, 'ordinary', slate.collegeId, slate.listId, i + 1));
+            for (const slate of ch.bonusSlates) slate.candidates.forEach((c, i) =>
+              add(c.candidateId, 'bonus', slate.territoryId, slate.subject.id, i + 1));
+            for (const contest of ch.specialCandidatures) {
+              const list = ch.lists.find(l => l.id === contest.linkedListIds[0])!;
+              add(contest.candidateId, 'special', contest.collegeId, list.coalitionId ?? list.id, 1);
+            }
+          }
           const collegeShares = chambers.flatMap(ch => [...ch.ordinaryVotes, ...ch.specialVotes].map(row => {
             if (row.votes.kind !== 'attributed') throw new Error('Expected attributed generated votes');
             const valid = row.votes.listVotes.reduce((n, v) => n + v.votes, 0);
@@ -94,6 +114,7 @@ export async function collectCommonPoliticsBaseline() {
           });
           return { id, totals, collegeShares, candidateCount: generated.input.candidates.length,
             declaredCandidates: generated.input.candidates.filter(c => c.id === 'cp01-person'),
+            manualCandidateSlots,
             // Exact hashes are supplementary old-traversal evidence, not the future architecture gate.
             ballotsSha256: hash(chambers.map(ch => ({ ordinary: ch.ordinaryVotes, special: ch.specialVotes }))),
             candidatureSha256: hash({ candidates: generated.input.candidates, chambers: chambers.map(ch => ({

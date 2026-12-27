@@ -42,7 +42,10 @@
   function failureStatus({ operation, diagnostic }: PoliticsFailure): StatusError {
     const detail = diagnostic.code === 'REFERENCE_SUBJECT'
       ? 'Controlla che i riferimenti puntino a liste presenti nello scenario o a componenti dichiarati come nuovi.'
-      : diagnostic.code === 'POLITICS_MODEL_NOT_PREPARED' ? 'Prepara il modello prima di avviare la simulazione.' : undefined;
+      : diagnostic.code === 'POLITICS_MODEL_NOT_PREPARED' ? 'Prepara il modello prima di avviare la simulazione.'
+      : diagnostic.code === 'POLITICS_BONUS_CANDIDATURES_INCOMPATIBLE'
+        ? 'Impossibile completare i listini del premio rispettando le candidature fissate e i vincoli di composizione. Per ogni candidato manuale al premio indica una candidatura ordinaria valida nella circoscrizione; fissa anche nel listino del premio le persone manuali che lo precedono nella lista ordinaria. Verifica inoltre i vincoli di genere. Consulta i dettagli per il territorio e i candidati interessati.'
+        : undefined;
     return { state: 'error', label: failureLabels[operation], detail, diagnostics: [diagnostic] };
   }
   let lawFilter = $state(''), modelFilter = $state('');

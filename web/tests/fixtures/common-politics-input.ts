@@ -11,7 +11,7 @@ import type { PoliticsGeneratedAdapterFixture } from '../../src/lib/politics/typ
 import type { ExecutionCatalogue, GenerationParameters, RosatellumSeats } from '../../src/lib/politics/execution';
 import { implementationKey } from '../../scripts/data-preparation/fast-share-release-io';
 import { fileURLToPath } from 'node:url';
-type Mutable<T> = T extends readonly (infer V)[] ? Mutable<V>[] : T extends object ? { -readonly [K in keyof T]: Mutable<T[K]> } : T;
+export type Mutable<T> = T extends readonly (infer V)[] ? Mutable<V>[] : T extends object ? { -readonly [K in keyof T]: Mutable<T[K]> } : T;
 export async function commonPoliticsFixture(law: LawId = REFORM, model: 'M01' | 'M02' = 'M01') {
   const original = await originalFitFixture(), prior = original.accepted.scenario;
   const scenario = structuredClone(domainFixture().scenario) as Mutable<PoliticsScenario>;

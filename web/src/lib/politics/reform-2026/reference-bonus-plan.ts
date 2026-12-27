@@ -4,6 +4,7 @@ import type { ProjectedMunicipality } from './paired-vote-generation';
 import { bonusKey, bonusReferenceSupport } from './bonus-reference-support';
 import { bonusPlacementOptions, type BonusPerson, type OrdinaryPlan } from './bonus-placement';
 import { generationRng, sum } from './generation-math';
+import { OperationError } from '../../core/operation-error';
 
 export interface BonusAllocation { listId: string; expectedVotes: number; share: number; referenceSlots: number; slots: number; female: number }
 export interface PreparedBonusSlate {
@@ -54,6 +55,8 @@ type Cost = readonly [number, number, number];
 const less = (a: Cost, b: Cost) => a[0] < b[0] || a[0] === b[0] &&
   (a[1] < b[1] - 1e-10 || Math.abs(a[1] - b[1]) <= 1e-10 && a[2] < b[2]);
 const plus = (a: Cost, b: Cost): Cost => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+const describeFixedPeople = (people: readonly Candidate[]) => [...new Map(people.map(p => [p.id, p])).values()]
+  .map(p => `${p.name} (${p.id})`).join(', ') || 'none';
 
 /** Freeze both allocations and feasible gender budgets at the reference date.
  * Hamilton is preferred exactly; supplied people/prefix capacity and the
@@ -70,7 +73,7 @@ export function prepareReferenceBonusPlan(s: ReformCandidateSettings & { project
   if (!compiled && !snapshot.memberships) throw new Error('Reference bonus support was not compiled');
   const support = compiled?.support ?? bonusReferenceSupport(s, { seats: snapshot.seats, memberships: snapshot.memberships! }, units);
   for (const ch of ['camera', 'senato'] as const) {
-    const plans = ordinaryPlans(s, snapshot, ch), uses = suppliedOrdinaryUses(plans);
+    const plans = ordinaryPlans(s, snapshot, ch);
     const declarations = new Map<string, BonusPerson>();
     const geo = snapshot.seats.chambers.find(c => c.chamber === ch)!;
     const subjectFor = (id: string): Subject => {
@@ -119,8 +122,7 @@ export function prepareReferenceBonusPlan(s: ReformCandidateSettings & { project
         const next = new Map<string, State>();
         const required = task.slate.supplied.filter(p => p.listId === listId);
         const local = task.plans.filter(p => p.listId === listId);
-        const options = Array.from({ length: task.total + 1 }, (_, slots) => bonusPlacementOptions(local, required, declarations, uses,
-          s.candidateGeneration.maximumOrdinaryCandidacies, slots));
+        const options = Array.from({ length: task.total + 1 }, (_, slots) => bonusPlacementOptions(local, required, slots));
         for (const [k, previous] of states) {
           const [used, female] = JSON.parse(k) as number[];
           for (let slots = required.length; slots <= task.total - used; slots++) for (const [f, placement] of options[slots]) {
@@ -135,7 +137,10 @@ export function prepareReferenceBonusPlan(s: ReformCandidateSettings & { project
       }
       const options = new Map<number, State>();
       for (const [k, state] of states) { const [used, female] = JSON.parse(k) as number[]; if (used === task.total) options.set(female, state); }
-      if (!options.size) throw new RangeError(`Supplied candidates/prefix capacity cannot fill bonus slate ${ch}/${task.slate.territoryId}/${task.slate.subject.id}`);
+      if (!options.size) throw new OperationError('POLITICS_BONUS_CANDIDATURES_INCOMPATIBLE',
+        `Supplied candidates/prefix capacity cannot fill bonus slate ${ch}/${task.slate.territoryId}/${task.slate.subject.id}; fixed candidates: ${describeFixedPeople([
+          ...task.slate.supplied.map(p => p.template.candidate), ...task.plans.flatMap(p => p.people.filter((c): c is Candidate => c !== undefined))
+        ])}`);
       const k = bonusKey(task.slate.subject.kind, task.slate.subject.id), group = groups.get(k) ?? [];
       group.push({ slate: task.slate, options }); groups.set(k, group);
     }
@@ -155,7 +160,8 @@ export function prepareReferenceBonusPlan(s: ReformCandidateSettings & { project
       const maximum = Math.floor((total * 6 + 5) / 10);
       const feasible = [...states].filter(([female]) => female <= maximum && total - female <= maximum)
         .sort(([fa, a], [fb, b]) => less(a.cost, b.cost) ? -1 : less(b.cost, a.cost) ? 1 : Math.abs(fa - total / 2) - Math.abs(fb - total / 2));
-      if (!feasible.length) throw new RangeError(`Supplied candidates cannot satisfy national bonus gender balance ${ch}/${subject}`);
+      if (!feasible.length) throw new OperationError('POLITICS_BONUS_CANDIDATURES_INCOMPATIBLE',
+        `Supplied candidates cannot satisfy national bonus gender balance ${ch}/${subject}; fixed candidates: ${describeFixedPeople(tasks.flatMap(t => t.slate.supplied.map(p => p.template.candidate)))}`);
       output.slates.push(...feasible[0][1].slates);
     }
   }

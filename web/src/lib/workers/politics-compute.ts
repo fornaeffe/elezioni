@@ -9,6 +9,8 @@ import { REFORM } from '../politics/scenario/schema';
 import { reformResultSettings } from '../politics/execution/reform';
 import type { ReformRunReady, ReformRunBatch } from './reform-compute';
 import type { ScrutinyWarning } from '../core/diagnostics';
+import { candidateCatalogue, candidateOutcomes } from '../politics/candidate-results';
+import { candidateObservations } from '../politics/candidate-result-adapters';
 export { preparePoliticsCompute, type PoliticsComputePacket } from '../politics/execution/compute-packet';
 export function computePoliticsRun(prepared: PreparedPoliticsCompute, simulation: number) {
   const timings = { generationMs: 0, scrutinyMs: 0, presentationMs: 0 };
@@ -52,6 +54,13 @@ export function computePoliticsRun(prepared: PreparedPoliticsCompute, simulation
       ...buildPoliticsResultPlotTables(summaries), rosatellumSeries(prepared.scenario, summaries),
       { name: diagnosticTableName, columns: diagnosticColumns, rows: warnings.map(w => Object.fromEntries(diagnosticColumns.map((c, i) => [c, diagnosticCells(w)[i]]))) }], warnings };
     counts = { complete: failed ? 0 : 1, partial: 0, failed: failed ? 1 : 0, awarded: 0 };
+  }
+  if (prepared.candidates.length) {
+    batch.tables.push(candidateOutcomes(candidateObservations(prepared.candidates, prepared.scenario, simulation,
+      generated?.request, failed ? undefined : output)));
+    // The coordinator writes this catalogue before dispatch, including zero-run
+    // cancellations. Reserve the same ordinal in every compute batch.
+    batch.tables.unshift(candidateCatalogue([]));
   }
   timings.presentationMs = performance.now() - started;
   const ready: ReformRunReady = { simulation, timings, counts, tables: batch.tables.map(({ name, columns }) => ({ name, columns })) };

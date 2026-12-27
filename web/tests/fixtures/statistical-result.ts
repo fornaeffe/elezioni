@@ -4,7 +4,7 @@ import type { ReformGenerationScenario } from '../../src/lib/politics/reform-202
 import { reformSeriesColumns, reformSeriesTable, reformCollegeSeriesTable, reformConstituencySeriesTable } from '../../src/lib/politics/reform-2026/result-series';
 
 /** Small synthetic archive for browser presentation checks, not electoral data. */
-export function statisticalResult(scenario: ReformGenerationScenario, count = 1201) {
+export function statisticalResult(scenario: Pick<ReformGenerationScenario, 'lists' | 'algorithmId' | 'seed'> & { snapshotVersion?: string }, count = 1201) {
   const list = scenario.lists.camera[0], subject = list.coalitionId ? `coalition:${list.coalitionId}` : `list:${list.id}`;
   const national: ResultTable = { name: reformSeriesTable, columns: reformSeriesColumns, rows: [] };
   const local: ResultTable = { name: reformCollegeSeriesTable, columns: reformSeriesColumns, rows: [] };
@@ -25,7 +25,7 @@ export function statisticalResult(scenario: ReformGenerationScenario, count = 12
   ];
   return { schema_version: 2, exportedAt: '2026-10-22T00:00:00Z', scenario,
     result: { type: 'result', status: 'completed', tables: tables.map(t => ({ ...t, rows: t.rows.map(r => t.columns.map(c => r[c] ?? null)) })), warnings: [],
-      benchmark: { startedAt: '2026-10-22T00:00:00Z', elapsedMs: 1, simulations: count, dataVersion: scenario.snapshotVersion, scrutinyAlgorithmId: scenario.algorithmId, seed: scenario.seed } } };
+      benchmark: { startedAt: '2026-10-22T00:00:00Z', elapsedMs: 1, simulations: count, dataVersion: scenario.snapshotVersion ?? 'synthetic-presentation', scrutinyAlgorithmId: scenario.algorithmId, seed: scenario.seed } } };
 }
 
 /** Distinct national series to detect stale plots and accidental multiple rendering. */
