@@ -12,17 +12,21 @@
   import PoliticsSeriesSection from './PoliticsSeriesSection.svelte';
   import ReformElectionProbabilitySection from './reform-2026/ReformElectionProbabilitySection.svelte';
   import ReformTerritorialSpinogram from './reform-2026/ReformTerritorialSpinogram.svelte';
+  import PoliticsCandidateResults from './PoliticsCandidateResults.svelte';
+  import type { PoliticsScenario } from './scenario/schema';
 
   let {
     client,
     resultId,
     owner,
     scrutinyId,
+    scenario,
   }: {
     client: ResultServiceClient;
     resultId: string;
     owner: string;
     scrutinyId: string;
+    scenario: PoliticsScenario;
   } = $props();
   const isReform = $derived(scrutinyId === 'politiche-reform-2026-v1');
   let overview = $state.raw<StatisticsOverview | null>(null);
@@ -170,6 +174,7 @@
     <PoliticsSeriesSection {client} {resultId} {owner} series={overview.series} variant="scatter" />
     <PoliticsSeriesSection {client} {resultId} {owner} series={overview.series} variant="spine" />
     {#if isReform}<ReformTerritorialSpinogram {client} {resultId} {owner} {overview} />{/if}
+    <PoliticsCandidateResults {client} {resultId} {owner} {scenario} />
   {:else if !error}<p role="status">Preparazione delle statistiche…</p>{/if}
 </div>
 

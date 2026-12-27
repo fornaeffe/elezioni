@@ -15,6 +15,7 @@
     resultId={record.id}
     owner={record.owner}
     scrutinyId={record.politics!.run.execution.scrutiny.id}
+    scenario={record.politics!.run.executedScenario}
   />
   <PoliticsResultTables {record} {client} />
 </div>

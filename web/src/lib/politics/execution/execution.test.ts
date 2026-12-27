@@ -10,6 +10,7 @@ import { runPoliticsSimulation } from '../simulation-scrutiny';
 import { createList, deleteSubject } from '../scenario/edits';
 import { loadExecutionData } from './assets';
 import { createPoliticsComputePacket } from './compute-packet';
+import { candidateCatalogueTable, candidateOutcomesTable, candidateSlotOutcomesShape, parseCandidateJson } from '../candidate-results';
 
 describe('CP-03 common execution', () => {
   it.each(['M01', 'M02'] as const)('executes reform/%s from the shared scenario and preserves retained votes', async model => {
@@ -189,6 +190,15 @@ describe('CP-03 common execution', () => {
         expect.objectContaining({ LISTA: list.id, NUMERO: 1, COLLEGIOPLURINOMINALE: location.code })]);
       expect(request.chambers.flatMap(c => c.input.candidati_uni).every(c => c.CANDIDATO !== 'UNI_1_1')).toBe(true);
     }
+    expect(prepared.candidates).toMatchObject([{ id: 'UNI_1_1', name: 'Declared person', slots: [{ position: 1 }] }]);
+    const computed = computePoliticsRun(prepared, 7), evidence = computed.batch.tables.find(t => t.name === candidateOutcomesTable)!;
+    expect(computed.batch.tables[0]).toMatchObject({ name: candidateCatalogueTable, rows: [] });
+    expect(computed.ready.counts.failed).toBe(0);
+    expect(evidence.rows).toHaveLength(1);
+    expect(evidence.rows[0]).toMatchObject({ Simulation: 7, Candidate: 'UNI_1_1' });
+    expect(parseCandidateJson(evidence.rows[0].Slots, candidateSlotOutcomesShape)).toContainEqual(expect.objectContaining({
+      slot: expect.objectContaining({ chamber: 'camera', location: location.code, position: 1 }), outcome: expect.any(Number)
+    }));
     f.scenario.candidates[0].availability = { kind: 'unavailable', reason: 'Test exclusion' };
     await expect(preparePoliticsExecution(f.scenario, f.readers)).rejects.toThrow('INVALID_CANDIDATURE');
     expect(prepared.generate(7).request).toEqual(request);

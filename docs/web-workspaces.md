@@ -56,6 +56,7 @@ Paths below are under `web/src/lib/`.
 | Means, vote distributions and summary pagination | `politics/PoliticsMeanResults.svelte`, `PoliticsVoteBoxplots.svelte`, `PoliticsSummaryTable.svelte`; pure boxplot assembly in `result-boxplots.ts` |
 | Lazy national charts and reform election probabilities | `politics/PoliticsSeriesSection.svelte`, `politics/reform-2026/ReformElectionProbabilitySection.svelte` |
 | Territorial selectors and plot activation | `politics/reform-2026/ReformTerritorialSpinogram.svelte` |
+| Fixed candidate catalogue, final-slot probabilities and archive compatibility | `politics/candidate-results.ts`, `candidate-result-adapters.ts`, `stored-candidate-results.ts`; view in `PoliticsCandidateResults.svelte` |
 | Single-simulation seats and stored-table paging | `politics/reform-2026/ReformSingleSimulationSeats.svelte`, `politics/PoliticsResultTables.svelte` |
 
 Keep controls, request guards and errors with their view. Only the statistics
@@ -63,6 +64,19 @@ overview is shared between statistical sections. Diagnostic inspection sends a
 new request to both the seat chart and table browser; their subsequent edits
 remain independent. Preserve the workspace's keyed session reset, eager boxplot
 statistics, lazy national chart mounting and retained territorial selectors.
+
+The candidate section follows the territorial section and appears only for a
+nonempty active fixed-candidate catalogue from the executed scenario. New runs
+save that catalogue before dispatch, and per-person overall/final-slot evidence
+after each run, including any additional generated candidatures of those people.
+Requested simulations remain the denominator; unknown outcomes produce bounds
+or `n.d.`, never assumed losses. Aggregate in the result worker on first opening;
+changing the selected person reuses the bounded worker-local cache.
+Old reform ledgers support overall probabilities and declared slots when their
+destination columns are present; additional generated filings are unavailable.
+Old Rosatellum archives lack individual outcomes and may lack the crosswalk
+needed to identify active uninominal pins. Do not fetch newer geography or rerun
+an archive to fill missing evidence.
 
 ## Defaults and compatibility
 

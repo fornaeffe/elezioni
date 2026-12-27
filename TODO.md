@@ -4,14 +4,8 @@ This is the active task list. Record completed work and evidence according to
 [project history](docs/history/README.md). Order work by dependencies and update
 tasks when the evidence changes; detailed execution plans belong near their work.
 
-Keep in mind that links with a line number might point to the wrong line if, in the 
-meantime, the linked file has been edited and the link has not been updated.
-
 ## Future work
 
-- [ ] Add a per-fixed-candidate result section, showing for each fixed candidate
-  the election probability, global and for each of its slots (if filed in more 
-  than one slot).
 - [ ] Add an analysis similar to https://github.com/fornaeffe/valore_voto:
   from a result of at least 1000 simulations let the user open a page that:
   - ask the user in which college he want to simulate a vote increment

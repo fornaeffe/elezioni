@@ -17,6 +17,7 @@ import { storedSummaryTable } from '../reform-2026/stored-statistics';
 import { summaryTableName } from '../../results/statistics';
 import { implementationSha256 } from './build';
 import { reformResultSettings } from './reform';
+import { candidateCatalogue } from '../candidate-results';
 
 export async function runStoredPolitics(prepared: PreparedPoliticsExecution, packet: PoliticsComputePacket,
   id: string, owner: string, cancelled: () => boolean, emit: (p: SimulationProgress) => void,
@@ -58,6 +59,10 @@ export async function runStoredPolitics(prepared: PreparedPoliticsExecution, pac
       session: { ...run.session, state: record.result.storage!.state === 'complete' ? 'complete' : 'interrupted' } };
   };
   try {
+    if (prepared.candidates.length) {
+      await appendResultBatch(record, [candidateCatalogue(prepared.candidates)], [], 0);
+      sync(); await saveStoredResult(record);
+    }
     progress('prepare', 0);
     for (let i = 0; i < workersPlan.actual && !cancelled(); i++) {
       const worker = factory(); workers.push(worker);
