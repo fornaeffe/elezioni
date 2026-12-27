@@ -68,7 +68,9 @@ statistics, lazy national chart mounting and retained territorial selectors.
 The candidate section follows the territorial section and appears only for a
 nonempty active fixed-candidate catalogue from the executed scenario. New runs
 save that catalogue before dispatch, and per-person overall/final-slot evidence
-after each run, including any additional generated candidatures of those people.
+after each run. Current generation keeps manually supplied people in their
+explicitly declared slots. The viewer also preserves additional generated
+candidatures recorded by earlier app revisions.
 Requested simulations remain the denominator; unknown outcomes produce bounds
 or `n.d.`, never assumed losses. Aggregate in the result worker on first opening;
 changing the selected person reuses the bounded worker-local cache.

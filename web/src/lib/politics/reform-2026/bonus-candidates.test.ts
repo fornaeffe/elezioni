@@ -112,6 +112,80 @@ describe('reference proportional bonus candidatures', () => {
 });
 
 describe('supplied people take precedence over generated bonus selections', () => {
+  it.each([0, 1])('uses only declared manual slots with reuse probability %s, across simulation seeds', reuseProbability => {
+    const f = fixture(); f.scenario.candidateGeneration.reuseProbability = reuseProbability;
+    const local = f.snapshot.seats.chambers[0].colleges.filter(c => c.territoryId === large);
+    const manual = person('synthetic:manual-person'), bonus = person('manual-bonus');
+    for (const college of local) f.scenario.candidateTemplates.push({ chamber: 'camera', role: 'ordinary',
+      locationId: college.id, ownerId: 'A', position: 7, affiliationListId: 'A', candidate: manual });
+    f.scenario.candidateTemplates.push({ chamber: 'camera', role: 'ordinary', locationId: local[0].id,
+      ownerId: 'A', position: 1, affiliationListId: 'A', candidate: bonus },
+    { chamber: 'camera', role: 'bonus', locationId: large, ownerId: 'A', position: 1, affiliationListId: 'A', candidate: bonus });
+    const special = f.snapshot.seats.chambers[0].colleges.find(c => c.kind === 'special-uninominal')!;
+    f.scenario.candidateTemplates.push({ chamber: 'camera', role: 'special', locationId: special.id,
+      ownerId: 'A', position: 1, affiliationListId: 'A', candidate: person('manual-special') });
+    const p = prepareReformGeneration(f.scenario, f.snapshot), before = JSON.stringify(f.scenario);
+    const manualIds = new Set(f.scenario.candidateTemplates.map(t => t.candidate.id));
+    const expected = f.scenario.candidateTemplates.map(t => JSON.stringify([t.candidate.id, t.chamber, t.role, t.locationId, t.ownerId, t.position])).sort();
+    for (const simulation of [1, 2, 7]) {
+      const generated = generateReformCandidatures(p.scenario, p.snapshot, simulation, p.bonusPlan);
+      const actual: string[] = [], uses = new Map<string, number>();
+      for (const [ch, c] of generated.chambers) {
+        const add = (id: string, role: string, location: string, owner: string, position: number) => {
+          if (manualIds.has(id)) actual.push(JSON.stringify([id, ch, role, location, owner, position]));
+        };
+        for (const slate of c.ordinarySlates) slate.candidateIds.forEach((id, i) => {
+          add(id, 'ordinary', slate.collegeId, slate.listId, i + 1);
+          uses.set(id, (uses.get(id) ?? 0) + 1);
+        });
+        for (const slate of c.bonusSlates) slate.candidates.forEach((c, i) => add(c.candidateId, 'bonus', slate.territoryId, slate.subject.id, i + 1));
+        for (const contest of c.specialCandidatures) add(contest.candidateId, 'special', contest.collegeId, contest.linkedListIds[0], 1);
+      }
+      expect(actual.sort()).toEqual(expected);
+      const syntheticUses = [...uses].filter(([id]) => !manualIds.has(id)).map(([, n]) => n);
+      if (reuseProbability) expect(syntheticUses.some(n => n === 5)).toBe(true);
+      else expect(syntheticUses.every(n => n === 1)).toBe(true);
+      expect(generateReformCandidatures(p.scenario, p.snapshot, simulation, p.bonusPlan)).toEqual(generated);
+    }
+    expect(JSON.stringify(f.scenario)).toBe(before);
+  });
+  it('rejects a fixed bonus candidate without a qualifying explicit ordinary position before generating any simulation', () => {
+    const f = fixture(), manual = person('manual-bonus');
+    const local = f.snapshot.seats.chambers[0].colleges.filter(c => c.territoryId === large);
+    f.scenario.candidateGeneration.reuseProbability = 0;
+    f.scenario.candidateTemplates.push({ chamber: 'camera', role: 'bonus', locationId: large, ownerId: 'A', position: 1,
+      affiliationListId: 'A', candidate: manual });
+    const rejected = () => {
+      const before = JSON.stringify(f.scenario);
+      expect(() => prepareReformGeneration(f.scenario, f.snapshot)).toThrow(expect.objectContaining({
+        code: 'POLITICS_BONUS_CANDIDATURES_INCOMPATIBLE', message: expect.stringContaining('manual-bonus')
+      }));
+      expect(JSON.stringify(f.scenario)).toBe(before);
+    };
+    rejected();
+    // An ordinary filing exists, but seven prefix people cannot fit in five
+    // bonus slots. Previously a second ordinary filing was silently added.
+    f.scenario.candidateTemplates.push({ chamber: 'camera', role: 'ordinary', locationId: local[0].id,
+      ownerId: 'A', position: 7, affiliationListId: 'A', candidate: manual });
+    rejected();
+    // The user's explicit additional ordinary filing supplies a valid witness.
+    f.scenario.candidateTemplates.push({ chamber: 'camera', role: 'ordinary', locationId: local[1].id,
+      ownerId: 'A', position: 1, affiliationListId: 'A', candidate: manual });
+    const generated = candidates(f).chambers.get('camera')!;
+    expect(generated.ordinarySlates.filter(s => s.candidateIds.includes(manual.id))).toHaveLength(2);
+    expect(generated.bonusSlates.find(b => b.territoryId === large && b.subject.id === 'A')!.candidates[0].candidateId).toBe(manual.id);
+  });
+  it('requires an explicit bonus declaration for a manual predecessor instead of relocating the fixed bonus person', () => {
+    const f = fixture(), local = f.snapshot.seats.chambers[0].colleges.find(c => c.territoryId === large)!;
+    const head = person('manual-head'), next = person('manual-next', 'male');
+    f.scenario.candidateTemplates.push(
+      { chamber: 'camera', role: 'ordinary', locationId: local.id, ownerId: 'A', position: 1, affiliationListId: 'A', candidate: head },
+      { chamber: 'camera', role: 'ordinary', locationId: local.id, ownerId: 'A', position: 2, affiliationListId: 'A', candidate: next },
+      { chamber: 'camera', role: 'bonus', locationId: large, ownerId: 'A', position: 1, affiliationListId: 'A', candidate: next });
+    expect(() => candidates(f)).toThrow(expect.objectContaining({ code: 'POLITICS_BONUS_CANDIDATURES_INCOMPATIBLE' }));
+    f.scenario.candidateTemplates.push({ chamber: 'camera', role: 'bonus', locationId: large, ownerId: 'A', position: 2, affiliationListId: 'A', candidate: head });
+    expect(candidates(f).chambers.get('camera')!.bonusSlates.find(b => b.territoryId === large && b.subject.id === 'A')!.candidates.slice(0, 2).map(p => p.candidateId)).toEqual([next.id, head.id]);
+  });
   it('keeps supplied ordinary positions and excludes undeclared people and later prefix positions', () => {
     const f = fixture(), colleges = f.snapshot.seats.chambers[0].colleges.filter(c => c.territoryId === large);
     f.scenario.candidateTemplates.push({ chamber: 'camera', role: 'ordinary', locationId: colleges[0].id, ownerId: 'A', position: 1, affiliationListId: 'A', candidate: person('ordinary-only') });
@@ -123,8 +197,13 @@ describe('supplied people take precedence over generated bonus selections', () =
   });
   it('keeps supplied bonus positions and adjusts only the remaining allocation when pins exceed Hamilton', () => {
     const f = fixture(true);
-    for (let i = 1; i <= 3; i++) f.scenario.candidateTemplates.push({ chamber: 'camera', role: 'bonus', locationId: large, ownerId: 'G', position: i,
-      affiliationListId: 'A', candidate: person(`bonus-${i}`, i % 2 ? 'female' : 'male') });
+    const ordinary = f.snapshot.seats.chambers[0].colleges.find(c => c.territoryId === large)!;
+    for (let i = 1; i <= 3; i++) {
+      const candidate = person(`bonus-${i}`, i % 2 ? 'female' : 'male');
+      f.scenario.candidateTemplates.push({ chamber: 'camera', role: 'ordinary', locationId: ordinary.id, ownerId: 'A', position: i,
+        affiliationListId: 'A', candidate }, { chamber: 'camera', role: 'bonus', locationId: large, ownerId: 'G', position: i,
+        affiliationListId: 'A', candidate });
+    }
     const prepared = prepareReformGeneration(f.scenario, f.snapshot);
     const b = prepared.bonusPlan!.slates.find(b => b.chamber === 'camera' && b.territoryId === large)!;
     expect(b.allocations.map(a => [a.referenceSlots, a.slots])).toEqual([[2, 3], [3, 2]]);
@@ -136,7 +215,7 @@ describe('supplied people take precedence over generated bonus selections', () =
     const f = fixture(); f.scenario.candidateGeneration.reuseProbability = 1;
     const local = f.snapshot.seats.chambers[0].colleges.filter(c => c.territoryId === large);
     const ordinary = [local[0], ...f.snapshot.seats.chambers[0].colleges.filter(c => c.kind === 'ordinary' && c.territoryId !== large).slice(0, 4)];
-    ordinary.forEach(c => f.scenario.candidateTemplates.push({ chamber: 'camera', role: 'ordinary', locationId: c.id, ownerId: 'A', position: 1, affiliationListId: 'A', candidate: person('shared') }));
+    ordinary.forEach((c, i) => f.scenario.candidateTemplates.push({ chamber: 'camera', role: 'ordinary', locationId: c.id, ownerId: 'A', position: i ? 7 : 1, affiliationListId: 'A', candidate: person('shared') }));
     f.scenario.candidateTemplates.push({ chamber: 'camera', role: 'bonus', locationId: large, ownerId: 'A', position: 5, affiliationListId: null, candidate: person('shared') });
     const p = prepareReformGeneration(f.scenario, f.snapshot);
     for (const id of [1, 2, 7]) {
@@ -183,6 +262,8 @@ describe('supplied people take precedence over generated bonus selections', () =
   it('retains an unavailable supplied bonus candidate in its filed position', () => {
     const f = fixture();
     const unavailable = { ...person('unavailable'), availability: { kind: 'unavailable' as const, reason: 'Supplied condition' } };
+    const ordinary = f.snapshot.seats.chambers[0].colleges.find(c => c.territoryId === large)!;
+    f.scenario.candidateTemplates.push({ chamber: 'camera', role: 'ordinary', locationId: ordinary.id, ownerId: 'A', position: 1, affiliationListId: 'A', candidate: unavailable });
     f.scenario.candidateTemplates.push({ chamber: 'camera', role: 'bonus', locationId: large, ownerId: 'A', position: 4, affiliationListId: 'A', candidate: unavailable });
     const c = candidates(f);
     expect(c.chambers.get('camera')!.bonusSlates.find(b => b.territoryId === large && b.subject.id === 'A')!.candidates[3].candidateId).toBe(unavailable.id);

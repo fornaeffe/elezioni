@@ -96,7 +96,9 @@ describe('dependent edits and candidate planning', () => {
     expect(preview.placements).toHaveLength(territory.bonusSeats);
     expect(slot.ordinaryLocation).not.toBeNull();
     const candidate = { id: 'named-person', name: 'Persona test', birthDate: '1975-01-01', gender: slot.gender as 'female' | 'male', availability: { kind: 'available' as const }, externalCandidacies: [] };
-    const n = saveReformCandidate(scenario, { ...selection, position: 1, affiliationListId: 'A', candidate });
+    const ordinary = saveReformCandidate(scenario, { chamber: 'camera', role: 'ordinary', locationId: slot.ordinaryLocation!,
+      ownerId: 'A', position: slot.ordinaryPosition!, affiliationListId: 'A', candidate });
+    const n = saveReformCandidate(ordinary, { ...selection, position: 1, affiliationListId: 'A', candidate });
     expect(previewReformScenario(n, snapshot, selection).placements[0]).toMatchObject({ candidateId: candidate.id, ordinaryLocation: slot.ordinaryLocation, ordinaryPosition: slot.ordinaryPosition });
     const second = saveReformCandidate(n, { chamber: 'camera', role: 'ordinary', locationId: slot.ordinaryLocation!, ownerId: 'A', position: slot.ordinaryPosition!, affiliationListId: 'A', candidate: { ...candidate, name: 'Nome aggiornato' } });
     expect(second.candidateTemplates.every(t => t.candidate.name === 'Nome aggiornato')).toBe(true);

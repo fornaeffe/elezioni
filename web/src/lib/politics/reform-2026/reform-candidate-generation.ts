@@ -2,7 +2,7 @@ import type { Candidate, Chamber, OrdinarySlate, BonusSlate, SpecialCandidature 
 import type { ReformCandidateSettings, ReformAssemblyContext } from './generation-types';
 import { generateLegacyReformCandidatures, type GeneratedCandidatures } from './legacy-candidate-generation';
 import { ordinaryPlans, suppliedOrdinaryUses, type PreparedBonusPlan } from './reference-bonus-plan';
-import { bonusPlacementOptions, type BonusPerson } from './bonus-placement';
+import { bonusPlacementOptions } from './bonus-placement';
 import { bonusKey } from './bonus-reference-support';
 import { generationRng } from './generation-math';
 
@@ -14,6 +14,7 @@ export function generateReformCandidatures(s: ReformCandidateSettings, snapshot:
   s = { ...s, coverage: s.coverage.map(c => ({ ...c, listIds: c.listIds.filter(id => !voteLists[c.chamber].some(l => l.id === id && l.kind === 'other')) })) };
   if (!s.candidateGeneration.bonusPolicy) return generateLegacyReformCandidatures(s, snapshot, simulationId);
   if (!prepared) throw new RangeError('Prepare reference bonus allocations before candidature generation');
+  const manualIds = new Set(s.candidateTemplates.map(t => t.candidate.id));
   const people = new Map<string, Candidate>();
   const identity = (p: Candidate) => JSON.stringify([p.id, p.name, p.birthDate, p.gender, p.availability.kind,
     p.availability.kind === 'unavailable' ? p.availability.reason : null,
@@ -32,9 +33,8 @@ export function generateReformCandidatures(s: ReformCandidateSettings, snapshot:
     const geo = snapshot.seats.chambers.find(c => c.chamber === ch)!;
     const plans = ordinaryPlans(s, snapshot, ch);
     for (const t of s.candidateTemplates.filter(t => t.chamber === ch)) own(t.candidate);
-    const uses = suppliedOrdinaryUses(plans), declarations = new Map<string, BonusPerson>();
+    const uses = suppliedOrdinaryUses(plans);
     const bonuses = prepared.slates.filter(b => b.chamber === ch);
-    for (const b of bonuses) for (const p of b.supplied) declarations.set(p.template.candidate.id, p);
     const bonusSlates: BonusSlate[] = [];
     for (const b of bonuses) {
       const selected = new Map<string, Candidate[]>();
@@ -42,21 +42,19 @@ export function generateReformCandidatures(s: ReformCandidateSettings, snapshot:
         const rng = generationRng(s.seed, simulationId, 'bonus-college-order-v1', ch, b.territoryId, allocation.listId);
         const local = plans.filter(p => p.territoryId === b.territoryId && p.listId === allocation.listId).sort((a, b) => a.collegeId.localeCompare(b.collegeId));
         for (let i = local.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [local[i], local[j]] = [local[j], local[i]]; }
-        const option = bonusPlacementOptions(local, b.supplied.filter(p => p.listId === allocation.listId), declarations,
-          suppliedOrdinaryUses(plans), s.candidateGeneration.maximumOrdinaryCandidacies, allocation.slots).get(allocation.female);
+        const option = bonusPlacementOptions(local, b.supplied.filter(p => p.listId === allocation.listId), allocation.slots).get(allocation.female);
         if (!option) throw new RangeError(`Incompatible supplied bonus placements ${ch}/${b.territoryId}/${allocation.listId}`);
         for (const [i, p] of local.entries()) {
           if (option.prefixes[i] > 0) p.startsFemale = option.startsFemale[i];
           for (let position = 0; position < option.prefixes[i]; position++) if (!p.people[position]) {
-            p.people[position] = option.assignments.get(bonusKey(p.collegeId, p.listId, position)) ??
-              synthetic(ch, 'ordinary', p.collegeId, p.listId, position + 1, p.startsFemale !== (position % 2 === 1));
+            p.people[position] = synthetic(ch, 'ordinary', p.collegeId, p.listId, position + 1, p.startsFemale !== (position % 2 === 1));
             const id = p.people[position]!.id; uses.set(id, (uses.get(id) ?? 0) + 1);
           }
         }
         const candidates: Candidate[] = [], seen = new Set<string>();
         for (let position = 0; position < 7; position++) for (const [i, p] of local.entries()) if (position < option.prefixes[i]) {
-          const person = p.people[position]!, declaration = declarations.get(person.id);
-          if (declaration && declaration.template.locationId !== b.territoryId || seen.has(person.id)) continue;
+          const person = p.people[position]!;
+          if (seen.has(person.id)) continue;
           seen.add(person.id); candidates.push(person);
         }
         if (candidates.length !== allocation.slots) throw new RangeError('Bonus planner lost a distinct candidate');
@@ -74,13 +72,14 @@ export function generateReformCandidatures(s: ReformCandidateSettings, snapshot:
       bonusSlates.push({ territoryId: b.territoryId, subject: b.subject, candidates: slots as BonusSlate['candidates'] });
     }
     const bonusIds = new Set(bonusSlates.flatMap(b => b.candidates.map(p => p.candidateId)));
-    // Reserve all supplied uses and bonus witnesses before reuse. Bonus people
-    // remain eligible for compatible extra ordinary candidacies (C19(2),(4)).
+    // Reserve all supplied uses and bonus witnesses before reuse. Only generated
+    // people, including generated bonus people, may receive additional slots.
     const pools = new Map<string, Candidate[]>();
     for (const [i, p] of plans.entries()) {
       p.startsFemale ??= i % 2 === 0;
       for (const person of p.people) if (person) {
         own(person);
+        if (manualIds.has(person.id)) continue;
         const k = bonusKey(p.listId, person.gender), pool = pools.get(k) ?? [];
         if (!pool.some(c => c.id === person.id)) pool.push(person); pools.set(k, pool);
       }
