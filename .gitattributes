@@ -10,4 +10,5 @@ data/workspace-defaults.json text eol=lf
 data/workspace-source-manifest.json text eol=lf
 web/src/lib/scenario/*.generated.ts text eol=lf
 web/src/lib/workspaces/snapshots.generated.ts text eol=lf
+web/src/lib/politics/reform-2026/data/*.json text eol=lf
 test/fixtures/r-reference-manifest.json text eol=lf
