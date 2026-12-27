@@ -7,10 +7,15 @@ tasks when the evidence changes; detailed execution plans belong near their work
 Keep in mind that links with a line number might point to the wrong line if, in the 
 meantime, the linked file has been edited and the link has not been updated.
 
-## Pending verification
+## Release 0.3.0
 
-- [ ] Regenerate production data and run extended acceptance after the
-  [shared-contract separation](docs/core-contracts.md).
+- [ ] Merge the prepared `majority-composer` release into `main`, publish using
+  the [hosting procedure](docs/hosting.md), and require cold/warm, deploy and
+  public-smoke success. Tag the exact published revision as `v0.3.0`, create
+  the GitHub Release from the [release notes](docs/releases/0.3.0.md), and record
+  publication evidence in history. See the
+  [preparation record](docs/history/2026/2026-12-27-release-0.3.0-preparation.md)
+  for local acceptance and production-data verification.
 
 ## Future work
 
