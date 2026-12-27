@@ -1,14 +1,18 @@
 /** Test-only pre-common transport and archived-table regressions. Never imported by application code. */
+import type { ExportScenario } from '../../src/lib/core/export-scenario';
 import { storedPositionProbabilities, storedBonusProbabilities } from '../../src/lib/politics/reform-2026/stored-probabilities';
 import { loadVerifiedJson, requireSimulationCount } from '../../src/lib/core/runtime-data';
-import { appendResultBatch, cellsWarning, deleteStoredResult, getStoredResult, withStoredFittedState, newResultStorage, registerStoredExport, saveStoredResult, storedRows, storedTablePage, storedWarningPage, ResultChunkWriter, warningCells, type Cell, type StoredResult } from '../../src/lib/core/result-store';
+import { appendResultBatch, cellsWarning, deleteStoredResult, getStoredResult, withStoredFittedState, newResultStorage, registerStoredExport, saveStoredResult, storedRows, storedTablePage, storedWarningPage, ResultChunkWriter, warningCells } from '../../src/lib/core/result-store';
+import type { Cell } from '../../src/lib/core/result-storage-types';
+import type { StoredResult } from '../../src/lib/core/result-record-types';
 import { createDiagnosticFrequency } from '../../src/lib/core/result-diagnostics';
-import { importResultStream, streamStoredResult, streamDiagnosticIdsCsv, type ExportScenario } from '../../src/lib/core/result-export';
+import { importResultStream, streamStoredResult, streamDiagnosticIdsCsv } from '../../src/lib/core/result-export';
 import { storedMessageSummary, storedMessageContext, storedMessageIdPage, storedMessageIds } from '../../src/lib/core/stored-diagnostics';
 import type { DiagnosticFilter } from '../../src/lib/core/diagnostic-messages';
 import { diagnosticEvent, diagnosticScope, diagnosticTableName } from '../../src/lib/core/diagnostic-messages';
 import { jsonFileStream } from '../../src/lib/core/json-stream';
-import type { SimulationProgress, SimulationRequest, SimulationResult } from '../../src/lib/core/types';
+import type { SimulationProgress, SimulationRequest } from '../../src/lib/core/simulation-protocol';
+import type { SimulationResult } from '../../src/lib/core/simulation-result';
 import catalog from '../../src/lib/politics/reform-2026/data/generation-catalog.generated.json';
 import type { ReformGenerationSnapshot } from '../../src/lib/politics/reform-2026/generation-types';
 import { createReformPresentation } from '../../src/lib/politics/reform-2026/result-presentation';

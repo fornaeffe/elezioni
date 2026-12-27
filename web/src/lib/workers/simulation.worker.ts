@@ -1,5 +1,5 @@
 import { validateWorkspaceRequest } from '../workspaces/registry';
-import type { SimulationRequest, SimulationWorkerMessage } from '../core/types';
+import type { SimulationRequest, SimulationWorkerMessage } from '../core/simulation-protocol';
 import { handleResultService, type ResultServiceRequest } from './result-service';
 import { WorkspaceExecutionError } from '../workspaces/execution-error';
 

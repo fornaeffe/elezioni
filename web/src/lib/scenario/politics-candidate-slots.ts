@@ -1,4 +1,4 @@
-import type { ScenarioCandidateTemplateRamo } from '$lib/core/types';
+import type { ScenarioCandidateTemplateRamo } from '$lib/core/scenario-types';
 
 export interface PoliticsUninominalCandidateSlot {
   ramo: ScenarioCandidateTemplateRamo;

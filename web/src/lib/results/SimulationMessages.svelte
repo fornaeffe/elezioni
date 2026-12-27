@@ -2,7 +2,7 @@
   import { onMount } from 'svelte';
   import Notice from '$lib/ui/Notice.svelte';
   import type { ResultServiceClient } from '../core/result-service-client';
-  import type { SimulationResult } from '../core/types';
+  import type { SimulationResult } from '../core/simulation-result';
   import { diagnosticSeverityLabel } from './diagnostic-copy';
   import type { DiagnosticFilter } from '../core/diagnostic-messages';
   import type { MessageSummary } from '../core/stored-diagnostics';

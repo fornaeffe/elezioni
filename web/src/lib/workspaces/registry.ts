@@ -1,4 +1,5 @@
-import type { ElectionKind, SimulationRequest } from '../core/types';
+import type { ElectionKind } from '../core/election-types';
+import type { SimulationRequest } from '../core/simulation-protocol';
 import { REFORM_ALGORITHM_ID } from '../politics/reform-2026/input';
 import { generationModels } from '../politics/reform-2026/vote-share/model-registry';
 

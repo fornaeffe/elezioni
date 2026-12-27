@@ -1,4 +1,4 @@
-import type { StoredResult } from '../core/result-store';
+import type { StoredResult } from '../core/result-record-types';
 import { samples, statisticalSample } from '../core/statistics-cache';
 import { ensureStatistics } from './reform-2026/stored-statistics';
 import { REFORM, ROSATELLUM, type Chamber, type LawId, type PoliticsScenario } from './scenario/schema';

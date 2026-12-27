@@ -7,7 +7,7 @@ import { createReformEditorCatalog } from './editor-catalog';
 import { previewReformScenario } from './editor-preview';
 import { generateReformSimulation, prepareReformGeneration } from './generation';
 import { createSimulationResultExport, parseSimulationResultExport } from '../../core/result-export';
-import type { SimulationResult } from '../../core/types';
+import type { SimulationResult } from '../../core/simulation-result';
 
 describe('reform editor versioning and presentation', () => {
   it('preserves v1 scenario and result archives verbatim; upgrades only editable drafts without changing generation', () => {

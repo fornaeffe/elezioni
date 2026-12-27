@@ -67,7 +67,7 @@ export async function selectCandidate(path: string, pointer: unknown) {
 }
 /** Transitive local code/JSON plus the lockfile define implementation identity.
  * Runtime filesystem manifests/reviewed JSON are explicit parents elsewhere. */
-export async function implementationKey(root: string, entry: string) {
+export async function implementationSources(root: string, entry: string) {
   const files = new Map<string, string>(),
     visit = async (path: string): Promise<void> => {
       const name = relative(root, path).replaceAll('\\', '/');
@@ -113,10 +113,10 @@ export async function implementationKey(root: string, entry: string) {
       await readFile(resolve(root, 'web/tsconfig.node.json'), 'utf8')
     ).replaceAll('\r\n', '\n'),
   );
-  return sourceKey(
-    'implementation-v1',
-    Object.fromEntries([...files].sort(([a], [b]) => a.localeCompare(b))),
-  );
+  return Object.fromEntries([...files].sort(([a], [b]) => a.localeCompare(b)));
+}
+export async function implementationKey(root: string, entry: string) {
+  return sourceKey('implementation-v1', await implementationSources(root, entry));
 }
 export async function verifyAsset(descriptor: ByteAsset, directory: string) {
   return decodeAsset(descriptor, await readBytes(directory)(descriptor.path));

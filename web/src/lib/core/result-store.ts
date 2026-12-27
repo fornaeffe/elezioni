@@ -1,34 +1,13 @@
+import type { Cell, StoredTable, ResultStorage } from './result-storage-types';
+import type { StoredResult } from './result-record-types';
 import { readDiagnosticDetails } from './diagnostic-details';
 import { gzipSync, gunzipSync } from 'fflate';
-import type { ExportScenario } from './result-export';
-import type { ResultTable, SimulationResult, ScrutinyWarning } from './types';
+import type { ResultTable } from './result-table';
+import type { SimulationResult } from './simulation-result';
+import type { ScrutinyWarning } from './diagnostics';
 import { deleteStatisticsCache } from './statistics-cache';
 import type { ArchiveChunkDecoder } from './archive-chunk-decoder';
 
-export type Cell = string | number | boolean | null;
-export interface StoredTable { name: string; columns: string[]; rows: number; chunks: number; shared?: boolean; runIndexed?: boolean }
-export interface ResultStorage {
-  id: string;
-  state: 'writing' | 'complete' | 'interrupted';
-  tables: StoredTable[];
-  completedSimulations: number;
-  compressedBytes: number;
-  maxChunkBytes: number;
-  warningCounts: { info: number; warning: number; error: number };
-}
-export interface StoredResult {
-  /** Immutable payload lives once in the checkpoints store, keyed by this ID. */
-  fittedState?: 'politics-checkpoint' | 'reform-session';
-  politics?: { run: import('../politics/scenario/envelopes').PoliticsResultEnvelope;
-    checkpoint: import('../politics/scenario/envelopes').PoliticsCheckpoint | null };
-  fitFile?: import('../politics/reform-2026/vote-share/checkpoint').PortableFitFile;
-  id: string;
-  owner: string;
-  scenario: ExportScenario;
-  result: SimulationResult;
-  exports: string[];
-  metadataCounts?: Record<number, number[]>;
-}
 type StoredFittedState = { resultId: string } & (
   { kind: 'politics-checkpoint'; value: NonNullable<StoredResult['politics']>['checkpoint'] } |
   { kind: 'reform-session'; value: NonNullable<StoredResult['fitFile']> }

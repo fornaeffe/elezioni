@@ -6,7 +6,8 @@ import { expect, test } from '@playwright/test';
 import { loadedFitFixture } from '../fixtures/fast-fit-input';
 import { createCheckpoint } from '../../src/lib/politics/reform-2026/vote-share/checkpoint';
 import { copyGenerationPacket } from '../../src/lib/politics/reform-2026/vote-share/fit-resources';
-import type { SimulationResult, SimulationWorkerMessage } from '../../src/lib/core/types';
+import type { SimulationResult } from '../../src/lib/core/simulation-result';
+import type { SimulationWorkerMessage } from '../../src/lib/core/simulation-protocol';
 
 // Exercise the retained transport regression harness with a test-only immutable catalog and
 // constructed bundle, so paired execution remains covered in a clean checkout.
@@ -118,7 +119,7 @@ test('actual worker preserves paired global IDs over the 50-run chunk boundary a
       worker.postMessage({ kind: 'politiche', basePath: '/elezioni', scenario, fast, scrutinyAlgorithmId: scenario.algorithmId,
         electionDate: scenario.electionDate, seed: scenario.seed, dataVersion: scenario.data.sourceBundleId, simulations, computeWorkers });
     });
-    const query = (id: string, table: number, simulation?: number, offset = 0, limit = 1000) => new Promise<import('../../src/lib/core/types').ResultTable>((resolve, reject) => {
+    const query = (id: string, table: number, simulation?: number, offset = 0, limit = 1000) => new Promise<import('../../src/lib/core/result-table').ResultTable>((resolve, reject) => {
       worker.onmessage = e => { if (e.data.type === 'result-service') { if (e.data.ok) resolve(e.data.data); else reject(new Error(e.data.error.message)); } };
       worker.postMessage({ type: 'result-service', requestId: 1, action: 'page', owner: 'direct-worker', resultId: id, table, simulation, offset, limit });
     });

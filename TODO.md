@@ -7,6 +7,11 @@ tasks when the evidence changes; detailed execution plans belong near their work
 Keep in mind that links with a line number might point to the wrong line if, in the 
 meantime, the linked file has been edited and the link has not been updated.
 
+## Pending verification
+
+- [ ] Regenerate production data and run extended acceptance after the
+  [shared-contract separation](docs/core-contracts.md).
+
 ## Future work
 
 - [ ] Add a per-fixed-candidate result section, showing for each fixed candidate

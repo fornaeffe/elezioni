@@ -1,9 +1,10 @@
 import { fixture } from '../../src/lib/politics/scenario/scenario.fixture';
 import { REFORM, ROSATELLUM } from '../../src/lib/politics/scenario/schema';
-import { newResultStorage, saveStoredResult, appendResultBatch, deleteStoredResult, type StoredResult } from '../../src/lib/core/result-store';
+import { newResultStorage, saveStoredResult, appendResultBatch, deleteStoredResult } from '../../src/lib/core/result-store';
+import type { StoredResult } from '../../src/lib/core/result-record-types';
 import { handleResultService } from '../../src/lib/workers/result-service';
 import { reformSeriesTable, reformSeriesColumns } from '../../src/lib/politics/reform-2026/result-series';
-import type { ResultTable } from '../../src/lib/core/types';
+import type { ResultTable } from '../../src/lib/core/result-table';
 self.onmessage = async () => {
     try {
         const observations = [];

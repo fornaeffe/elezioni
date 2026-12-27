@@ -1,4 +1,5 @@
-import { newResultStorage, saveStoredResult, deleteStoredResult, ResultChunkWriter, warningCells, storedRows, cellsWarning, withStoredFittedState, type StoredResult } from '../../core/result-store';
+import { newResultStorage, saveStoredResult, deleteStoredResult, ResultChunkWriter, warningCells, storedRows, cellsWarning, withStoredFittedState } from '../../core/result-store';
+import type { StoredResult } from '../../core/result-record-types';
 import { importPoliticsArchiveStream, streamPoliticsArchive, readPoliticsResultFile, parsePoliticsResult } from './results';
 import { jsonFileStream } from '../../core/json-stream';
 import type { ArchiveProgressListener } from '../../core/archive-progress';

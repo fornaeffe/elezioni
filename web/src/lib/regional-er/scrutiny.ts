@@ -24,7 +24,7 @@ interface ProvinceWorkRow {
 }
 
 interface ListWorkRow {
-  kind?: import('../core/other-list').ListKind;
+  kind?: import('../core/list-kind').ListKind;
   LISTA: string;
   COALIZIONE: string | null;
   VOTI_LISTA_ITER: number;

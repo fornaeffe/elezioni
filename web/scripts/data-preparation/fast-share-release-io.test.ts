@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach } from 'vitest';
-import { mkdtemp, readFile, writeFile, rm } from 'node:fs/promises';
+import { mkdtemp, mkdir, readFile, writeFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { resolve, sep } from 'node:path';
 import { encodeState } from '../../src/lib/politics/reform-2026/vote-share/state-codec';
@@ -9,6 +9,8 @@ import {
   writeAssets,
   readCachedState,
   selectCandidate,
+  implementationKey,
+  implementationSources,
 } from './fast-share-release-io';
 const directories: string[] = [];
 async function temporary() {
@@ -24,6 +26,22 @@ afterEach(async () => {
   }
 });
 describe('FV-05 immutable caches and atomic selection', () => {
+  it('fingerprints transitive type imports without including unrelated files', async () => {
+    const dir = await temporary();
+    await mkdir(resolve(dir, 'web'));
+    await writeFile(resolve(dir, 'web/package-lock.json'), '{}\n');
+    await writeFile(resolve(dir, 'web/tsconfig.node.json'), '{}\n');
+    await writeFile(resolve(dir, 'entry.ts'), "import type { Input } from './input';\nexport type Value = Input;\n");
+    await writeFile(resolve(dir, 'input.ts'), 'export interface Input { value: number }\n');
+    const before = await implementationKey(dir, 'entry.ts');
+    expect(Object.keys(await implementationSources(dir, 'entry.ts'))).toEqual([
+      'entry.ts', 'input.ts', 'web/package-lock.json', 'web/tsconfig.node.json',
+    ]);
+    await writeFile(resolve(dir, 'unrelated.ts'), 'export const value = 1;\n');
+    expect(await implementationKey(dir, 'entry.ts')).toBe(before);
+    await writeFile(resolve(dir, 'input.ts'), 'export interface Input { value: string }\n');
+    expect(await implementationKey(dir, 'entry.ts')).not.toBe(before);
+  });
   it('distinguishes a cache miss from missing/corrupt content and identity mismatches', async () => {
     const dir = await temporary();
     expect(await readCachedState(dir, 'absent', 'fast-share-fit')).toBeNull();

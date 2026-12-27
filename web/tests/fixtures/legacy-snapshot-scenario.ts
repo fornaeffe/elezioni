@@ -1,7 +1,7 @@
 // Retained test-only M00 scenario input from the pre-CP-04 snapshot.
 // Not a production default or preparation input.
 
-import type { Scenario } from '$lib/core/types';
+import type { Scenario } from '$lib/core/scenario-types';
 
 export const generatedSnapshotPoliticsScenario = {
   "id": "politiche-2027",

@@ -15,7 +15,7 @@ import type { AssetBytes } from '../politics/reform-2026/vote-share/source-codec
 import { readPreparation, writePreparation } from '../politics/execution/preparation-store';
 import type { ErrorDiagnostic } from '../core/operation-error';
 import { politicsErrorDiagnostic } from '../politics/execution/error-diagnostic';
-import type { SimulationProgress } from '../core/types';
+import type { SimulationProgress } from '../core/simulation-protocol';
 
 export interface PoliticsTaskRequest {
   type: 'politics-task'; requestId: number; action: 'prepare' | 'run' | 'cancel' | 'checkpoint' | 'dispose';

@@ -1,6 +1,6 @@
 import { OTHER_LIST_COLOR, OTHER_LIST_ID, OTHER_LIST_NAME } from '../../core/other-list';
 import { otherListErrors } from './other-list';
-import type { Scenario } from '../../core/types';
+import type { Scenario } from '../../core/scenario-types';
 import { REFORM_ALGORITHM_ID, type Chamber, type Candidate } from './input';
 import { REFORM_MODEL_IDS, REFORM_SCENARIO_VERSION, type ReformGenerationScenario, type ReformGenerationSnapshot } from './generation-types';
 import { optional, array, chamber, count, date, literal, nullable, object, ordinaryVotes, preferences, scalar, share, specialVotes, subject, text, union, type Schema, type ValidationIssue } from './shape';

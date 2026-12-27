@@ -3,7 +3,8 @@
   import Notice from '$lib/ui/Notice.svelte';
   import { errorMessage } from '../core/operation-error';
   import type { ResultServiceClient } from '../core/result-service-client';
-  import type { ScrutinyWarning, SimulationResult } from '../core/types';
+  import type { ScrutinyWarning } from '../core/diagnostics';
+  import type { SimulationResult } from '../core/simulation-result';
   import { diagnosticChamber, diagnosticCopy, diagnosticOccurrence, diagnosticSeatLabel, diagnosticSeverityLabel } from './diagnostic-copy';
   import type { DiagnosticFilter } from '../core/diagnostic-messages';
   let {

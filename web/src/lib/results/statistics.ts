@@ -1,4 +1,4 @@
-import type { ResultTable } from '../core/types';
+import type { ResultTable } from '../core/result-table';
 import type { SeriesKind } from '../politics/reform-2026/result-series';
 
 export type BonusFilter = 'all' | 'awarded' | 'not-awarded';

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { StoredResult } from '../../src/lib/core/result-store';
+  import type { StoredResult } from '../../src/lib/core/result-record-types';
   import type { ResultServiceClient } from '../../src/lib/core/result-service-client';
   import { aggregateMajority, type MajorityCatalogue } from '../../src/lib/politics/majority';
   import type { StatisticsOverview } from '../../src/lib/results/statistics';

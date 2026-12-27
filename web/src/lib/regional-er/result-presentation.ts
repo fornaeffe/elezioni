@@ -1,4 +1,4 @@
-import type { ResultTable } from '$lib/core/types';
+import type { ResultTable } from '$lib/core/result-table';
 import type {
   RegionalErRunPresentationSummary,
   RegionalErScrutinyInputRow,

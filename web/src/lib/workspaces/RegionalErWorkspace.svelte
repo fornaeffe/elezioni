@@ -17,7 +17,16 @@
   import { onMount, tick } from 'svelte';
   import SimulationWorker from '$lib/workers/simulation.worker?worker';
   import RegionalErResultCharts from '$lib/regional-er/RegionalErResultCharts.svelte';
-  import type { ResultTable, Scenario, ScenarioListCorrespondence, ScenarioLocalShareOverride, ScenarioLocalShareOverrideScope, ScrutinyWarning, SimulationRequest, SimulationResult } from '$lib/core/types';
+  import type { ResultTable } from '$lib/core/result-table';
+  import type {
+    Scenario,
+    ScenarioListCorrespondence,
+    ScenarioLocalShareOverride,
+    ScenarioLocalShareOverrideScope,
+  } from '$lib/core/scenario-types';
+  import type { ScrutinyWarning } from '$lib/core/diagnostics';
+  import type { SimulationRequest } from '$lib/core/simulation-protocol';
+  import type { SimulationResult } from '$lib/core/simulation-result';
   import {
     createSimulationResultExport,
     parseSimulationResultExport,

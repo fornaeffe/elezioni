@@ -1,5 +1,6 @@
 import { onDestroy } from 'svelte';
-import type { SimulationRequest, SimulationResult, SimulationWorkerMessage } from '../core/types';
+import type { SimulationRequest, SimulationWorkerMessage } from '../core/simulation-protocol';
+import type { SimulationResult } from '../core/simulation-result';
 import { validateWorkspaceRequest } from './registry';
 
 export interface WorkspaceWorker {

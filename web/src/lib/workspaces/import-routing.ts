@@ -1,4 +1,4 @@
-import type { ExportScenario } from '../core/result-export';
+import type { ExportScenario } from '../core/export-scenario';
 import { JsonStreamReader, jsonFileStream } from '../core/json-stream';
 import { workspaceFor, type WorkspaceDefinition } from './registry';
 import { inspectPoliticsFile } from '../politics/files/metadata';

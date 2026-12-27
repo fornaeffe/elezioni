@@ -17,7 +17,7 @@ import type {
   PoliticsScenarioListElectionSnapshotRow,
   PoliticsStaticSnapshot
 } from './types';
-import type { Scenario } from '$lib/core/types';
+import type { Scenario } from '$lib/core/scenario-types';
 
 const productionStaticSnapshotPath = fileURLToPath(
   new URL('../../../../web/static/data/v1/politics-static.json', import.meta.url)

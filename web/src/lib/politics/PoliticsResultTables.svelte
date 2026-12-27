@@ -1,7 +1,7 @@
 <script lang="ts">
-  import type { StoredResult } from '../core/result-store';
+  import type { StoredResult } from '../core/result-record-types';
   import type { ResultServiceClient } from '../core/result-service-client';
-  import type { ResultTable } from '../core/types';
+  import type { ResultTable } from '../core/result-table';
   import ResultTableView from '../workspaces/ResultTable.svelte';
   import ResultSection from '$lib/results/ResultSection.svelte';
 

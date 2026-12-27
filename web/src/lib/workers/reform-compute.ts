@@ -1,4 +1,5 @@
-import type { ResultTable, ScrutinyWarning } from '../core/types';
+import type { ResultTable } from '../core/result-table';
+import type { ScrutinyWarning } from '../core/diagnostics';
 import { maximumResultRecordBytes, resultChunkBytes, resultChunkRows, warningCells } from '../core/result-store';
 import type { PreparedReformGeneration } from '../politics/reform-2026/generation';
 import { createReformPresentation, type ReformPresentationCounts } from '../politics/reform-2026/result-presentation';

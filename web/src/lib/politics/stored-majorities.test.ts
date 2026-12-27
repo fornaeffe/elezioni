@@ -3,7 +3,7 @@ import { createDefaultCommonPoliticsScenario } from './scenario/defaults';
 import { majoritySource, storedMajorities, storedMajoritySearch } from './stored-majorities';
 import { emptySummary, type SeriesSummary, type StatisticsOverview } from '../results/statistics';
 import { REFORM, ROSATELLUM } from './scenario/schema';
-import type { StoredResult } from '../core/result-store';
+import type { StoredResult } from '../core/result-record-types';
 const mocks = vi.hoisted(() => ({ reads: [] as string[], singleReads: [] as number[], overview: undefined as unknown, values: new Map<string, {
         simulation: number;
         y: number | null;

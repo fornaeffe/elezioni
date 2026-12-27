@@ -1,6 +1,6 @@
 import type { DiagnosticDetails } from '../core/diagnostic-details';
 import type { DiagnosticFilter } from '../core/diagnostic-messages';
-import type { ScrutinyWarning } from '../core/types';
+import type { ScrutinyWarning } from '../core/diagnostics';
 
 type Copy = {
   title: string;

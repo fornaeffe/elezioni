@@ -1,7 +1,8 @@
-import { storedRows, type StoredResult } from '../../core/result-store';
+import { storedRows } from '../../core/result-store';
+import type { StoredResult } from '../../core/result-record-types';
 import { deleteStatisticsCache, orderedValue, readStatisticsCache, samples, samplesByValue, saveStatisticsCache, writeStatisticalSamples, type StatisticsCache } from '../../core/statistics-cache';
 import { addSample, binFor, emptySummary, finiteNumber, interpolated, quantileRanks, summaryTable, type BonusFilter, type SeatScope, type Distribution, type SeriesDescriptor, type SeriesStatistics, type SeriesSummary, type StatisticalSample } from '../../results/statistics';
-import type { ResultTable } from '../../core/types';
+import type { ResultTable } from '../../core/result-table';
 import { reformConstituencySeriesTable, reformCollegeSeriesTable, reformSeriesTable, seriesKey, unaffiliatedOwner } from './result-series';
 import { archivedConstituencyCatalogue, archivedConstituencyRows } from './stored-constituencies';
 import { reformPresentation, subjectColor } from './presentation-metadata';

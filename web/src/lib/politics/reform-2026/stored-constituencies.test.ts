@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { StoredResult } from '../../core/result-store';
-import type { ResultTable } from '../../core/types';
+import type { StoredResult } from '../../core/result-record-types';
+import type { ResultTable } from '../../core/result-table';
 import { emptySummary, type SeriesDescriptor } from '../../results/statistics';
 import { archivedConstituencyCatalogue, archivedConstituencyRows } from './stored-constituencies';
 import type { CollegeSeatEndowment } from './stored-statistics';

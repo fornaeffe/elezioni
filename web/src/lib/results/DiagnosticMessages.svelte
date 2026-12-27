@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { ResultServiceClient } from '../core/result-service-client';
-  import type { SimulationResult } from '../core/types';
+  import type { SimulationResult } from '../core/simulation-result';
   import GeneralMessages from './GeneralMessages.svelte';
   import SimulationMessages from './SimulationMessages.svelte';
 

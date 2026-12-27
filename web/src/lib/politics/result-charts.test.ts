@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
-import type { ResultTable, Scenario } from '$lib/core/types';
+import type { ResultTable } from '$lib/core/result-table';
+import type { Scenario } from '$lib/core/scenario-types';
 import { createDefaultPoliticsScenario } from '../../../tests/fixtures/retired-politics/scenario';
 import {
   buildPoliticsPlurinominalChart,

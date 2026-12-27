@@ -1,4 +1,4 @@
-import type { ScrutinyWarning } from '../../src/lib/core/types';
+import type { ScrutinyWarning } from '../../src/lib/core/diagnostics';
 import type { ReformGenerationScenario } from '../../src/lib/politics/reform-2026/generation-types';
 import { diagnosticTableName, diagnosticColumns, diagnosticCells } from '../../src/lib/core/diagnostic-messages';
 import { statisticalResult } from './statistical-result';

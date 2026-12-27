@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { StoredResult } from '../core/result-store';
+  import type { StoredResult } from '../core/result-record-types';
   import type { ResultServiceClient } from '../core/result-service-client';
   import DiagnosticMessages from '../results/DiagnosticMessages.svelte';
   import PoliticsResultStatistics from './PoliticsResultStatistics.svelte';

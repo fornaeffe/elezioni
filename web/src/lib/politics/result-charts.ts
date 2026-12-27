@@ -1,5 +1,6 @@
 import { spineColor, readableTextColor } from '../results/chart-colors';
-import type { ResultTable, Scenario } from '$lib/core/types';
+import type { ResultTable } from '$lib/core/result-table';
+import type { Scenario } from '$lib/core/scenario-types';
 import {
   politicsCoalitionSeatVotePlotTableName,
   politicsListSeatVotePlotTableName,

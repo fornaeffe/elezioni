@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { createDefaultPoliticsScenario } from '../../../tests/fixtures/retired-politics/scenario';
-import type { ResultTable, SimulationResult } from './types';
+import type { ResultTable } from './result-table';
+import type { SimulationResult } from './simulation-result';
 import { createSimulationResultExport, parseSimulationResultExport, resultTablesToCsv } from './result-export';
 import { fixture as commonScenarioFixture } from '../politics/scenario/scenario.fixture';
 

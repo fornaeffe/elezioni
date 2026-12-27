@@ -1,6 +1,6 @@
 import { validateOtherScenarioLists } from '$lib/core/other-list';
+import type { ElectionKind } from '$lib/core/election-types';
 import type {
-  ElectionKind,
   Scenario,
   ScenarioCoalition,
   ScenarioDefaultSource,
@@ -11,8 +11,8 @@ import type {
   ScenarioListCorrespondenceSource,
   ScenarioLocalShareOverride,
   ScenarioLocalShareOverrideScope,
-  ScenarioPlurinominalCandidacyCountShares
-} from '$lib/core/types';
+  ScenarioPlurinominalCandidacyCountShares,
+} from '$lib/core/scenario-types';
 import { generatedDefaultRegionalErScenario } from './regional-er-defaults.generated';
 
 export const regionalErScenarioStorageKey = 'elezioni:web:regional-er-scenario:v1';

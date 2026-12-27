@@ -1,4 +1,4 @@
-import type { ScenarioList } from '../core/types';
+import type { ScenarioList } from '../core/scenario-types';
 import { generatedPoliticsCandidateSlots } from '../scenario/politics-candidate-slots.generated';
 const allowed = {
   camera: new Set(generatedPoliticsCandidateSlots.uninominal.filter(r => r.ramo === 'camera').map(r => r.circCode)),

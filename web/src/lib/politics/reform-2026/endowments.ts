@@ -162,7 +162,7 @@ export function chamberGeography(bundle: SeatTableBundle, chamber: Chamber): Cha
   return structuredClone(bundle.chambers.find(c => c.chamber === chamber)!);
 }
 
-export function seatTableMessages(bundle: SeatTableBundle): Pick<import('../../core/types').ScrutinyWarning, 'code' | 'severity' | 'message' | 'details'>[] {
+export function seatTableMessages(bundle: SeatTableBundle): Pick<import('../../core/diagnostics').ScrutinyWarning, 'code' | 'severity' | 'message' | 'details'>[] {
   const census = bundle.method === 'I08-v1';
   return [{ code: 'R26_SEAT_SOURCE', severity: 'info',
     details: { kind: 'R26_SEAT_SOURCE', method: census ? 'census' : 'decree', ...(census ? { censusDate: bundle.geography.censusDate } : {}) },

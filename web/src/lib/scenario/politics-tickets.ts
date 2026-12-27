@@ -1,4 +1,4 @@
-import type { Scenario, ScenarioCoalition, ScenarioList } from '../core/types';
+import type { Scenario, ScenarioCoalition, ScenarioList } from '../core/scenario-types';
 
 export function isAutonomousPoliticsList(list: ScenarioList): boolean {
   return list.kind !== 'other' && list.filing !== undefined && list.coalition === null;

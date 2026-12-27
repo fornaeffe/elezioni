@@ -1,4 +1,5 @@
-import type { ResultTable, ScrutinyWarning } from '../../core/types';
+import type { ResultTable } from '../../core/result-table';
+import type { ScrutinyWarning } from '../../core/diagnostics';
 import type { GenerationTrace, ReformGenerationScenario, ReformGenerationSnapshot, ReformLegalSettings } from './generation-types';
 import type { ReformAssemblyContext } from './generation-types';
 import type { ReleasedScenario } from './vote-share/release';

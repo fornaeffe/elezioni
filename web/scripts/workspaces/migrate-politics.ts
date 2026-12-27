@@ -17,8 +17,8 @@ import { importPoliticsArchiveStream, parsePoliticsResult } from '../../src/lib/
 import { parsePoliticsCheckpoint, scenarioFingerprint } from '../../src/lib/politics/files/checkpoint';
 import { record } from '../../src/lib/politics/files/validation';
 import { diagnosticCells, diagnosticColumns, diagnosticEvent, diagnosticTableName, validateDiagnosticTable } from '../../src/lib/core/diagnostic-messages';
-import type { ScrutinyWarning } from '../../src/lib/core/types';
-import type { Cell } from '../../src/lib/core/result-store';
+import type { ScrutinyWarning } from '../../src/lib/core/diagnostics';
+import type { Cell } from '../../src/lib/core/result-storage-types';
 
 type Row = PoliticsScenario['history']['sourceMemberships'][number];
 type V1Poll = Omit<SourcePoll, 'normalized'> & {

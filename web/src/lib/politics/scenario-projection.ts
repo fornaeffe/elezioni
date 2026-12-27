@@ -3,8 +3,8 @@ import type {
   ScenarioCandidateTemplate,
   ScenarioList,
   ScenarioLocalShareOverride,
-  ScenarioLocalShareOverrideScope
-} from '$lib/core/types';
+  ScenarioLocalShareOverrideScope,
+} from '$lib/core/scenario-types';
 import { plurinominalCandidacyCountSharesToFractions } from './candidacy-fractions';
 import { buildPoliticsParametersFromHistoricalVotes } from './parameter-preparation';
 import { isFiled } from '../workspaces/filing';

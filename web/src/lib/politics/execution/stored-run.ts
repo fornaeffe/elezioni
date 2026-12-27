@@ -1,5 +1,8 @@
-import { appendResultBatch, cellsWarning, getStoredResult, newResultStorage, saveStoredResult, type Cell, type StoredResult } from '../../core/result-store';
-import type { SimulationProgress, SimulationResult } from '../../core/types';
+import { appendResultBatch, cellsWarning, getStoredResult, newResultStorage, saveStoredResult } from '../../core/result-store';
+import type { Cell } from '../../core/result-storage-types';
+import type { StoredResult } from '../../core/result-record-types';
+import type { SimulationProgress } from '../../core/simulation-protocol';
+import type { SimulationResult } from '../../core/simulation-result';
 import { OperationError } from '../../core/operation-error';
 import { ReformComputeClient, runOrderedReformPool, type ReformComputeConnection } from '../../workers/reform-pool';
 import type { PoliticsComputePacket } from '../../workers/politics-compute';

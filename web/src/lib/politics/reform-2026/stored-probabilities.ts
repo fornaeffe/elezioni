@@ -1,5 +1,6 @@
-import { storedRows, type StoredResult } from '../../core/result-store';
-import type { ResultTable } from '../../core/types';
+import { storedRows } from '../../core/result-store';
+import type { StoredResult } from '../../core/result-record-types';
+import type { ResultTable } from '../../core/result-table';
 import { positionAccumulator, positionTable, type PositionMetric } from './election-probability';
 import { ensureStatistics } from './stored-statistics';
 import type { SeriesSummary } from '../../results/statistics';

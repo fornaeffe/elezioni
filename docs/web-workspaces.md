@@ -19,6 +19,7 @@ separate repository-layout change with its own path and base-URL verification.
 
 | Task | Entry point under `web/` |
 | --- | --- |
+| Shared types and generation/persistence dependency boundaries | [Core contracts](core-contracts.md) |
 | Common politics pairs and resource bounds | `src/lib/politics/scenario/registry.ts`, `src/lib/politics/execution/resources.ts` |
 | Election routing and regional workspace contract | `src/lib/workspaces/registry.ts` |
 | Common-politics domain and execution | `src/lib/politics/scenario/index.ts`, `src/lib/politics/execution/index.ts`; [contract](common-politics-scenario/contract.md), [execution](common-politics-scenario/execution.md) |

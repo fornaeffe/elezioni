@@ -1,9 +1,9 @@
-import type { Scenario, ScenarioList } from './types';
+import type { ListKind } from './list-kind';
+import type { Scenario, ScenarioList } from './scenario-types';
 
 export const OTHER_LIST_ID = '__other__';
 export const OTHER_LIST_NAME = 'Altre liste';
 export const OTHER_LIST_COLOR = '#9ca3af';
-export type ListKind = 'list' | 'other';
 export const isOtherList = (list: { kind?: ListKind }) => list.kind === 'other';
 
 /** A vote category, never a candidate-bearing electoral subject. */

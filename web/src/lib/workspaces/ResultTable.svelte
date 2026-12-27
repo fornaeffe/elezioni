@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { ResultTable } from '../core/types';
+  import type { ResultTable } from '../core/result-table';
   let { table }: { table: ResultTable } = $props();
 </script>
 <div class="table-scroll">

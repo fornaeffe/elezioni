@@ -1,9 +1,9 @@
-import type { Scenario } from '$lib/core/types';
+import type { Scenario } from '$lib/core/scenario-types';
 
 export type RegionalErAdministrativeCode = string | number;
 
 export interface RegionalErListParameterRow {
-  kind?: import('../core/other-list').ListKind;
+  kind?: import('../core/list-kind').ListKind;
   LISTA: string;
   COALIZIONE: string | null;
   COLORE?: string | null;
@@ -91,7 +91,7 @@ export interface RegionalErScenarioSnapshot {
 
 export interface RegionalErStaticSnapshot {
   metadata: {
-    preparation?: import('../core/types').PreparationProvenance;
+    preparation?: import('../core/election-types').PreparationProvenance;
     schema_version: number;
     source: string;
     purpose: string;

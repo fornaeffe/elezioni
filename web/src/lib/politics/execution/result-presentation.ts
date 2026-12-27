@@ -1,7 +1,7 @@
 import type { PoliticsScenario } from '../scenario/schema';
 import { summarizePoliticsScrutinyRun, type PoliticsRunPresentationSummary } from '../result-presentation';
 import { OTHER_LIST_ID, OTHER_LIST_NAME } from '../../core/other-list';
-import type { ResultTable } from '../../core/types';
+import type { ResultTable } from '../../core/result-table';
 import { reformSeriesColumns, reformSeriesTable } from '../reform-2026/result-series';
 
 /** Restore common stable IDs after the unchanged scrutiny's canonical-name boundary. */
