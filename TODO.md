@@ -6,22 +6,15 @@ tasks when the evidence changes; detailed execution plans belong near their work
 
 ## Future work
 
-- [ ] Complete Luca's `acceptance:reform` rerun after aligning the M01 CP-01
-  baseline with explicit manual slots. Focused replay and preparation types pass;
-  see the [baseline update](docs/history/2026/2026-12-27-explicit-slots-baseline.md).
-- [ ] Add an analysis similar to https://github.com/fornaeffe/valore_voto:
-  from a result of at least 1000 simulations let the user open a page that:
-  - ask the user in which college he want to simulate a vote increment
-  - computes, for that college, for each simulation in results and for each list
-    in that college, a new result obtained adding a fixed amount of votes to the
-    list (define the votes amount in order to expect significant results with
-    1000 simulations)
-  - show results in an UI similar to the UI of https://github.com/fornaeffe/valore_voto:
-    - effect of a vote to the selected list onto election probabilities of other
-      lists, in the same college or nationwide (this last choice is new with respect
-      to https://github.com/fornaeffe/valore_voto)
-    - most effective vote score, as designed in https://github.com/fornaeffe/valore_voto,
-      counting nationwide effects.
+- [ ] Implement the dedicated vote-effect analysis following the
+  [implementation plan](docs/tasks/politics-vote-effect.md): VE-01 contracts and
+  common increment, VE-02 legal perturbations and three measures, VE-03 standalone
+  preparation/workers/cache, VE-04 page and national utility score, VE-05 Luca-run
+  resource campaigns. Start from a valid scenario with a user-selected simulation
+  count, without requiring previous results or a 1,000-run minimum. Default to
+  both chambers, direct increment formula with K=10, increments restricted to
+  integer powers of 10 (1, 10, 100, ...), and unchanged ordinary result/archive
+  schemas.
 - [ ] Design a deeper single-simulation inspection workflow, including seat
   categories and unresolved outcomes; entry from simulation messages is deferred.
 - [ ] For about 5-6 seconds the politics page stay non-interactive on opening.
