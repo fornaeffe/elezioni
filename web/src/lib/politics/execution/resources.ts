@@ -3,6 +3,7 @@ import { retainedBytes } from '../reform-2026/vote-share/fit-resources';
 import type { PoliticsComputePacket } from '../../workers/politics-compute';
 import type { PoliticsScenario } from '../scenario/schema';
 import { activeGenerator, requirePair } from '../scenario/registry';
+import { requirePoliticsSimulationCount } from './simulation-limits';
 
 /** Packet copies plus generation/legal scratch. Rosatellum's full national
  * candidate matrices need the original 1536 MiB scrutiny budget until CP-08
@@ -21,8 +22,7 @@ export function politicsCapacity(packet: PoliticsComputePacket, hints: WorkerRes
 }
 export function politicsRunResources(s: PoliticsScenario, capacity: ReturnType<typeof politicsCapacity>) {
   requirePair(s.selection.scrutiny.id, activeGenerator(s).id);
-  if (!Number.isSafeInteger(s.execution.simulations) || s.execution.simulations < 1) throw new Error('Expected a positive safe simulation count');
-  if (s.execution.simulations * 64 > 64 * 1024 * 1024) throw new Error('Simulation membership exceeds the 64 MiB session metadata budget');
+  requirePoliticsSimulationCount(s.execution.simulations);
   const requested = s.execution.workers.kind === 'fixed'
     ? requireReformWorkerCount(s.execution.workers.count, capacity.maximum) : capacity.recommended;
   return { requested, actual: Math.min(requested, s.execution.simulations) };

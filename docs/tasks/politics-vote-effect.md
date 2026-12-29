@@ -1,9 +1,10 @@
 # Analisi dell'effetto del voto: piano di implementazione
 
-Stato: pianificato, 29 dicembre 2026. Incorporate le decisioni di Luca sulla
-proposta iniziale e sull'avvio direttamente da uno scenario valido. Questo
-documento descrive il lavoro da implementare; non attesta funzionalità o
-prestazioni già disponibili.
+Stato: VE-01 implementato il 29 dicembre 2026; VE-02–VE-05 da implementare.
+Verifiche e limiti nella [history di VE-01](../history/2026/2026-12-29-vote-effect-ve01.md).
+Incorporate le decisioni di Luca sulla proposta iniziale e sull'avvio direttamente
+da uno scenario valido. La pagina e l'esecuzione dell'analisi non sono ancora
+disponibili; questo documento distingue i contratti implementati dalle fasi future.
 
 ## Obiettivo e perimetro
 
@@ -102,6 +103,14 @@ in una parte della destinazione, non redistribuirne silenziosamente i voti su
 un territorio diverso: rendere esplicita l'indisponibilità per quell'intervento.
 Eventuali ricostruzioni subcomunali mantengono le etichette di stima delle fonti
 esatte dello scenario dell'analisi.
+
+VE-01 proietta geografia e dotazioni già decodificate in un catalogo immutabile.
+I collegi congiunti devono condividere almeno un comune; questa pertinenza non
+certifica l'identità delle porzioni subcomunali. La precompilazione è ammessa
+soltanto se ogni comune della destinazione conduce a un'unica destinazione
+dell'altro ramo e questa è la stessa per tutto il collegio. Non usare neppure
+`unitId` uguali come prova di un overlay congiunto, che `SourceGeography` non
+dichiara. Nei casi ambigui la scelta resta esplicita.
 
 ## Incremento: formula diretta e limiti comuni
 
@@ -379,6 +388,7 @@ Percorsi proposti, da creare durante l'implementazione:
 | Responsabilità | Percorso sotto `web/src/lib/` |
 | --- | --- |
 | Tipi, identità dell'analisi e capability per legge | `politics/vote-effect/types.ts`, `registry.ts` |
+| Snapshot autonomo e identità della richiesta | `politics/vote-effect/snapshot.ts` |
 | Geografia e destinazioni dell'intervento | `politics/vote-effect/geography.ts` |
 | Formula, arrotondamenti e vincoli comuni | `politics/vote-effect/planning.ts` |
 | Perturbazioni legali | `politics/vote-effect/reform.ts`, `rosatellum.ts` |
@@ -484,17 +494,31 @@ terminare anche i compute worker figli.
 
 ### VE-01 — Contratti, geografia e pianificazione
 
-- [ ] Tipi e registry per entrambe le leggi; snapshot autonomo dello scenario,
+- [x] Tipi e registry per entrambe le leggi; snapshot autonomo dello scenario,
   $N$ configurabile senza soglia di ingresso e identità dell'analisi.
-- [ ] Selezione Camera/Senato e collegi fisici/derivati senza equivalenze implicite.
-- [ ] Formula diretta con $K=10$, arrotondamento alle potenze di 10, selezione
+- [x] Selezione Camera/Senato e collegi fisici/derivati senza equivalenze implicite.
+- [x] Formula diretta con $K=10$, arrotondamento alle potenze di 10, selezione
   manuale nello stesso insieme e limiti globali.
-- [ ] Test mirati per rinnovo singolo/congiunto, filings, speciali, nessuna
+- [x] Test mirati per rinnovo singolo/congiunto, filings, speciali, nessuna
   dotazione autonoma, arrotondamenti, capacità e $N$ piccolo/invalido/modificato.
   Nessun campo nuovo negli archivi ordinari.
-- [ ] Casi di frontiera della scala: valori sotto 1, potenze esatte, valori appena
+- [x] Casi di frontiera della scala: valori sotto 1, potenze esatte, valori appena
   superiori a una potenza, cap fra due potenze, cap sotto 1 e rifiuto di incrementi
   manuali che non siano potenze di 10.
+
+Il planner consuma osservazioni compatte di schede fisiche già validate, non
+legge ancora richieste worker o conteggi grezzi. La produzione di tali
+osservazioni, compresi gli override supplied, appartiene a VE-02/VE-03. Usa un
+byte per ID per mantenere la membership e accetta una sola osservazione per ID;
+richiede il passaggio completo prima di fissare $h$. Quoziente e limite
+percentuale usano aritmetica intera esatta. La ripartizione geografica è una
+funzione pura a resti maggiori con saturazione preventiva delle capacità e
+pareggio per ID fisico; non modifica gli input e non esegue sorteggi.
+
+Il limite numerico di $N$ riusa `execution/simulation-limits.ts` anche nel
+percorso ordinario: è il budget esistente della membership, non una nuova soglia
+minima o una garanzia prestazionale. Checksum dei byte degli asset, binding dei
+compute packet e preparazione numerica restano compiti della fase VE-03.
 
 ### VE-02 — Perturbazione legale e misure pure
 
