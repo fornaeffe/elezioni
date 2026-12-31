@@ -53,7 +53,7 @@ versionate. Consultare prima i report selezionando conteggi e fallimenti.
   paginazione delle evidenze, IndexedDB, rollback per quota, revisioni, copia
   temporanea ed eliminazione, alla radice e sotto `/elezioni`.
 
-**Limite operativo aperto:** il runner browser restituisce codice 1 per due
+**Limite operativo rilevato nella verifica iniziale:** il runner browser restituisce codice 1 per due
 errori di teardown fuori dai test: il processo worker Playwright non termina
 dopo lo stop. Le asserzioni dei test risultano passate; non si dichiara un esito
 browser pulito. `browser.environment.summary.json` riproduce lo stesso blocco
@@ -63,7 +63,14 @@ Il primo report Chrome conserva il timeout ordinario di 300.000 ms; i successivi
 controlli diagnostici usano `PWTEST_CHILD_PROCESS_TIMEOUT=10000` per abbreviare
 la sola attesa di uscita, mantenendo errori e codice di fallimento nei report.
 Log: `browser*.log`; prima evidenza: `browser.chrome-teardown.summary.json`.
-Il checkbox di verifica browser nel piano rimane aperto.
+Il checkbox di verifica browser nel piano è rimasto aperto fino alla successiva
+[diagnosi dei permessi di Temp](2026-12-31-playwright-windows-temp-acl.md), che ha
+ottenuto esiti puliti senza modificare Playwright o i test, usando una directory
+temporanea con normali ACL ereditabili. Il ripristino dei permessi globali di
+Temp è stato poi comunicato dall'utente e verificato: la suite passa anche
+nell'ambiente standard alla radice e sotto `/elezioni`, senza override dei
+percorsi temporanei o dei timeout. Evidenze nella sezione di verifica successiva
+della diagnosi.
 
 Non eseguite campagne lunghe, rigenerazioni di dati o accettazione nazionale.
 La stima di memoria, il costo degli scrutini e la latenza massima di annullamento

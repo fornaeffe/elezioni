@@ -1,8 +1,8 @@
 # Analisi dell'effetto del voto: piano di implementazione
 
-Stato: VE-01 e VE-02 implementati il 29 dicembre 2026; codice VE-03 implementato
-il 31 dicembre 2026, con verifica del runner browser da chiudere; VE-04 e VE-05
-da implementare.
+Stato: VE-01 e VE-02 implementati il 29 dicembre 2026; VE-03 implementato e
+verificato il 31 dicembre 2026; VE-04 e VE-05 da implementare. Il blocco locale
+del runner è stato ricondotto ai permessi della cartella temporanea di Windows.
 Verifiche e limiti nelle history di
 [VE-01](../history/2026/2026-12-29-vote-effect-ve01.md) e
 [VE-02](../history/2026/2026-12-29-vote-effect-ve02.md).
@@ -594,7 +594,7 @@ gestione operativa di errori/annullamento e pagina restano nelle fasi successive
 - [x] Pianificazione sulle $N$ simulazioni proprie e rigenerazione deterministica
   degli input per il calcolo base/controfattuali.
 - [x] Cache derivata atomica, annullamento, ripresa, cancellazione e quote.
-- [ ] Test compatti per le quattro coppie; ripetibilità con uno/più worker,
+- [x] Test compatti per le quattro coppie; ripetibilità con uno/più worker,
   parità del base con l'esecuzione ordinaria sulle stesse fixture, riavvio senza
   doppio conteggio, checkpoint mancante o incompatibile, errori legali base e
   controfattuali, risposte superate e denominatore $N$ dopo interruzione.
@@ -603,12 +603,13 @@ gestione operativa di errori/annullamento e pagina restano nelle fasi successive
 
 Il [contratto operativo](../politics-vote-effect-runtime.md) descrive client,
 cache e ripresa. Sono disponibili test mirati per le quattro coppie e prove
-browser reali, anche sotto `/elezioni`. Le asserzioni funzionali browser passano,
-ma il processo del runner non termina correttamente durante il teardown del
-browser: il problema si riproduce con una pagina vuota senza worker dell'analisi.
-Il checkbox di verifica resta aperto finché il runner non restituisce un esito
-pulito. Evidenze e limiti nella
-[history VE-03](../history/2026/2026-12-31-politics-vote-effect-runtime.md).
+browser reali, anche sotto `/elezioni`. Il runner termina con codice 0, senza
+errori, usando una cartella temporanea con ACL ereditabili normali. L'attesa
+precedentemente osservata dipende dalla DACL nulla di `%TEMP%` su questa macchina;
+dopo il reset comunicato dall'utente, le verifiche passano anche con `TEMP`/`TMP`
+standard, senza override dei percorsi temporanei né timeout abbreviati.
+Evidenze nella [diagnosi del runner](../history/2026/2026-12-31-playwright-windows-temp-acl.md)
+e nella [history VE-03](../history/2026/2026-12-31-politics-vote-effect-runtime.md).
 
 ### VE-04 — Pagina da scenario e accessi facoltativi dai risultati
 

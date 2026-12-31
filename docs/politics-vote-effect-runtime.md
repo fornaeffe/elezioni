@@ -131,6 +131,9 @@ Remove-Item Env:BASE_PATH
 La prova browser richiede il browser Playwright installato. È possibile
 scegliere un canale locale con `PLAYWRIGHT_CHANNEL=chrome`.
 I report browser sono in `data/derived/vote-effect-ve03/browser*.summary.json`.
-La history distingue le asserzioni funzionali passate dal problema di teardown
-del runner riprodotto nell'ambiente locale anche con la sola pagina vuota.
+La [diagnosi del runner](history/2026/2026-12-31-playwright-windows-temp-acl.md)
+documenta la DACL nulla della cartella temporanea locale e le prove pulite
+ottenute usando `TEMP`/`TMP` con normali permessi ereditabili. Dopo il reset
+comunicato dall'utente, i controlli alla radice e sotto `/elezioni` passano anche
+nell'ambiente standard. Il codice dei worker non ha richiesto modifiche.
 Questi comandi sono verifiche compatte, non campagne di accettazione nazionale.
