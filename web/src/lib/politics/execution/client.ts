@@ -14,6 +14,11 @@ export interface PreparationSummary {
   keys: PreparedPoliticsExecution['keys']; reuse: PreparedPoliticsExecution['reuse'];
   capacity: ReturnType<typeof politicsCapacity>;
 }
+export interface PoliticsExecutionContext {
+  packet: import('./compute-packet').PoliticsComputePacket;
+  context: PreparedPoliticsExecution['analysisContext'];
+  checkpoint: PoliticsCheckpoint | null;
+}
 export interface PoliticsRuntime {
   prepare(scenario: PoliticsScenario, force?: boolean, checkpoint?: PoliticsCheckpoint): Promise<PreparationSummary>;
   run(scenario: PoliticsScenario, id: string, owner: string, progress: (p: SimulationProgress) => void): Promise<StoredResult>;
@@ -28,6 +33,7 @@ export class PoliticsClient implements PoliticsRuntime {
   onPreparationProgress?: (detail: string, completed: number, total: number) => void;
   private preparationRevision = 0;
   private closing = false;
+  private closed?: Promise<void>;
   constructor(readonly worker: Worker, private basePath: string) {
     this.results = new ResultServiceClient(worker);
     worker.addEventListener('message', this.receive);
@@ -49,6 +55,7 @@ export class PoliticsClient implements PoliticsRuntime {
     this.pending.clear(); this.results.close();
   };
   private call<T>(action: string, fields: object = {}, progress?: (p: SimulationProgress) => void): Promise<T> {
+    if (this.closing && action !== 'dispose') return Promise.reject(new OperationError('POLITICS_WORKER_CLOSED', 'Politics worker is closed'));
     const requestId = ++this.sequence;
     return new Promise<T>((resolve, reject) => {
       this.pending.set(requestId, { resolve: v => resolve(v as T), reject, progress });
@@ -64,15 +71,23 @@ export class PoliticsClient implements PoliticsRuntime {
   run(scenario: PoliticsScenario, id: string, owner: string, progress: (p: SimulationProgress) => void) { return this.call<StoredResult>('run', { scenario, id, owner }, progress); }
   cancel() { ++this.preparationRevision; return this.call<void>('cancel'); }
   checkpoint() { return this.call<PoliticsCheckpoint | null>('checkpoint'); }
+  executionContext() { return this.call<PoliticsExecutionContext>('execution-context'); }
   close() {
-    if (this.closing) return; this.closing = true;
+    if (this.closed) return this.closed; this.closing = true;
     for (const p of this.pending.values()) p.reject(new Error('Politics worker closed')); this.pending.clear();
-    const stop = () => {
-      this.worker.removeEventListener('message', this.receive); this.worker.removeEventListener('error', this.failure);
-      this.worker.removeEventListener('messageerror', this.failure); this.results.close();
-    };
     // Give the coordinator a chance to close every nested compute worker.
-    const timeout = setTimeout(stop, 1000);
-    void this.call<void>('dispose').catch(() => undefined).finally(() => { clearTimeout(timeout); stop(); });
+    this.closed = new Promise<void>(resolve => {
+      let stopped = false;
+      const stop = () => {
+        if (stopped) return; stopped = true;
+        for (const p of this.pending.values()) p.reject(new OperationError('POLITICS_WORKER_CLOSED', 'Politics worker is closed'));
+        this.pending.clear();
+        this.worker.removeEventListener('message', this.receive); this.worker.removeEventListener('error', this.failure);
+        this.worker.removeEventListener('messageerror', this.failure); this.results.close(); resolve();
+      };
+      const timeout = setTimeout(stop, 1000);
+      void this.call<void>('dispose').catch(() => undefined).finally(() => { clearTimeout(timeout); stop(); });
+    });
+    return this.closed;
   }
 }

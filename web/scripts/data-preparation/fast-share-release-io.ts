@@ -67,7 +67,7 @@ export async function selectCandidate(path: string, pointer: unknown) {
 }
 /** Transitive local code/JSON plus the lockfile define implementation identity.
  * Runtime filesystem manifests/reviewed JSON are explicit parents elsewhere. */
-export async function implementationSources(root: string, entry: string) {
+export async function implementationSources(root: string, entry: string | readonly string[]) {
   const files = new Map<string, string>(),
     visit = async (path: string): Promise<void> => {
       const name = relative(root, path).replaceAll('\\', '/');
@@ -99,7 +99,7 @@ export async function implementationSources(root: string, entry: string) {
         await visit(target);
       }
     };
-  await visit(resolve(root, entry));
+  for (const path of typeof entry === 'string' ? [entry] : entry) await visit(resolve(root, path));
   files.set(
     'web/package-lock.json',
     (await readFile(resolve(root, 'web/package-lock.json'), 'utf8')).replaceAll(
@@ -115,7 +115,7 @@ export async function implementationSources(root: string, entry: string) {
   );
   return Object.fromEntries([...files].sort(([a], [b]) => a.localeCompare(b)));
 }
-export async function implementationKey(root: string, entry: string) {
+export async function implementationKey(root: string, entry: string | readonly string[]) {
   return sourceKey('implementation-v1', await implementationSources(root, entry));
 }
 export async function verifyAsset(descriptor: ByteAsset, directory: string) {

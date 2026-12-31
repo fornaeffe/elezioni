@@ -2,9 +2,11 @@ import { sveltekit } from '@sveltejs/kit/vite';
 import { defineConfig } from 'vitest/config';
 import { resolve } from 'node:path';
 import { implementationKey } from './scripts/data-preparation/fast-share-release-io';
+import { voteEffectImplementationEntries } from './src/lib/politics/vote-effect/build';
 
 export default defineConfig(async () => ({
   define: {
+    __VOTE_EFFECT_IMPLEMENTATION__: JSON.stringify(await implementationKey(resolve('..'), voteEffectImplementationEntries)),
     __COMMON_POLITICS_IMPLEMENTATION__: JSON.stringify(await implementationKey(resolve('..'), 'web/src/lib/workers/politics-compute.ts')),
     __FAST_REFORM_IMPLEMENTATIONS__: JSON.stringify(
       Object.fromEntries(await Promise.all(Object.entries({ generation: 'unified-generation', fitting: 'information', profiles: 'senate-adapter' })

@@ -11,6 +11,10 @@ import { voteEffectAdapters } from './registry';
 import type { VoteEffectOwnedSeat, VoteEffectSeatLedger } from './adapter';
 import type { VoteEffectBounds, VoteEffectDeltaBatch, VoteEffectRequest, VoteEffectResultLayout,
   VoteEffectScope, VoteEffectSeatSample, VoteEffectStatistics } from './types';
+export interface VoteEffectAggregateState {
+  readonly version: 1; readonly layoutKey: string; readonly increment: number;
+  readonly completed: number; readonly columns: readonly Float64Array[];
+}
 
 /** Endowments come from the pinned input/seat tables, not observed winners. */
 export function createVoteEffectResultLayout(analysis: VoteEffectRequest, endowments: Readonly<Partial<Record<Chamber, number>>>): VoteEffectResultLayout {
@@ -110,10 +114,12 @@ export function voteEffectDifferences(layout: VoteEffectResultLayout, base: Vote
 export class VoteEffectAccumulator {
   private readonly membership: Uint8Array;
   private processed = 0;
+  private prefix = 0;
   private readonly alternatives: readonly string[];
   private readonly columns: readonly Float64Array[];
 
-  constructor(private readonly analysis: VoteEffectRequest, private readonly layout: VoteEffectResultLayout, private readonly increment: number) {
+  constructor(analysis: VoteEffectRequest, private readonly layout: VoteEffectResultLayout, private readonly increment: number,
+    state?: VoteEffectAggregateState) {
     if (layout.requestKey !== analysis.key) voteEffectError('INVALID_SAMPLE', 'Accumulator layout belongs to another analysis');
     requireVoteEffectIncrement(increment);
     this.membership = new Uint8Array(requirePoliticsSimulationCount(layout.requested));
@@ -125,6 +131,24 @@ export class VoteEffectAccumulator {
       voteEffectError('AGGREGATION_CAPACITY', 'Aggregate columns exceed the metadata or exact-sum budget');
     // Positive, negative, positive-unknown, negative-unknown, lower sum, upper sum, exact pairs.
     this.columns = Array.from({ length: 7 }, () => new Float64Array(cells));
+    if (state) {
+      if (state.version !== 1 || state.layoutKey !== layout.key || state.increment !== increment ||
+        requireCount(state.completed, 'Aggregate prefix') > layout.requested || state.columns.length !== 7 ||
+        state.columns.some(c => !(c instanceof Float64Array) || c.length !== cells || c.some(v => !Number.isSafeInteger(v))))
+        voteEffectError('INVALID_CHECKPOINT', 'Invalid aggregate checkpoint identity or columns');
+      for (let at = 0; at < cells; at++) {
+        const [p, n, pu, nu, lo, hi, exact] = state.columns.map(c => c[at]), cap = layout.cells[at % layout.cells.length].capacity * state.completed;
+        if ([p, n, pu, nu, exact].some(v => v < 0 || v > state.completed) || p + n + pu > state.completed || p + n + nu > state.completed ||
+          lo > hi || lo < -cap || hi > cap) voteEffectError('INVALID_CHECKPOINT', 'Aggregate checkpoint violates coverage or bounds');
+      }
+      this.columns.forEach((c, i) => c.set(state.columns[i]));
+      this.processed = this.prefix = state.completed; this.membership.fill(1, 0, state.completed);
+    }
+  }
+
+  checkpoint(): VoteEffectAggregateState {
+    if (this.processed !== this.prefix) voteEffectError('INVALID_CHECKPOINT', 'Only a contiguous aggregate prefix can be persisted');
+    return { version: 1, layoutKey: this.layout.key, increment: this.increment, completed: this.prefix, columns: this.columns.map(c => c.slice()) };
   }
 
   observe(batch: VoteEffectDeltaBatch): void {
@@ -145,6 +169,7 @@ export class VoteEffectAccumulator {
       if (b.lower === b.upper) this.columns[6][at]++;
     }
     this.membership[simulation - 1] = 1; this.processed++;
+    while (this.membership[this.prefix]) this.prefix++;
   }
 
   statistics(): VoteEffectStatistics {

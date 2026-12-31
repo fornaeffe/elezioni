@@ -5,6 +5,11 @@ import { voteEffectPolicy, type VoteEffectBallotCounts, type VoteEffectDestinati
 
 const MAX_POWER = 1_000_000_000_000_000; // Largest power of ten represented as a safe integer.
 const ballotKey = (chamber: string, college: string) => JSON.stringify([chamber, college]);
+export interface VoteEffectPlannerState {
+  readonly version: 1; readonly requestKey: string; readonly requested: number;
+  readonly completed: number; readonly available: number; readonly validVotes: string;
+  readonly limits: readonly VoteEffectLimit[];
+}
 
 export function requireVoteEffectIncrement(value: number): number {
   requireCount(value, 'Vote increment', 1);
@@ -55,13 +60,45 @@ export class VoteEffectPlanner {
   private readonly membership: Uint8Array;
   private available = 0;
   private observed = 0;
+  private prefix = 0;
   private validVotes = 0n;
   private readonly minima = new Map<VoteEffectLimit['kind'], VoteEffectLimit>();
 
-  constructor(private readonly request: VoteEffectRequest) {
+  constructor(private readonly request: VoteEffectRequest, state?: VoteEffectPlannerState, unavailable: readonly number[] = []) {
     this.membership = new Uint8Array(requirePoliticsSimulationCount(request.snapshot.scenario.execution.simulations));
     if (request.increment.kind === 'manual') requireVoteEffectIncrement(request.increment.votes);
     if (!request.selection.destinations.length) voteEffectError('INVALID_SELECTION', 'Planning requires selected destinations');
+    if (state) {
+      if (state.version !== 1 || state.requestKey !== request.key || state.requested !== this.membership.length ||
+        requireCount(state.completed, 'Planning prefix') > state.requested || requireCount(state.available, 'Available inputs') > state.completed ||
+        !/^\d{1,40}$/.test(state.validVotes) || unavailable.length !== state.completed - state.available || new Set(unavailable).size !== unavailable.length)
+        voteEffectError('INVALID_CHECKPOINT', 'Invalid planning checkpoint identity or coverage');
+      this.membership.fill(1, 0, state.completed);
+      for (const id of unavailable) {
+        if (requireCount(id, 'Unavailable simulation', 1) > state.completed) voteEffectError('INVALID_CHECKPOINT', 'Unavailable ID outside committed prefix');
+        this.membership[id - 1] = 2;
+      }
+      if (state.limits.length !== (state.available ? 2 : 0) || new Set(state.limits.map(l => l.kind)).size !== state.limits.length ||
+        (!state.available && BigInt(state.validVotes) !== 0n)) voteEffectError('INVALID_CHECKPOINT', 'Invalid planning totals/limits');
+      for (const limit of state.limits) {
+        if (!['electorate-capacity', 'valid-vote-share'].includes(limit.kind) || requireCount(limit.simulation, 'Limit ID', 1) > state.completed ||
+          this.membership[limit.simulation - 1] !== 1 || !request.selection.destinations.some(d => d.location.chamber === limit.chamber))
+          voteEffectError('INVALID_CHECKPOINT', 'Invalid limiting observation');
+        requireCount(limit.maximum, 'Limit maximum'); this.minima.set(limit.kind, { ...limit });
+      }
+      this.observed = this.prefix = state.completed; this.available = state.available; this.validVotes = BigInt(state.validVotes);
+    }
+  }
+
+  checkpoint(): VoteEffectPlannerState {
+    if (this.observed !== this.prefix) voteEffectError('INVALID_CHECKPOINT', 'Only a contiguous planning prefix can be persisted');
+    return { version: 1, requestKey: this.request.key, requested: this.membership.length, completed: this.prefix,
+      available: this.available, validVotes: String(this.validVotes), limits: [...this.minima.values()].map(l => ({ ...l })) };
+  }
+
+  private account(simulation: number, status: number) {
+    this.membership[simulation - 1] = status; this.observed++;
+    while (this.membership[this.prefix]) this.prefix++;
   }
 
   observe(observation: VoteEffectPlanningObservation): void {
@@ -69,7 +106,7 @@ export class VoteEffectPlanner {
     if (simulation > this.membership.length || this.membership[simulation - 1])
       voteEffectError('INVALID_OBSERVATION', 'Planning simulation ID is duplicate or outside the requested range');
     if (observation.kind === 'unavailable') {
-      this.membership[simulation - 1] = 2; this.observed++; return;
+      this.account(simulation, 2); return;
     }
     const destinations = this.request.selection.destinations;
     const rows = countsByDestination(destinations, observation.ballots);
@@ -93,8 +130,7 @@ export class VoteEffectPlanner {
         (limit.simulation < prior.simulation || limit.simulation === prior.simulation && limit.chamber < prior.chamber))
         this.minima.set(limit.kind, limit);
     }
-    this.validVotes += votes; this.available++; this.observed++;
-    this.membership[simulation - 1] = 1;
+    this.validVotes += votes; this.available++; this.account(simulation, 1);
   }
 
   finish(): VoteEffectIncrementPlan {

@@ -18,7 +18,7 @@ import { politicsErrorDiagnostic } from '../politics/execution/error-diagnostic'
 import type { SimulationProgress } from '../core/simulation-protocol';
 
 export interface PoliticsTaskRequest {
-  type: 'politics-task'; requestId: number; action: 'prepare' | 'run' | 'cancel' | 'checkpoint' | 'dispose';
+  type: 'politics-task'; requestId: number; action: 'prepare' | 'run' | 'cancel' | 'checkpoint' | 'execution-context' | 'dispose';
   basePath: string; scenario?: PoliticsScenario; force?: boolean; checkpoint?: PoliticsCheckpoint; id?: string; owner?: string;
 }
 export type PoliticsTaskReply = { type: 'politics-task'; requestId: number } & (
@@ -45,6 +45,10 @@ self.onmessage = (event: MessageEvent<PoliticsTaskRequest | ResultServiceRequest
   void (async () => {
     if (running) throw new Error('Execution is locked; cancel it explicitly before changing tasks');
     if (request.action === 'checkpoint') { if (!prepared) throw new Error('No prepared model'); return reply(await executionCheckpoint(prepared)); }
+    if (request.action === 'execution-context') {
+      if (!prepared || !packet) throw new Error('No prepared model');
+      return reply({ packet, context: prepared.analysisContext, checkpoint: await executionCheckpoint(prepared) });
+    }
     if (request.action === 'run') {
       if (!prepared || !packet || canonicalJson(prepared.scenario) !== canonicalJson(request.scenario)) throw new Error('STALE_POLITICS_PREPARATION');
       running = true; cancellation = false;

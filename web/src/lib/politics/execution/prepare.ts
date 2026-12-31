@@ -187,6 +187,7 @@ export async function preparePoliticsExecution(value: unknown, readers: Executio
   const computeInputs: PoliticsComputeInputs = { generator: generatorInputs, legal: legalInputs };
   await checkpoint({ phase: 'politics-ready', completed: 1, total: 1 });
   return { ...execution, computeInputs, numericStates, reuse,
+    analysisContext: { domain: data.domain, geography: data.geography, seats: data.seats },
     run: (simulation: number) => { const generated = execution.generate(simulation); return { ...generated, result: runPoliticsSimulation(generated.request) }; } };
 }
 export type PreparedPoliticsExecution = Awaited<ReturnType<typeof preparePoliticsExecution>>;

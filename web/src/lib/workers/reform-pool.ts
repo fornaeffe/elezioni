@@ -4,6 +4,7 @@ import type { GenerationPacket } from '../politics/reform-2026/vote-share/fit-ty
 import { ownedBuffers } from '../politics/reform-2026/vote-share/fit-resources';
 import type { PoliticsComputePacket } from './politics-compute';
 import { restoreOperationError } from '../core/operation-error';
+import { runOrderedPool } from '../core/ordered-pool';
 
 type Request = ReformComputeRequest extends infer T ? T extends { requestId: number } ? Omit<T, 'requestId'> : never : never;
 export interface ReformComputeConnection {
@@ -55,25 +56,5 @@ export class ReformComputeClient implements ReformComputeConnection {
  */
 export async function runOrderedReformPool(workers: ReformComputeConnection[], total: number,
   cancelled: () => boolean, commit: (simulation: number, worker: ReformComputeConnection, ready: ReformRunReady) => Promise<void>) {
-  type Settled = { ready: ReformRunReady } | { error: unknown };
-  const pending = new Map<number, { worker: ReformComputeConnection; ready: Promise<Settled> }>();
-  let dispatched = 0;
-  const dispatch = (worker: ReformComputeConnection) => {
-    if (cancelled() || dispatched >= total) return;
-    const simulation = ++dispatched;
-    // Observe rejections immediately, including future slots and shutdown races.
-    const ready = worker.compute(simulation).then(ready => ({ ready }), error => ({ error }));
-    pending.set(simulation, { worker, ready });
-  };
-  try {
-    for (const worker of workers) dispatch(worker);
-    for (let simulation = 1; pending.has(simulation); simulation++) {
-      const slot = pending.get(simulation)!, settled = await slot.ready;
-      if ('error' in settled) throw settled.error;
-      if (settled.ready.simulation !== simulation) throw new Error('Compute worker returned a different simulation ID');
-      await commit(simulation, slot.worker, settled.ready);
-      pending.delete(simulation);
-      dispatch(slot.worker);
-    }
-  } finally { for (const worker of workers) worker.close(); }
+  return runOrderedPool(workers, total, cancelled, (worker, simulation) => worker.compute(simulation), commit);
 }

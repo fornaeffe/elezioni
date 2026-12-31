@@ -1,6 +1,8 @@
 # Analisi dell'effetto del voto: piano di implementazione
 
-Stato: VE-01 e VE-02 implementati il 29 dicembre 2026; VE-03–VE-05 da implementare.
+Stato: VE-01 e VE-02 implementati il 29 dicembre 2026; codice VE-03 implementato
+il 31 dicembre 2026, con verifica del runner browser da chiudere; VE-04 e VE-05
+da implementare.
 Verifiche e limiti nelle history di
 [VE-01](../history/2026/2026-12-29-vote-effect-ve01.md) e
 [VE-02](../history/2026/2026-12-29-vote-effect-ve02.md).
@@ -585,19 +587,28 @@ gestione operativa di errori/annullamento e pagina restano nelle fasi successive
 
 ### VE-03 — Preparazione autonoma, worker e ripresa
 
-- [ ] Avvio da scenario senza risultato o checkpoint; fitting ordinario e riuso
+- [x] Avvio da scenario senza risultato o checkpoint; fitting ordinario e riuso
   per stage verificato, compreso cambio del solo $N$ senza modificare le regole
   di binding dei checkpoint portabili.
-- [ ] Compute packet e pool con budget aggiornato per base più controfattuale.
-- [ ] Pianificazione sulle $N$ simulazioni proprie e rigenerazione deterministica
+- [x] Compute packet e pool con budget aggiornato per base più controfattuale.
+- [x] Pianificazione sulle $N$ simulazioni proprie e rigenerazione deterministica
   degli input per il calcolo base/controfattuali.
-- [ ] Cache derivata atomica, annullamento, ripresa, cancellazione e quote.
+- [x] Cache derivata atomica, annullamento, ripresa, cancellazione e quote.
 - [ ] Test compatti per le quattro coppie; ripetibilità con uno/più worker,
   parità del base con l'esecuzione ordinaria sulle stesse fixture, riavvio senza
   doppio conteggio, checkpoint mancante o incompatibile, errori legali base e
   controfattuali, risposte superate e denominatore $N$ dopo interruzione.
-- [ ] Verificare autonomia dopo modifica del draft o rimozione dell'eventuale
+- [x] Verificare autonomia dopo modifica del draft o rimozione dell'eventuale
   risultato sorgente, e invalidazione di pianificazione/aggregati al cambio di $N$.
+
+Il [contratto operativo](../politics-vote-effect-runtime.md) descrive client,
+cache e ripresa. Sono disponibili test mirati per le quattro coppie e prove
+browser reali, anche sotto `/elezioni`. Le asserzioni funzionali browser passano,
+ma il processo del runner non termina correttamente durante il teardown del
+browser: il problema si riproduce con una pagina vuota senza worker dell'analisi.
+Il checkbox di verifica resta aperto finché il runner non restituisce un esito
+pulito. Evidenze e limiti nella
+[history VE-03](../history/2026/2026-12-31-politics-vote-effect-runtime.md).
 
 ### VE-04 — Pagina da scenario e accessi facoltativi dai risultati
 

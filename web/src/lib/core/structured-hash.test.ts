@@ -14,3 +14,13 @@ it('binds transferred columns and ordered maps without JSON numeric expansion or
   expect(retainedBytes(graph)).toBeGreaterThan(retainedBytes({ column: a }));
   expect(await structuredHash({ z: 1, a: 2 })).toBe(await structuredHash({ a: 2, z: 1 }));
 });
+it('content identity survives verified cache rehydration without ignoring numeric changes', async () => {
+  const a = { values: new Float64Array([1, 2]), metadata: { id: 'state' } };
+  const shared = { left: a, right: a }, detached = { left: a, right: structuredClone(a) };
+  expect(await structuredHash(shared)).not.toBe(await structuredHash(detached));
+  expect(await structuredHash(shared, 'content')).toBe(await structuredHash(detached, 'content'));
+  detached.right.values[0]++;
+  expect(await structuredHash(shared, 'content')).not.toBe(await structuredHash(detached, 'content'));
+  const cycle: Record<string, unknown> = {}; cycle.self = cycle;
+  await expect(structuredHash(cycle, 'content')).rejects.toThrow('Cyclic');
+});

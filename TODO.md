@@ -8,8 +8,10 @@ tasks when the evidence changes; detailed execution plans belong near their work
 
 - [ ] Implement the dedicated vote-effect analysis following the
   [implementation plan](docs/tasks/politics-vote-effect.md): VE-01 contracts/common
-  increment and VE-02 legal perturbations/three measures completed. Continue with
-  VE-03 standalone preparation/workers/cache, VE-04 page and national utility
+  increment, VE-02 legal perturbations/three measures and VE-03 standalone
+  preparation/workers/cache implemented. Close the VE-03 browser runner
+  verification (teardown also stalls on an empty page; see the plan/history).
+  Continue with VE-04 page and national utility
   score UI, VE-05 Luca-run resource campaigns. Start from a valid scenario with
   a user-selected simulation
   count, without requiring previous results or a 1,000-run minimum. Default to
