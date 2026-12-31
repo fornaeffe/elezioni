@@ -153,7 +153,19 @@ gli store posseduti dalla sessione.
 Il budget aggiunge al pool ordinario un secondo scratch legale per worker,
 considerando base e controfattuale insieme. È una stima prudenziale; restano
 il tetto automatico di quattro worker e i vincoli CPU/memoria comuni. Tempi
-e consumo su dati nazionali richiedono VE-05 e non sono dimostrati dai test ridotti.
+e consumo su dati nazionali richiedono la baseline VE-05 e non sono dimostrati
+dai test ridotti. Il [runner dedicato](politics-vote-effect-campaign.md) prepara
+la sola prova riforma/M02 da 1.000 ID e quattro worker, che Luca lancia
+manualmente. Ottimizzazioni, valutazione UI e matrice finale seguono l'ordine
+VE-06/VE-07/VE-08 del piano.
+
+Le evidenze nuove conservano pochi contatori di tempo per ID/lista: generazione
+pura e assemblaggio dell'input, conteggi fisici, scrutinio base, perturbazione
+e scrutinio delle alternative. `work` è facoltativo per leggere sessioni
+precedenti; non contiene voti o input legali. `measurements` nell'avanzamento
+espone metriche del coordinatore per la singola invocazione e worker effettivi
+per fase. Queste durate del coordinatore e le somme dei tempi dei worker sono
+misure differenti; non vanno sommate come fasi disgiunte del tempo totale.
 
 ## Verifica
 

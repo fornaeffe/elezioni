@@ -22,6 +22,9 @@ export interface VoteEffectDiagnostic {
 export interface VoteEffectEvidence {
   simulation: number; diagnostics: VoteEffectDiagnostic[];
   timings: { generationMs: number; baseMs: number; alternativesMs: number; projectionMs: number };
+  /** Small profiling evidence; old saved sessions may omit it. No vote arrays. */
+  work?: { votesMs: number; assemblyMs: number; ballotCountsMs: number; baseScrutinyMs: number;
+    alternatives: { listId: string; perturbationMs: number; scrutinyMs: number; scrutinyCalls: number }[] };
 }
 export interface VoteEffectPlanningBatch extends VoteEffectEvidence { observation: VoteEffectPlanningObservation }
 export interface VoteEffectAnalysisBatch extends VoteEffectEvidence { delta: VoteEffectDeltaBatch }
@@ -55,7 +58,11 @@ export async function prepareVoteEffectCompute(packet: VoteEffectComputePacket,
     alternatives: alternatives.map(a => ({ listId: a.listId,
       differences: layout.cells.map(c => ({ lower: -c.capacity, upper: c.capacity })) })) });
   const evidence = (simulation: number): VoteEffectEvidence => ({ simulation, diagnostics: [],
-    timings: { generationMs: 0, baseMs: 0, alternativesMs: 0, projectionMs: 0 } });
+    timings: { generationMs: 0, baseMs: 0, alternativesMs: 0, projectionMs: 0 },
+    work: { votesMs: 0, assemblyMs: 0, ballotCountsMs: 0, baseScrutinyMs: 0, alternatives: [] } });
+  const generate = (simulation: number, e: VoteEffectEvidence) => prepared.generate(simulation, (stage, ms) => {
+    e.work![stage === 'votes' ? 'votesMs' : 'assemblyMs'] += ms;
+  });
   const report = (e: VoteEffectEvidence, stage: VoteEffectDiagnostic['stage'], error: unknown, listId?: string) =>
     e.diagnostics.push({ stage, listId, error: errorDiagnostic(error, `VOTE_EFFECT_${stage.toUpperCase()}_FAILED`) });
   const warnings = (e: VoteEffectEvidence, stage: 'base' | 'alternative', result: PoliticsSimulationResult, listId?: string) => {
@@ -69,8 +76,10 @@ export async function prepareVoteEffectCompute(packet: VoteEffectComputePacket,
       const e = evidence(simulation), started = performance.now();
       let observation: VoteEffectPlanningObservation;
       try {
-        const generated = prepared.generate(simulation);
-        const ballots = voteEffectBallotCounts(request, generated.request, generated.votes.counts);
+        const generated = generate(simulation, e), countsStarted = performance.now();
+        let ballots: ReturnType<typeof voteEffectBallotCounts>;
+        try { ballots = voteEffectBallotCounts(request, generated.request, generated.votes.counts); }
+        finally { e.work!.ballotCountsMs += performance.now() - countsStarted; }
         observation = { simulation, kind: 'available', ballots };
         // Validate physical counts before publishing an available planning ID.
         planningValidator.observe(observation);
@@ -86,7 +95,7 @@ export async function prepareVoteEffectCompute(packet: VoteEffectComputePacket,
       let generated: ReturnType<typeof prepared.generate>;
       let started = performance.now();
       try {
-        generated = prepared.generate(simulation);
+        generated = generate(simulation, e);
         const rows: ScrutinyWarning[] = generated.votes.trace.warnings.map(w => ({ ...w,
           severity: 'warning', electionKind: 'politiche', simulationId: simulation }));
         if (rows.length) e.diagnostics.push({ stage: 'generation', warnings: rows });
@@ -101,7 +110,13 @@ export async function prepareVoteEffectCompute(packet: VoteEffectComputePacket,
       let base;
       started = performance.now();
       let priorProjection = e.timings.projectionMs;
-      try { const result = scrutinize(generated.request); warnings(e, 'base', result); base = project(generated.request, result); }
+      try {
+        let result: ReturnType<typeof scrutinize>;
+        const scrutinyStarted = performance.now();
+        try { result = scrutinize(generated.request); }
+        finally { e.work!.baseScrutinyMs += performance.now() - scrutinyStarted; }
+        warnings(e, 'base', result); base = project(generated.request, result);
+      }
       catch (error) { report(e, 'base', error); base = project(); }
       e.timings.baseMs = Math.max(0, performance.now() - started - (e.timings.projectionMs - priorProjection));
       const delta: VoteEffectDeltaBatch = { simulation, layoutKey: layout.key, alternatives: [] };
@@ -110,9 +125,17 @@ export async function prepareVoteEffectCompute(packet: VoteEffectComputePacket,
         await checkpoint(); started = performance.now();
         priorProjection = e.timings.projectionMs;
         let counter;
+        const work = { listId: a.listId, perturbationMs: 0, scrutinyMs: 0, scrutinyCalls: 0 };
+        e.work!.alternatives.push(work);
         try {
-          const input = perturbVoteEffectInput(request, generated.request, a.listId, increment, generated.votes.counts);
-          const result = scrutinize(input); warnings(e, 'alternative', result, a.listId); counter = project(input, result);
+          let input: ReturnType<typeof perturbVoteEffectInput>, result: ReturnType<typeof scrutinize>;
+          let stageStarted = performance.now();
+          try { input = perturbVoteEffectInput(request, generated.request, a.listId, increment, generated.votes.counts); }
+          finally { work.perturbationMs += performance.now() - stageStarted; }
+          stageStarted = performance.now(); work.scrutinyCalls++;
+          try { result = scrutinize(input); }
+          finally { work.scrutinyMs += performance.now() - stageStarted; }
+          warnings(e, 'alternative', result, a.listId); counter = project(input, result);
         } catch (error) { report(e, 'alternative', error, a.listId); counter = project(); }
         e.timings.alternativesMs += Math.max(0, performance.now() - started - (e.timings.projectionMs - priorProjection));
         rows.push({ listId: a.listId, differences: voteEffectDifferences(layout, base, counter) });

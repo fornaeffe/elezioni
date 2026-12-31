@@ -21,7 +21,7 @@ separate repository-layout change with its own path and base-URL verification.
 | --- | --- |
 | Shared types and generation/persistence dependency boundaries | [Core contracts](core-contracts.md) |
 | Common politics pairs and resource bounds | `src/lib/politics/scenario/registry.ts`, `src/lib/politics/execution/resources.ts` |
-| Dedicated vote-effect analysis from a scenario (VE-01–VE-04) | `src/routes/politics/vote-effect/+page.svelte`, `src/lib/politics/vote-effect/`; [runtime and page](politics-vote-effect-runtime.md), [implementation plan](tasks/politics-vote-effect.md); national resource campaigns remain pending |
+| Dedicated vote-effect analysis from a scenario (VE-01–VE-04) | `src/routes/politics/vote-effect/+page.svelte`, `src/lib/politics/vote-effect/`; [runtime and page](politics-vote-effect-runtime.md), [implementation plan](tasks/politics-vote-effect.md), [single measured baseline](politics-vote-effect-campaign.md) |
 | Election routing and regional workspace contract | `src/lib/workspaces/registry.ts` |
 | Common-politics domain and execution | `src/lib/politics/scenario/index.ts`, `src/lib/politics/execution/index.ts`; [contract](common-politics-scenario/contract.md), [execution](common-politics-scenario/execution.md) |
 | Common politics editor, lifecycle and durable sessions | `src/lib/politics/CommonPoliticsWorkspace.svelte`, `workspace-controller.ts`; [editor](common-politics-scenario/editor.md), [lifecycle](common-politics-scenario/lifecycle.md) |

@@ -1,7 +1,9 @@
 # Analisi dell'effetto del voto: piano di implementazione
 
 Stato: VE-01 e VE-02 implementati il 29 dicembre 2026; VE-03 e VE-04 implementati e
-verificati il 31 dicembre 2026; VE-05 da implementare. Il blocco locale
+verificati il 31 dicembre 2026. VE-05: runner della sola baseline riforma/M02
+predisposto; esecuzione nazionale e revisione delle misure ancora da effettuare
+con Luca. Seguono VE-06 ottimizzazioni, VE-07 UI e VE-08 matrice finale. Il blocco locale
 del runner è stato ricondotto ai permessi della cartella temporanea di Windows.
 Verifiche e limiti nelle history di
 [VE-01](../history/2026/2026-12-29-vote-effect-ve01.md) e
@@ -10,7 +12,8 @@ Verifiche e limiti nelle history di
 [VE-04](../history/2026/2026-12-31-politics-vote-effect-page.md).
 Incorporate le decisioni di Luca sulla proposta iniziale e sull'avvio direttamente
 da uno scenario valido. Pagina e motore sono disponibili; questo documento
-distingue le funzionalità implementate dalla futura campagna nazionale VE-05.
+distingue le funzionalità implementate dalle verifiche nazionali e dai passi
+successivi di ottimizzazione e revisione UI.
 
 ## Obiettivo e perimetro
 
@@ -634,25 +637,88 @@ indipendente dello scenario. Le analisi e le preferenze sono recuperabili nel
 medesimo browser. Il [contratto operativo](../politics-vote-effect-runtime.md)
 descrive ingressi, persistenza e comandi di verifica.
 
-### VE-05 — Prestazioni e accettazione da lanciare con Luca
+### VE-05 — Una baseline nazionale misurata: riforma + M02
 
-- [ ] Preparare una campagna selezionabile per legge/modello, con almeno 1.000
-  simulazioni e liste reali, separando preparazione, pianificazione, generazione,
-  scrutinio base, controfattuali, aggregazione e storage.
-- [ ] Misurare numero di worker, picco di memoria, tempo totale e per
-  controfattuale, dimensione della cache, latenza di annullamento/ripresa e
-  numero di eventi effettivamente osservati con $K=10$.
-- [ ] Confrontare le misure con l'esecuzione ordinaria senza introdurre nuovi
-  criteri di accettazione legale o rilanciare fallimenti legali già approvati.
-- [ ] Aggiungere un comando dedicato, ad esempio `npm run benchmark:vote-effect`,
-  con selettori di coppia; documentarlo quando esiste. Consegnare a Luca i
-  comandi esatti per le campagne lunghe, senza lanciarle autonomamente.
-- [ ] Salvare stdout/stderr completi, ricevute, diagnostica e membership sul
-  disco; console limitata ad avanzamento, conteggi, esiti, tempi e percorsi.
-  Iniziare la revisione da `*.summary.json` o `report.json`, secondo la
-  [convenzione di reporting](../acceptance-reporting.md).
-- [ ] Aggiornare guide del workspace/risultati e TODO solo in base al lavoro
-  realmente completato; registrare evidenze e limiti in history.
+Luca riferisce una prima analisi completa e utilizzabile sul laptop: scenario
+default, rinnovo congiunto, 1.000 simulazioni e 4 worker, Emilia-Romagna P01 alla
+Camera e corrispondente P01 al Senato, $h$ automatico pari a 1.000. Durata
+indicativa di circa cinque ore; con 8 worker il browser si è bloccato per memoria
+insufficiente. Sono osservazioni dell'utente, ancora prive delle nuove ricevute
+strumentate: non sono un benchmark verificato né una diagnosi della causa dei
+costi. Non ripetere la prova a 8 worker in questa fase.
+
+- [x] Predisporre **una sola** campagna completa riforma/M02, default congelato,
+  1.000 ID, 4 worker, entrambi i rami e i due P01 indicati; $h$ automatico,
+  ricalcolato dal planner, senza imporre il valore osservato 1.000.
+- [x] Comando `npm run benchmark:vote-effect`, distinto dai gate ordinari e senza
+  avvio automatico di ulteriori coppie o di un'esecuzione ordinaria aggiuntiva.
+- [x] Misurare preparazione, pianificazione e analisi; generazione pura,
+  assemblaggio legale, proiezione, scrutinio base, perturbazione e scrutinio per
+  lista; inizializzazione del pool, aggregazione, sigilli e commit. Distinguere
+  durate complessive del pool e somme delle durate di lavoro dei worker.
+- [x] Campionare memoria privata/working set dei processi Chrome isolati, CPU
+  per processo e RAM libera di Windows; annotare limiti del campionamento.
+  Registrare worker effettivi per fase, uso stimato dell'origine e payload
+  logico per store, copertura e conteggi di eventi con $K=10$.
+- [x] Salvare summary, ricevuta completa, timeline ed evidenze per ID/lista,
+  scenario, risultato, CSV, log, report Playwright e profilo Chrome separato e
+  persistente. Nuova directory per ogni invocazione; nessun retry automatico.
+- [x] Predisporre uno smoke sintetico di soli due ID con lo stesso percorso
+  statico, per verificare il runner senza avviare la baseline nazionale.
+- [ ] Luca lancia la baseline e comunica il percorso di `campaign.summary.json`.
+- [ ] Leggere prima la summary, poi fasi, distribuzioni, diagnostica e ID
+  selezionati; identificare costi dominanti e crescita della memoria. I tempi
+  dello scrutinio base della stessa analisi forniscono il confronto iniziale
+  con il percorso ordinario, senza un'altra campagna da 1.000 ID.
+
+Budget operativo iniziale: 12 ore, configurabile. Serve a consentire la misura
+della durata osservata, **non** è un obiettivo di prestazione o una modifica al
+limite dell'esecuzione ordinaria. La baseline resta ininterrotta: latenze di
+annullamento/ripresa e profili CPU a livello di funzione sono esplicitamente non
+misurati, da approfondire nella ricerca successiva. Le prove funzionali già
+esistenti continuano a verificare annullamento e ripresa. Comandi e file nella
+[guida della campagna](../politics-vote-effect-campaign.md).
+
+### VE-06 — Ricerca e implementazione delle ottimizzazioni
+
+- [ ] Partire dalle misure VE-05 e formulare ipotesi ordinate per impatto e costo;
+  usare profili CPU e memoria su campioni mirati, includendo allocazioni, GC,
+  trasferimenti, copie, hash e attese di IndexedDB.
+- [ ] Cercare ottimizzazioni specifiche dell'analisi: lavoro duplicato fra
+  pianificazione e analisi, input invarianti condivisibili, costo delle
+  perturbazioni, riuso sicuro fra base e controfattuali, proiezioni, commit e
+  osservabilità. Valutare il budget del pool sulla memoria effettivamente
+  osservata, senza assumere che più worker riducano il tempo totale.
+- [ ] Cercare ottimizzazioni nella generazione dei voti: fitting/profili,
+  generazione e aggregazione municipale, strutture numeriche, assemblaggio e
+  materializzazione degli input. Conservare distribuzione, dipendenze, seed e
+  proprietà statistiche; eventuali cambiamenti di metodo richiedono una decisione
+  esplicita, non una scorciatoia prestazionale.
+- [ ] Cercare ottimizzazioni nello scrutinio: profili dei passaggi legali,
+  scansioni ripetute, indici, allocazioni e strutture dati; mantenere output,
+  sorteggi ordinari, diagnostica e comportamento legale sugli stessi input.
+- [ ] Implementare interventi motivati dalle evidenze e verificarli su fixture
+  e replay selezionati; Luca lancia gli eventuali confronti lunghi concordati.
+  Documentare guadagno, costo della strumentazione e compromessi. Non estrarre
+  nuovi ID per sostituire fallimenti, né rilanciare fallimenti legali approvati.
+
+### VE-07 — Miglioramento UI dopo la valutazione manuale di Luca
+
+- [ ] Raccogliere la valutazione manuale della pagina e definire le modifiche.
+- [ ] Migliorare presentazione, confronto, progressi e interazioni in base a
+  quella valutazione; verificare accessibilità, mobile, errori, refresh e assenza
+  di ricalcolo per cambi di vista o preferenze.
+
+### VE-08 — Campagne finali sulle quattro combinazioni
+
+- [ ] Dopo VE-06 e VE-07, estendere il runner a selettori espliciti per
+  riforma/M01, riforma/M02, Rosatellum/M01 e Rosatellum/M02.
+- [ ] Concordare worker sicuri e obiettivi prestazionali alla luce delle misure;
+  preparare i comandi completi con almeno 1.000 simulazioni e liste reali.
+- [ ] Luca esegue le quattro campagne in sequenza. Verificare tempi, memoria,
+  storage, eventi, copertura e risultati senza allentare i criteri legali
+  esistenti. Aggiungere le prove misurate di annullamento/ripresa appropriate.
+- [ ] Registrare esiti effettivi e limiti nelle history, aggiornando guide e TODO.
 
 Durante l'implementazione eseguire soltanto test mirati e i controlli appropriati
 alle modifiche (`npm run check` per componenti e TypeScript, build/base smoke

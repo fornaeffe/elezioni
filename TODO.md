@@ -10,7 +10,13 @@ tasks when the evidence changes; detailed execution plans belong near their work
   [implementation plan](docs/tasks/politics-vote-effect.md): VE-01 contracts/common
   increment, VE-02 legal perturbations/three measures and VE-03 standalone
   preparation/workers/cache and VE-04 dedicated page/national utility score UI
-  implemented and verified. Continue with VE-05 Luca-run resource campaigns.
+  implemented and verified. VE-05 prepares a single measured reform/M02 baseline
+  (1,000 IDs, four workers, joint Emilia-Romagna P01, automatic h) for Luca to run.
+  Review its measurements, then VE-06 performance research across vote effect,
+  vote generation and scrutiny, VE-07 UI changes from Luca's manual review, and
+  VE-08 final campaigns for all four pairs. Luca reports ~5 hours with four
+  workers and an out-of-memory stop with eight; do not repeat the eight-worker
+  attempt or run the long campaigns autonomously.
   Start from a valid scenario with
   a user-selected simulation
   count, without requiring previous results or a 1,000-run minimum. Default to

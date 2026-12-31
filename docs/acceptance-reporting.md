@@ -52,6 +52,24 @@ Failures show a bounded console excerpt and retain full details in the log and
 Playwright JSON. A forced process termination may prevent final reports; inspect
 the partial log and last durable receipt rather than assuming success.
 
+## Vote-effect baseline (VE-05)
+
+`npm run benchmark:vote-effect` prepares one reform/M02 campaign with 1,000 IDs,
+four workers, joint Emilia-Romagna P01 and automatic h. Luca launches it manually.
+See the [campaign guide](politics-vote-effect-campaign.md) for exact commands,
+scope, timing and memory qualifications. It is separate from application gates;
+it does not automatically run the four-pair final matrix or repeat legal failures.
+
+Each invocation creates a distinct directory below
+`data/derived/vote-effect-resources/`. Start with `campaign.summary.json`, then
+read selected distributions/membership from `campaign.json`. `samples.jsonl`
+retains process-memory/CPU/progress samples; `evidence.jsonl` retains every
+exported ID and its full timing/diagnostics. Scenario, analysis, CSV, full logs,
+Playwright report and a separate durable Chrome profile remain alongside them.
+Missing measurements are null. A failed/interrupted run preserves its actual
+status and exported membership; an incomplete export is not a claim that no
+commits exist in the retained browser profile.
+
 ## Read only the evidence needed
 
 From `web/`, select gate fields in PowerShell:

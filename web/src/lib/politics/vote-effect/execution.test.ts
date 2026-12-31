@@ -8,7 +8,7 @@ import { REFORM, ROSATELLUM } from '../scenario/schema';
 import { runPoliticsSimulation } from '../simulation-scrutiny';
 import { prepareVoteEffectCompute, createVoteEffectComputePacket, type VoteEffectComputePacket } from './compute';
 import { prepareVoteEffectSource } from './preparation';
-import { VoteEffectExecution, type VoteEffectComputeWorker } from './execution';
+import { VoteEffectExecution, type VoteEffectComputeWorker, type VoteEffectProgress } from './execution';
 import { MemoryVoteEffectStore } from './store';
 import { sealSession, verifySession } from './session';
 import { VoteEffectAccumulator, projectVoteEffectSeats, voteEffectDifferences } from './aggregation';
@@ -49,8 +49,12 @@ describe('standalone vote-effect execution and durable prefixes', () => {
   it.each([[ROSATELLUM, 'M01'], [ROSATELLUM, 'M02'], [REFORM, 'M01'], [REFORM, 'M02']] as const)(
     '%s/%s starts without results and matches ordinary base/paired scrutiny', async (law, model) => {
       const f = await setup(law, model, 1);
-      const result = await f.e.start(f.options);
+      const progress: VoteEffectProgress[] = [];
+      const result = await f.e.start(f.options, p => progress.push(p));
       expect(result.phase).toBe('complete'); expect(result.statistics?.requested).toBe(1);
+      expect(progress.at(-1)?.measurements?.workers).toEqual({ planning: 1, analysis: 1 });
+      expect(progress.at(-1)?.measurements?.commits).toBe(4);
+      expect(progress.at(-1)?.measurements?.wallMs.storage).toBeGreaterThanOrEqual(0);
       const packet = f.packets[0], ordinary = await preparePoliticsExecution(packet.politics.scenario, f.f.readers, { cache: f.cache });
       const generated = ordinary.generate(1), base = runPoliticsSimulation(generated.request);
       const computed = await prepareVoteEffectCompute(packet, analysisImplementation, f.f.readers.implementationId);
@@ -59,6 +63,9 @@ describe('standalone vote-effect execution and durable prefixes', () => {
         if (first) { expect(request).toEqual(generated.request); first = false; }
         return runPoliticsSimulation(request, ...rest);
       });
+      expect(batch.work?.votesMs).toBeGreaterThanOrEqual(0);
+      expect(batch.work?.assemblyMs).toBeGreaterThanOrEqual(0);
+      expect(batch.work?.alternatives.map(a => a.listId)).toEqual(batch.delta.alternatives.map(a => a.listId));
       const projected = projectVoteEffectSeats(packet.request, packet.layout, 1, generated.request, base);
       for (const alternative of batch.delta.alternatives) {
         const input = perturbVoteEffectInput(packet.request, generated.request, alternative.listId, 1, generated.votes.counts);

@@ -19,10 +19,12 @@ import type { VoteEffectStore } from './store';
 import { voteEffectError } from './contract';
 import { voteEffectImplementation } from './build';
 import type { VoteEffectCatalogue } from './types';
+import { voteEffectMeasurements, type VoteEffectMeasurements } from './measurements';
 
 export interface VoteEffectProgress {
   phase: 'preparation' | 'planning' | 'analysis'; completed: number; total: number;
   persistence: VoteEffectStore['persistence']; elapsedMs: number;
+  measurements?: VoteEffectMeasurements;
 }
 export interface VoteEffectComputeWorker {
   initialize(packet: VoteEffectComputePacket): Promise<void>;
@@ -116,40 +118,61 @@ export class VoteEffectExecution {
   private async run(initial: VoteEffectSession, packet: VoteEffectComputePacket, unavailableIds: readonly number[],
     progress: (p: VoteEffectProgress) => void) {
     let s = initial; const unavailable = new Set(unavailableIds), started = performance.now(), total = s.planning.requested;
+    const measurements = voteEffectMeasurements();
+    let runningPhase: { phase: 'planning' | 'analysis'; started: number } | undefined;
     const planner = new VoteEffectPlanner(s.request, s.planning, unavailableIds);
     const publish = () => progress({ phase: s.phase === 'planning' ? 'planning' : 'analysis', total,
       completed: s.phase === 'planning' ? s.planning.completed : s.aggregate?.completed ?? 0,
-      persistence: this.store.persistence, elapsedMs: performance.now() - started });
+      persistence: this.store.persistence, elapsedMs: performance.now() - started,
+      measurements: { ...measurements, workers: { ...measurements.workers }, wallMs: { ...measurements.wallMs,
+        ...(runningPhase ? { [runningPhase.phase]: measurements.wallMs[runningPhase.phase] + performance.now() - runningPhase.started } : {}) } } });
     const commit = async (update: Partial<VoteEffectSession>, evidence?: VoteEffectPlanningBatch | VoteEffectAnalysisBatch) => {
+      const sealingStarted = performance.now();
       const e = evidence ? await sealEvidence({ simulation: evidence.simulation, diagnostics: evidence.diagnostics, timings: evidence.timings,
+        ...(evidence.work ? { work: evidence.work } : {}),
         phase: 'observation' in evidence ? 'planning' : 'analysis',
         ...('observation' in evidence ? { unavailable: evidence.observation.kind === 'unavailable' } : {}), previousHash: s.evidenceHash }) : undefined;
       const { sha256: _old, ...content } = s;
       const next = await sealSession({ ...content, ...update, evidenceHash: e?.sha256 ?? s.evidenceHash,
         revision: s.revision + 1, updatedAt: new Date().toISOString() });
-      await this.store.commit(s.revision, next, e); s = next; publish();
+      measurements.wallMs.sealing += performance.now() - sealingStarted;
+      const storageStarted = performance.now();
+      try { await this.store.commit(s.revision, next, e); }
+      finally { measurements.wallMs.storage += performance.now() - storageStarted; }
+      measurements.commits++; s = next; publish();
     };
     const pool = async <R extends { simulation: number }>(completed: number,
       compute: (worker: VoteEffectComputeWorker, simulation: number) => Promise<R>, consume: (result: R) => Promise<void>) => {
       const resources = politicsRunResources(packet.politics.scenario, this.capacity(packet.politics, retainedBytes(s.aggregate)));
+      const phase = s.phase === 'planning' ? 'planning' : 'analysis';
+      runningPhase = { phase, started: performance.now() };
       const workers: VoteEffectComputeWorker[] = [];
       try {
         for (let i = 0; i < Math.min(resources.actual, total - completed); i++) {
-          this.checkCancelled(); const w = this.createWorker(); workers.push(w); this.workers.add(w); await w.initialize(packet);
+          this.checkCancelled(); const w = this.createWorker(); workers.push(w); this.workers.add(w);
+          const initializationStarted = performance.now();
+          try { await w.initialize(packet); }
+          finally { measurements.wallMs.initialization += performance.now() - initializationStarted; }
+          measurements.workers[phase] = workers.length;
         }
         await runOrderedPool(workers, total, () => this.cancelled, compute, async (_id, _w, result) => {
           // A result received after cancellation is discarded; only an atomic durable prefix is visible.
           this.checkCancelled(); await consume(result);
         }, completed);
-      } finally { for (const w of workers) { w.close(); this.workers.delete(w); } }
+      } finally {
+        measurements.wallMs[phase] += performance.now() - runningPhase.started; runningPhase = undefined;
+        for (const w of workers) { w.close(); this.workers.delete(w); }
+      }
     };
     publish();
     try {
       if (s.phase === 'planning') {
         await pool(s.planning.completed, (w, id) => w.plan(id), async result => {
+          const aggregationStarted = performance.now();
           planner.observe(result.observation);
           if (result.observation.kind === 'unavailable') unavailable.add(result.simulation);
-          await commit({ planning: planner.checkpoint() }, result);
+          const planning = planner.checkpoint(); measurements.wallMs.aggregation += performance.now() - aggregationStarted;
+          await commit({ planning }, result);
         });
         this.checkCancelled(); const plan = planner.finish();
         await commit({ plan, phase: plan.status === 'ready' ? 'analysis' : 'blocked', aggregate: plan.status === 'ready'
@@ -158,7 +181,10 @@ export class VoteEffectExecution {
       if (s.phase === 'analysis' && s.plan?.status === 'ready') {
         const increment = s.plan.increment, accumulator = new VoteEffectAccumulator(s.request, s.layout, increment, s.aggregate);
         await pool(s.aggregate?.completed ?? 0, (w, id) => w.analyze(id, increment, unavailable.has(id)), async result => {
-          accumulator.observe(result.delta); await commit({ aggregate: accumulator.checkpoint() }, result);
+          const aggregationStarted = performance.now();
+          accumulator.observe(result.delta); const aggregate = accumulator.checkpoint();
+          measurements.wallMs.aggregation += performance.now() - aggregationStarted;
+          await commit({ aggregate }, result);
         });
         this.checkCancelled(); await commit({ phase: 'complete' });
       }

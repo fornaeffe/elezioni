@@ -54,14 +54,20 @@ export function bindPoliticsGeneration(scenario: PoliticsScenario, implementatio
     t.id === p.location.code)?.name ?? p.location.code);
   const rosatellum = legal.id === ROSATELLUM ? prepareRosatellumAssembly(scenario, legal.seats,
     { geographyRelations: legal.geographyRelations }, legal.references) : undefined;
-  const generate = (simulation: number) => {
+  const generate = (simulation: number, measure?: (stage: 'votes' | 'assembly', elapsedMs: number) => void) => {
     if (!Number.isSafeInteger(simulation) || simulation < 1) throw new Error('Expected a positive simulation ID');
-    const votes = generateVotes(simulation);
-    const request: PoliticsSimulationRequest = legal.id === REFORM ? {
+    let started = measure ? performance.now() : 0;
+    let votes: GeneratedVotes;
+    try { votes = generateVotes(simulation); }
+    finally { measure?.('votes', performance.now() - started); }
+    started = measure ? performance.now() : 0;
+    let request: PoliticsSimulationRequest;
+    try { request = legal.id === REFORM ? {
       algorithmId: REFORM, simulationId: simulation,
       input: assembleReformSimulation({ scenario: legal.settings, snapshot: legal.context, bonusPlan: legal.bonusPlan },
         simulation, votes.counts, votes.trace, legal.source).input,
-    } : rosatellum!(simulation, votes);
+    } : rosatellum!(simulation, votes); }
+    finally { measure?.('assembly', performance.now() - started); }
     return { request, votes };
   };
   return { scenario, pair, implementationId, keys, context, legalSettings, candidates, generateVotes, generate };
