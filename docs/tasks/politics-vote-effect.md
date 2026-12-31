@@ -665,6 +665,10 @@ costi. Non ripetere la prova a 8 worker in questa fase.
   persistente. Nuova directory per ogni invocazione; nessun retry automatico.
 - [x] Predisporre uno smoke sintetico di soli due ID con lo stesso percorso
   statico, per verificare il runner senza avviare la baseline nazionale.
+- [x] Sincronizzare l'import con il completamento dell'indice iniziale e salvare
+  gli errori anche prima del calcolo; prove mirate con IndexedDB rallentato,
+  errori di storage/import e asset mancanti. Preflight sullo scenario nazionale
+  e sui P01 reali, senza fitting o simulazioni.
 - [ ] Luca lancia la baseline e comunica il percorso di `campaign.summary.json`.
 - [ ] Leggere prima la summary, poi fasi, distribuzioni, diagnostica e ID
   selezionati; identificare costi dominanti e crescita della memoria. I tempi

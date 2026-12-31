@@ -51,12 +51,30 @@ Lo smoke usa due ID riforma/M02 e un worker, con risorse sintetiche intercettate
 lo stesso bundle statico e gli stessi canali di misura/esportazione. Ha un budget
 di due minuti oltre alla build e non è evidenza di prestazione nazionale.
 
+Per verificare invece il caricamento dello **scenario nazionale reale**, dei
+suoi asset e dei due collegi, senza avviare fitting, generazione o scrutini:
+
+```powershell
+npm run benchmark:vote-effect:preflight
+```
+
+Il preflight crea una directory `preflight-*`, usa la configurazione da 1.000 ID
+e quattro worker, ma si ferma prima di premere «Avvia analisi». La summary riporta
+`preflight: true`: il suo completamento certifica il solo controllo d'avvio.
+Il benchmark completo esegue gli stessi controlli di inizializzazione e import
+prima di iniziare il calcolo. Attende sia la risposta RPC sia l'abilitazione del
+controllo, senza importare sul campo ancora disabilitato durante il caricamento
+dell'indice IndexedDB. Un errore interrompe subito l'attesa con la diagnostica
+originale e una fotografia compatta dello stato, salvata in `setupDiagnostic`.
+
 ## Evidenze e lettura
 
 Inizia da **`campaign.summary.json`**, il cui percorso viene stampato dal runner.
 Comunica quel percorso all'agente per la revisione. La summary conserva stato,
 codice/build, fase, worker effettivi, $h$, copertura disponibile, memoria
 campionata, conteggi di eventi/diagnostica e percorsi delle evidenze complete.
+Gli errori d'avvio sono presenti anche nella summary come `operationError`,
+con azione RPC e stato della pagina in `setupDiagnostic`.
 
 | File | Contenuto |
 | --- | --- |

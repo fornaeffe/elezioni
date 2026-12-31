@@ -6,9 +6,10 @@ import type { VoteEffectCommitEvidence, VoteEffectSessionView } from '../../src/
 
 export const baselineColleges = { camera: 'camera:P:080001', senato: 'senato:P:080001' };
 export function voteEffectCampaignSettings(env: NodeJS.ProcessEnv = process.env) {
-  const smoke = env.VE_RESOURCE_SMOKE === '1', hours = Number(env.VE_RESOURCE_TIMEOUT_HOURS ?? 12);
+  const smoke = env.VE_RESOURCE_SMOKE === '1', preflight = env.VE_RESOURCE_PREFLIGHT === '1', hours = Number(env.VE_RESOURCE_TIMEOUT_HOURS ?? 12);
+  if (smoke && preflight) throw new Error('Select either constructed smoke or production preflight');
   if (!Number.isFinite(hours) || hours <= 0 || hours > 48) throw new Error('VE_RESOURCE_TIMEOUT_HOURS must be > 0 and <= 48');
-  return { smoke, simulations: smoke ? 2 : 1000, workers: smoke ? 1 : 4, timeoutMs: smoke ? 120000 : hours * 3600000,
+  return { smoke, preflight, simulations: smoke ? 2 : 1000, workers: smoke ? 1 : 4, timeoutMs: smoke || preflight ? 120000 : hours * 3600000,
     base: '/elezioni', port: 4195, sampleMs: 5000 };
 }
 export function voteEffectCampaignFiles(directory: string) {

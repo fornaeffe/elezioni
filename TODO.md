@@ -12,6 +12,8 @@ tasks when the evidence changes; detailed execution plans belong near their work
   preparation/workers/cache and VE-04 dedicated page/national utility score UI
   implemented and verified. VE-05 prepares a single measured reform/M02 baseline
   (1,000 IDs, four workers, joint Emilia-Romagna P01, automatic h) for Luca to run.
+  Production setup/preflight checks cover initialization and scenario import;
+  retry the manual baseline after the runner readiness fix.
   Review its measurements, then VE-06 performance research across vote effect,
   vote generation and scrutiny, VE-07 UI changes from Luca's manual review, and
   VE-08 final campaigns for all four pairs. Luca reports ~5 hours with four

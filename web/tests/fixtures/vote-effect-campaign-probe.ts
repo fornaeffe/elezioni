@@ -6,6 +6,7 @@ export interface VoteEffectCampaignProbe {
   progress: VoteEffectProgress | null; preparation: Pick<VoteEffectPreparationView, 'preparation' | 'capacity' | 'persistence'> | null;
   result: VoteEffectSessionView | null; error: ErrorDiagnostic | null; id: string | null; owner: string | null;
   phase: string; preparationMs: number | null; executionMs: number | null;
+  errorAction: string | null;
   request(action: string, fields?: object): Promise<unknown>;
 }
 declare global { interface Window { __voteEffectCampaign: VoteEffectCampaignProbe } }
@@ -16,7 +17,7 @@ export function installVoteEffectCampaignProbe() {
   const observed = new WeakSet<Worker>(), pending = new Map<number, { action: string; started: number }>();
   const calls = new Map<number, { resolve(value: unknown): void; reject(error: unknown): void }>();
   const probe: VoteEffectCampaignProbe = { progress: null, preparation: null, result: null, error: null, id: null, owner: null,
-    phase: 'page', preparationMs: null, executionMs: null,
+    phase: 'page', preparationMs: null, executionMs: null, errorAction: null,
     request(action, fields = {}) {
       if (!worker) return Promise.reject(new Error('Analysis coordinator is not available'));
       const requestId = --sequence;
@@ -48,7 +49,9 @@ export function installVoteEffectCampaignProbe() {
           const task = pending.get(r.requestId); if (!task) return;
           if ('progress' in r) { probe.progress = r.progress; probe.phase = r.progress.phase; return; }
           pending.delete(r.requestId);
-          if (!r.ok && r.requestId >= 0) { probe.error = r.error; probe.phase = 'failed'; return; }
+          if (!r.ok && r.requestId >= 0) { probe.error = r.error; probe.errorAction = task.action; probe.phase = 'failed'; return; }
+          if (task.action === 'index' && probe.phase === 'initialization') probe.phase = 'page-ready';
+          if (task.action === 'inspect') probe.phase = 'scenario-ready';
           if (task.action === 'prepare') {
             probe.preparation = { preparation: r.data.preparation, capacity: r.data.capacity, persistence: r.data.persistence };
             probe.preparationMs = performance.now() - task.started;
@@ -57,6 +60,8 @@ export function installVoteEffectCampaignProbe() {
         });
       }
       pending.set(m.requestId, { action: m.action, started: performance.now() });
+      if (m.action === 'index' && probe.phase === 'page') probe.phase = 'initialization';
+      if (m.action === 'inspect') probe.phase = 'inspection';
       if (m.action === 'prepare') probe.phase = 'preparation';
       if (m.action === 'start') { probe.id = m.options!.id; probe.owner = m.options!.owner; probe.phase = 'session-setup'; probe.progress = null; }
     }

@@ -15,6 +15,7 @@ import { voteEffectResultTables } from '../../src/lib/politics/vote-effect/resul
 import { baselineColleges, voteEffectBaselineScenario, voteEffectCampaignFiles, voteEffectCampaignSettings,
   VoteEffectCampaignEvidence, voteEffectCampaignEvents } from '../../scripts/acceptance/vote-effect-campaign';
 import { installVoteEffectCampaignProbe, type VoteEffectCampaignProbe } from '../fixtures/vote-effect-campaign-probe';
+import { voteEffectSetupDiagnostic, waitForVoteEffectControl } from '../fixtures/vote-effect-campaign-setup';
 import { commonPoliticsFixture } from '../fixtures/common-politics-input';
 import { REFORM } from '../../src/lib/politics/scenario/schema';
 
@@ -54,24 +55,26 @@ test('one measured reform/M02 vote-effect baseline through the real static page'
   let pulse: Pulse | null = null, result: VoteEffectSessionView | null = null, failure: unknown = null;
   let inspectionMs: number | null = null, computationMs: number | null = null, resultReadMs: number | null = null;
   let evidenceReadMs: number | null = null, cache: unknown = null, browser: unknown = null, crashed = false;
+  let setupDiagnostic: Awaited<ReturnType<typeof voteEffectSetupDiagnostic>> | null = null;
   let peakPrivateBytes: number | null = null, peakWorkingSetBytes: number | null = null, minimumFreeBytes: number | null = null;
   const memoryByPhase: Record<string, { samples: number; peakPrivateBytes: number; peakWorkingSetBytes: number; minimumFreeBytes: number }> = {};
   let sampleCount = 0, lastSaved = -Infinity, lastLog = -Infinity, lastPhase = '';
   let state: 'running' | 'completed' | 'failed' = 'running';
   const save = async () => {
-    const outcome = evidence.summary(), record = { schemaVersion: 1, state, smoke: settings.smoke, settings, browser, git: initial.git, build: initial.build,
+    const outcome = evidence.summary(), record = { schemaVersion: 1, state, smoke: settings.smoke, preflight: settings.preflight, settings, browser, git: initial.git, build: initial.build,
       elapsedMs: performance.now() - started, inspectionMs, computationMs, resultReadMs, evidenceReadMs,
       preparationMs: pulse?.preparationMs ?? null, executionMs: pulse?.executionMs ?? null,
       preparation: pulse?.preparation ?? null, progress: pulse?.progress ?? null, id: pulse?.id ?? null,
       owner: pulse?.owner ?? null, exportedMembership: evidence.ids, diagnosticMembership: evidence.diagnostics,
       outcome, cache, memory: { sampleCount, peakPrivateBytes, peakWorkingSetBytes, minimumFreeBytes, byPhase: memoryByPhase,
         scope: 'Explicit calculation start through analysis reply; post-run result read/export is timed separately, not continuously memory-sampled' },
-      pageErrors, failure, operationError: pulse?.error ?? null, cancellationLatencyMs: null, resumeLatencyMs: null,
+      pageErrors, failure, setupDiagnostic, operationError: pulse?.error ?? null, cancellationLatencyMs: null, resumeLatencyMs: null,
       unmeasured: ['Cancellation/resume latency: uninterrupted baseline; no extra national run', 'Function-level CPU profiles: follow-up optimization research'],
       qualification: 'Worker durations are sums of measured wall durations, not CPU time and not additive to pool wall time. Memory is sampled for the isolated Chrome process set including native allocations; shared working sets may overlap; peaks are not guaranteed maxima. Cache sizes are origin usage estimates and logical retained bytes, not exact per-database disk sizes.',
       ...files };
     await json(files.receipt, record);
-    await json(files.summary, { ...initial, status: state, elapsedMs: record.elapsedMs, smoke: settings.smoke,
+    await json(files.summary, { ...initial, status: state, elapsedMs: record.elapsedMs, smoke: settings.smoke, preflight: settings.preflight,
+      setupDiagnostic, operationError: pulse?.error ?? null, inspectionMs,
       requested: settings.simulations, workers: pulse?.progress?.measurements?.workers ?? null,
       phase: pulse?.phase ?? 'setup', completed: result?.statistics?.processed ?? pulse?.progress?.completed ?? null,
       h: result?.statistics?.increment ?? null, previouslyObservedH: settings.smoke ? null : 1000,
@@ -133,9 +136,11 @@ test('one measured reform/M02 vote-effect baseline through the real static page'
     await page.goto(`http://127.0.0.1:${settings.port}${settings.base}/politics/vote-effect/`);
     browser = { version: chrome.version(), node: process.version, hints: await page.evaluate(() => ({ hardwareConcurrency: navigator.hardwareConcurrency,
       deviceMemory: (navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? null, userAgent: navigator.userAgent })) };
+    setupDiagnostic = await waitForVoteEffectControl(page, 'initialization');
+    pulse = await readPulse(); await save();
     const inspectionStarted = performance.now();
     await page.getByLabel('Importa scenario politico', { exact: true }).setInputFiles(files.scenario);
-    await expect(page.getByRole('button', { name: 'Avvia analisi', exact: true })).toBeEnabled({ timeout: 60000 });
+    setupDiagnostic = await waitForVoteEffectControl(page, 'inspection');
     inspectionMs = performance.now() - inspectionStarted;
     // Fixture metadata is inspected in Node; national selection is explicit,
     // matching Luca's Emilia-Romagna P01 pair rather than an arbitrary first row.
@@ -155,6 +160,11 @@ test('one measured reform/M02 vote-effect baseline through the real static page'
     await page.getByLabel('Numero di simulazioni dell’analisi', { exact: true }).fill(String(settings.simulations));
     await expect(page.getByLabel('Rami dell’intervento', { exact: true })).toHaveValue('joint');
     await expect(page.getByLabel('Scelta dell’incremento', { exact: true })).toHaveValue('automatic');
+    if (settings.preflight) {
+      pulse = await readPulse();
+      expect(pulse.phase).toBe('scenario-ready'); expect(pulse.preparation).toBeNull(); expect(pulse.id).toBeNull(); expect(pulse.hasResult).toBe(false);
+      state = 'completed'; return;
+    }
     const computationStarted = performance.now();
     await page.getByRole('button', { name: 'Avvia analisi', exact: true }).click();
     for (;;) {
@@ -221,6 +231,8 @@ test('one measured reform/M02 vote-effect baseline through the real static page'
     state = 'completed';
   } catch (error) {
     failure = errorDiagnostic(error, 'VOTE_EFFECT_CAMPAIGN_FAILED'); state = 'failed';
+    if (page && !crashed) try { pulse = await readPulse(); setupDiagnostic = await bounded(voteEffectSetupDiagnostic(page)); }
+    catch { /* Preserve the original failure if the page itself cannot respond. */ }
     // Ask for a durable prefix, never rerun IDs or silently switch persistence.
     if (page && !crashed && pulse?.id) try {
       await bounded(page.evaluate(async () => { await window.__voteEffectCampaign.request('cancel'); }), 10000);

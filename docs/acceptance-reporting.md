@@ -69,6 +69,10 @@ Playwright report and a separate durable Chrome profile remain alongside them.
 Missing measurements are null. A failed/interrupted run preserves its actual
 status and exported membership; an incomplete export is not a claim that no
 commits exist in the retained browser profile.
+`benchmark:vote-effect:preflight` checks only the real scenario/assets/college
+setup and marks its report `preflight: true`. Before computation, failures retain
+the original RPC error/action and compact UI state in `setupDiagnostic`; they
+are not reduced to a disabled-button timeout.
 
 ## Read only the evidence needed
 

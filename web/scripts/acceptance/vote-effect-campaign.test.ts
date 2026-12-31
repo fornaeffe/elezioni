@@ -7,6 +7,8 @@ import type { VoteEffectCommitEvidence } from '../../src/lib/politics/vote-effec
 it('keeps one full baseline at 1000 IDs/four workers and gives smoke a distinct explicit scope', () => {
   expect(voteEffectCampaignSettings({})).toMatchObject({ smoke: false, simulations: 1000, workers: 4, timeoutMs: 12 * 3600000 });
   expect(voteEffectCampaignSettings({ VE_RESOURCE_SMOKE: '1' })).toMatchObject({ smoke: true, simulations: 2, workers: 1 });
+  expect(voteEffectCampaignSettings({ VE_RESOURCE_PREFLIGHT: '1' })).toMatchObject({ smoke: false, preflight: true, simulations: 1000, workers: 4, timeoutMs: 120000 });
+  expect(() => voteEffectCampaignSettings({ VE_RESOURCE_SMOKE: '1', VE_RESOURCE_PREFLIGHT: '1' })).toThrow();
   expect(() => voteEffectCampaignSettings({ VE_RESOURCE_TIMEOUT_HOURS: 'NaN' })).toThrow();
   expect(() => voteEffectCampaignSettings({ VE_RESOURCE_TIMEOUT_HOURS: '0' })).toThrow();
   expect(voteEffectCampaignFiles('.').summary).toMatch(/campaign.summary.json$/);
