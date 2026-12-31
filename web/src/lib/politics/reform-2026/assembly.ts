@@ -21,6 +21,7 @@ import {
 import { validateReformScrutinyInput } from "./validation";
 import type { PreparedBonusPlan } from "./reference-bonus-plan";
 import type { CollegeCounts } from '../generation/types';
+import { taaPhysicalListVotes } from './ballot-counts';
 export type { CollegeCounts } from '../generation/types';
 const renewedChamberIds = (s: Pick<ReformLegalSettings, "renewal">) =>
   s.renewal === "joint" ? (["camera", "senato"] as const) : [s.renewal];
@@ -158,26 +159,8 @@ export function assembleReformSimulation(
       )
         continue;
       const r = ordinaryVotes.find((r) => r.collegeId === college.id)!;
-      const physical = specialVotes.filter(
-        (r) =>
-          geo.colleges.find((c) => c.id === r.collegeId)?.territoryId ===
-          college.territoryId,
-      );
-      const listVotes = s.coverage
-        .find((c) => c.chamber === ch && c.collegeId === college.id)!
-        .listIds.map((listId) => ({
-          listId,
-          votes: sum(
-            physical.flatMap((p) =>
-              (p.votes.kind === "components"
-                ? p.votes.directListVotes
-                : p.votes.listVotes
-              )
-                .filter((l) => l.listId === listId)
-                .map((l) => l.votes),
-            ),
-          ),
-        }));
+      const listVotes = taaPhysicalListVotes({ colleges: geo.colleges, specialVotes }, college.id,
+        s.coverage.find((c) => c.chamber === ch && c.collegeId === college.id)!.listIds);
       ordinaryVotes[ordinaryVotes.indexOf(r)] = {
         ...r,
         votes: { kind: "attributed", listVotes, provenance: voteProvenance },

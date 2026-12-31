@@ -6,6 +6,7 @@ import { effectiveFilings } from './scenario/effective';
 import { aggregateMajorityTotals, majoritySampleCount, selection, type MajorityCatalogue, type MajorityUnit } from './majority';
 import { searchMajorities, majorityLevels, isSearchInterruption, type MajoritySamples, type MajoritySeatSeries, type MajoritySearchListener, type MajoritySearchResult } from './majority-search';
 import type { StatisticsOverview } from '../results/statistics';
+import { politicalSeatUnits } from './seat-units';
 type Term = {
     series: string;
     sign: number;
@@ -22,12 +23,8 @@ export function majoritySource(s: PoliticsScenario, law: string, version: string
     const lawId = law as LawId;
     const chambers: Chamber[] = s.renewal === 'joint' ? ['camera', 'senato'] : [s.renewal];
     const terms: MajoritySource['terms'] = new Map();
-    const units: MajorityUnit[] = s.subjects.lists.map(l => ({ id: `list:${l.id}`, name: l.name, kind: 'list', coalition: l.coalitionId, means: {}, minimum: false }));
-    if (law === REFORM && overview.series.some(x => x.owner === 'unaffiliated'))
-        units.push({ id: 'unaffiliated', name: 'Senza affiliazione dichiarata', kind: 'unaffiliated', coalition: null, means: {}, minimum: false });
-    if (law === ROSATELLUM)
-        for (const co of s.subjects.coalitions)
-            units.push({ id: `uninominal:${co.id}`, name: `Uninominali sostenuti da ${co.name}`, kind: 'uninominal', coalition: co.id, means: {}, minimum: false });
+    const units: MajorityUnit[] = politicalSeatUnits(s, lawId, overview.series.some(x => x.owner === 'unaffiliated'))
+        .map(u => ({ ...u, means: {}, minimum: false }));
     for (const u of units) {
         const byCh: Partial<Record<Chamber, Term[] | null>> = {};
         for (const ch of chambers) {

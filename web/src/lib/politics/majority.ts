@@ -1,9 +1,7 @@
 import type { Chamber } from './scenario/schema';
-export interface MajorityUnit {
-    id: string;
-    name: string;
-    kind: 'list' | 'uninominal' | 'unaffiliated';
-    coalition: string | null;
+import type { PoliticalSeatUnit } from './seat-units';
+type MajorityUnitIdentity = { -readonly [K in keyof PoliticalSeatUnit]: PoliticalSeatUnit[K] };
+export interface MajorityUnit extends MajorityUnitIdentity {
     means: Partial<Record<Chamber, number>>;
     observations?: Partial<Record<Chamber, SeatObservation>>;
     minimum: boolean;

@@ -1,7 +1,9 @@
 # Analisi dell'effetto del voto: piano di implementazione
 
-Stato: VE-01 implementato il 29 dicembre 2026; VE-02–VE-05 da implementare.
-Verifiche e limiti nella [history di VE-01](../history/2026/2026-12-29-vote-effect-ve01.md).
+Stato: VE-01 e VE-02 implementati il 29 dicembre 2026; VE-03–VE-05 da implementare.
+Verifiche e limiti nelle history di
+[VE-01](../history/2026/2026-12-29-vote-effect-ve01.md) e
+[VE-02](../history/2026/2026-12-29-vote-effect-ve02.md).
 Incorporate le decisioni di Luca sulla proposta iniziale e sull'avvio direttamente
 da uno scenario valido. La pagina e l'esecuzione dell'analisi non sono ancora
 disponibili; questo documento distingue i contratti implementati dalle fasi future.
@@ -392,6 +394,7 @@ Percorsi proposti, da creare durante l'implementazione:
 | Geografia e destinazioni dell'intervento | `politics/vote-effect/geography.ts` |
 | Formula, arrotondamenti e vincoli comuni | `politics/vote-effect/planning.ts` |
 | Perturbazioni legali | `politics/vote-effect/reform.ts`, `rosatellum.ts` |
+| Producer dei conteggi fisici e confine delle perturbazioni | `politics/vote-effect/perturbation.ts`, `adapter.ts` |
 | Conteggi finali, copertura e tre misure | `politics/vote-effect/aggregation.ts` |
 | Presentazione, scala per voto e punteggio | `politics/vote-effect/presentation.ts` |
 | Preparazione esatta e analisi di un ID | `politics/vote-effect/execution.ts` |
@@ -507,8 +510,9 @@ terminare anche i compute worker figli.
   manuali che non siano potenze di 10.
 
 Il planner consuma osservazioni compatte di schede fisiche già validate, non
-legge ancora richieste worker o conteggi grezzi. La produzione di tali
-osservazioni, compresi gli override supplied, appartiene a VE-02/VE-03. Usa un
+legge richieste worker o conteggi grezzi. VE-02 implementa il producer puro dei
+conteggi dall'input legale, compresi gli override supplied; la sequenza dei job
+e degli ID appartiene a VE-03. Il planner usa un
 byte per ID per mantenere la membership e accetta una sola osservazione per ID;
 richiede il passaggio completo prima di fissare $h$. Quoziente e limite
 percentuale usano aritmetica intera esatta. La ripartizione geografica è una
@@ -522,17 +526,62 @@ compute packet e preparazione numerica restano compiti della fase VE-03.
 
 ### VE-02 — Perturbazione legale e misure pure
 
-- [ ] Adattatori riforma/Rosatellum, preferenze e totali collegati coerenti.
-- [ ] Helper condivisi con l'assemblaggio soltanto dove necessari.
-- [ ] Aggregazione locale/nazionale dei tre indicatori, media per voto e score.
-- [ ] Fixture legali ridotte: $h=0$ interno come identità; differenze positive e
+- [x] Adattatori riforma/Rosatellum, preferenze e totali collegati coerenti.
+- [x] Helper condivisi con l'assemblaggio soltanto dove necessari.
+- [x] Aggregazione locale/nazionale dei tre indicatori, media per voto e score.
+- [x] Fixture legali ridotte: $h=0$ interno come identità; differenze positive e
   negative, spostamenti di più seggi, compensazione fra Camere, effetti del premio,
   TAA, recuperi, plurielezioni, voti supplied/components/attributed, preferenze.
-- [ ] Verificare che l'input originale non sia mutato, che ogni alternativa
+- [x] Verificare che l'input originale non sia mutato, che ogni alternativa
   riparta dalla base e che l'estrazione di helper preservi l'esecuzione ordinaria.
-- [ ] Verificare gli stream normali senza richiedere sorteggi accoppiati.
-- [ ] Coperture incomplete, limiti della media, punteggi con pesi negativi,
+- [x] Verificare gli stream normali senza richiedere sorteggi accoppiati.
+- [x] Coperture incomplete, limiti della media, punteggi con pesi negativi,
   neutralità, unità disgiunte e casi con soli quattro/cinque eventi.
+
+Il registry associa ogni legge al suo adattatore puro. `voteEffectBallotCounts`
+legge i conteggi dall'input effettivo, non dai risultati aggregati; per il
+Rosatellum richiede separatamente gli elettorati fisici esatti della generazione,
+assenti dall'input di scrutinio. I totali dei candidati includono già i voti al
+solo candidato; le sole ulteriori schede disgiunte sono quelle di Altre liste.
+`perturbVoteEffectInput` riceve l'incremento comune già pianificato e restituisce
+un input indipendente. Non ricalcola fitting, candidature, preferenze o sorteggi;
+gli scrutini vengono chiamati dal futuro driver VE-03 con i contesti normali.
+
+Per la riforma, l'input perturbato passa il validatore legale esistente. Nuove
+schede senza preferenze estendono soltanto la combinazione vuota del certificato,
+oppure la aggiungono; adjudicated e missing mantengono la loro rappresentazione.
+Gli incrementi delle schede speciali aggiornano anche il candidato collegato,
+la vista TAA e il budget delle sue preferenze. Un override supplied della vista
+compatibile conserva gli scostamenti preesistenti: si aggiunge il delta fisico,
+senza riscrivere gli altri conteggi. Le componenti di voto al solo soggetto o
+candidato restano fisse e vengono riattribuite dal normale scrutinio.
+
+La proiezione distingue eletti confermati, seggi legalmente vacanti e identità
+irrisolte. Usa affiliazioni e indirizzi finali della riforma, compresi recuperi
+di seggi di premio. Il locale riforma segue `electedAt.collegeId`, come le serie
+esistenti; il locale Rosatellum include gli uninominali delle schede fisiche del
+plurinominale scelto e gli eletti proporzionali nello stesso plurinominale.
+I seggi senza collegio finale sono soltanto nazionali. Gli uninominali di
+coalizione Rosatellum restano l'unità disgiunta del soggetto sostenitore; quelli
+autonomi appartengono alla rispettiva lista. Il conteggio personale Rosatellum
+usa `candidati_*.ELETTO`, non quote `liste_pluri.ELETTI` o flag di elezione altrove.
+
+Il layout delle misure vincola unità, ambiti e dotazioni legali alla richiesta;
+il totale nazionale somma i rami nello stesso ID prima di calcolare il segno.
+L'accumulatore riceve un lotto completo per ID con tutte le alternative, valida
+prima di committare e impedisce duplicati. Conserva soltanto colonne aggregate
+e un byte di membership per ID; non gli istogrammi o i singoli delta storici.
+Gli ID ancora non elaborati restano ignoti nel denominatore richiesto. Le medie
+sono intervalli quando necessario; guadagni/perdite confermati possono restare
+noti anche con media incerta. Lo score propaga i pesi negativi e conserva tutte
+le alternative, senza ordinare intervalli sovrapposti come una graduatoria certa.
+
+Helper condivisi: `reform-2026/ballot-counts.ts` per schede/vista TAA, usato
+anche dall'assemblaggio; `ballot-identity.ts` per le candidature locali
+Rosatellum, usato anche dalla presentazione; `seat-units.ts` per le unità
+politiche disgiunte, usato anche dal compositore di maggioranze. Le verifiche
+dei consumatori ordinari sono nella history di VE-02. Persistenza, protocolli,
+gestione operativa di errori/annullamento e pagina restano nelle fasi successive.
 
 ### VE-03 — Preparazione autonoma, worker e ripresa
 

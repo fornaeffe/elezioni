@@ -21,7 +21,7 @@ separate repository-layout change with its own path and base-URL verification.
 | --- | --- |
 | Shared types and generation/persistence dependency boundaries | [Core contracts](core-contracts.md) |
 | Common politics pairs and resource bounds | `src/lib/politics/scenario/registry.ts`, `src/lib/politics/execution/resources.ts` |
-| Vote-effect contracts, geography and increment planning (VE-01) | `src/lib/politics/vote-effect/`; [implementation plan](tasks/politics-vote-effect.md), execution and dedicated page remain pending |
+| Vote-effect contracts, perturbations and pure measures (VE-01/VE-02) | `src/lib/politics/vote-effect/`; [implementation plan](tasks/politics-vote-effect.md), worker execution and dedicated page remain pending |
 | Election routing and regional workspace contract | `src/lib/workspaces/registry.ts` |
 | Common-politics domain and execution | `src/lib/politics/scenario/index.ts`, `src/lib/politics/execution/index.ts`; [contract](common-politics-scenario/contract.md), [execution](common-politics-scenario/execution.md) |
 | Common politics editor, lifecycle and durable sessions | `src/lib/politics/CommonPoliticsWorkspace.svelte`, `workspace-controller.ts`; [editor](common-politics-scenario/editor.md), [lifecycle](common-politics-scenario/lifecycle.md) |

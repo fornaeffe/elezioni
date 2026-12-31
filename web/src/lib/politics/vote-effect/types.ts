@@ -1,4 +1,5 @@
 import type { Chamber, LawId, Location, PoliticsScenario } from '../scenario/schema';
+import type { PoliticalSeatUnit } from '../seat-units';
 
 export const VOTE_EFFECT_VERSION = 1;
 export const DEFAULT_VOTE_EFFECT_SIMULATIONS = 1000;
@@ -111,3 +112,74 @@ export type VoteEffectIncrementPlan = {
     | { readonly status: 'blocked'; readonly reason: 'no-capacity' | 'manual-increment-exceeds-limit' }
   )
 );
+
+/** Rosatellum scrutiny inputs omit electorates. Supply the exact generator's
+ * physical electorates separately; never infer them from valid vote counts. */
+export type VoteEffectElectorates = ReadonlyMap<string, { readonly electors: number }>;
+
+export interface VoteEffectAddition {
+  readonly chamber: Chamber;
+  readonly collegeId: string;
+  readonly inputCode: string;
+  readonly votes: number;
+}
+
+export interface VoteEffectBounds { readonly lower: number; readonly upper: number }
+
+export type VoteEffectScope = {
+  readonly id: string;
+  readonly kind: 'local';
+  readonly chambers: readonly [Chamber];
+  readonly destination: VoteEffectDestination;
+} | {
+  readonly id: string;
+  readonly kind: 'national';
+  readonly chambers: readonly Chamber[];
+  readonly destination: null;
+};
+
+export interface VoteEffectResultLayout {
+  readonly requestKey: string;
+  readonly key: string;
+  readonly law: LawId;
+  readonly requested: number;
+  readonly units: readonly PoliticalSeatUnit[];
+  readonly scopes: readonly VoteEffectScope[];
+  readonly chamberSeats: Readonly<Partial<Record<Chamber, number>>>;
+  /** Dense, stable cell order shared by projections and compact worker batches. */
+  readonly cells: readonly { readonly unit: number; readonly scope: number; readonly capacity: number }[];
+}
+
+export interface VoteEffectSeatSample {
+  readonly layoutKey: string;
+  readonly simulation: number;
+  readonly bounds: readonly VoteEffectBounds[];
+}
+
+export interface VoteEffectDeltaBatch {
+  readonly layoutKey: string;
+  readonly simulation: number;
+  readonly alternatives: readonly { readonly listId: string; readonly differences: readonly VoteEffectBounds[] }[];
+}
+
+export interface VoteEffectProbability extends VoteEffectBounds {
+  readonly events: number;
+  readonly unknown: number;
+}
+
+/** The three measures only. Coverage and counts explain their precision; no
+ * event-count threshold suppresses small but useful observations. */
+export interface VoteEffectMeasures {
+  readonly positive: VoteEffectProbability;
+  readonly negative: VoteEffectProbability;
+  readonly mean: VoteEffectBounds;
+  readonly exactPairs: number;
+}
+
+export interface VoteEffectStatistics {
+  readonly layoutKey: string;
+  readonly requested: number;
+  readonly processed: number;
+  readonly increment: number;
+  readonly alternatives: readonly { readonly listId: string; readonly measures: readonly VoteEffectMeasures[] }[];
+}

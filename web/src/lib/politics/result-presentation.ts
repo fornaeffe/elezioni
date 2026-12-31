@@ -1,4 +1,5 @@
 import type { ResultTable } from '$lib/core/result-table';
+import { legacyUniCandidateKey as collegeCandidateKey } from './ballot-identity';
 import type {
   CandidatoUniInputRow,
   ListaNazRow,
@@ -61,16 +62,6 @@ function round(value: number, digits = 2): number {
   return Number(value.toFixed(digits));
 }
 
-function collegeCandidateKey(row: {
-  CIRCOSCRIZIONE: unknown;
-  COLLEGIOPLURINOMINALE: unknown;
-  COLLEGIOUNINOMINALE: unknown;
-  CANDIDATO: string | null;
-}): string {
-  return `${String(row.CIRCOSCRIZIONE)}\u001f${String(row.COLLEGIOPLURINOMINALE)}\u001f${String(
-    row.COLLEGIOUNINOMINALE
-  )}\u001f${row.CANDIDATO}`;
-}
 
 function sumByList(rows: readonly ListeUniRow[]): Map<string, number> {
   const totals = new Map<string, number>();

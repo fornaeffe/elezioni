@@ -1,5 +1,12 @@
 import { REFORM, ROSATELLUM, type LawId, type PoliticsScenario } from '../scenario/schema';
 import { activeGenerator, requirePair } from '../scenario/registry';
+import { reformVoteEffectAdapter } from './reform';
+import { rosatellumVoteEffectAdapter } from './rosatellum';
+
+export const voteEffectAdapters = {
+  [REFORM]: reformVoteEffectAdapter,
+  [ROSATELLUM]: rosatellumVoteEffectAdapter,
+};
 
 /** Analysis metadata only: this does not register alternative scrutiny rules. */
 export const voteEffectLaws = {
