@@ -1,7 +1,8 @@
 import { WorkerRpc } from '../../core/worker-rpc';
 import type { PoliticsScenario } from '../scenario/schema';
 import type { VoteEffectProgress, VoteEffectStart } from './execution';
-import type { VoteEffectCheckpoint, VoteEffectSessionView } from './session';
+import type { VoteEffectCheckpoint, VoteEffectSessionView, VoteEffectSessionSummary } from './session';
+import type { VoteEffectInspection } from './inspection';
 import type { VoteEffectPreparationView } from './protocol';
 import type { VoteEffectEvidencePage } from './store';
 
@@ -9,7 +10,7 @@ export function createVoteEffectClient(basePath: string) {
   return new VoteEffectClient(new Worker(new URL('../../workers/vote-effect.worker.ts', import.meta.url), { type: 'module' }), basePath);
 }
 
-/** The page in VE-04 will own this client; no fitting starts at construction. */
+/** Owned by the analysis page; no fitting starts at construction. */
 export class VoteEffectClient {
   private readonly rpc: WorkerRpc<VoteEffectProgress>;
   private active?: Promise<unknown>;
@@ -20,6 +21,9 @@ export class VoteEffectClient {
     this.active = call;
     void call.finally(() => { if (this.active === call) this.active = undefined; }).catch(() => undefined);
     return call;
+  }
+  inspect(scenario: PoliticsScenario) {
+    return this.track(this.rpc.call<VoteEffectInspection>('inspect', { basePath: this.basePath, scenario }));
   }
   prepare(scenario: PoliticsScenario, simulations?: number, source?: VoteEffectCheckpoint,
     progress?: (p: VoteEffectProgress) => void) {
@@ -37,6 +41,7 @@ export class VoteEffectClient {
   }
   load(id: string, owner: string) { return this.rpc.call<VoteEffectSessionView>('load', { basePath: this.basePath, id, owner }); }
   list(owner: string) { return this.rpc.call<VoteEffectSessionView[]>('list', { owner }); }
+  index(owner: string) { return this.rpc.call<VoteEffectSessionSummary[]>('index', { owner }); }
   evidence(id: string, owner: string, phase: 'planning' | 'analysis', after = 0, limit = 64) {
     return this.rpc.call<VoteEffectEvidencePage>('evidence', { id, owner, phase, after, limit });
   }

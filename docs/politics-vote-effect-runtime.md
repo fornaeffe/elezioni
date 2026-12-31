@@ -2,7 +2,44 @@
 
 VE-03 implementa il motore descritto nel
 [piano](tasks/politics-vote-effect.md#ve-03--preparazione-autonoma-worker-e-ripresa).
-La pagina e la presentazione interattiva appartengono a VE-04.
+VE-04 aggiunge la pagina statica `/politics/vote-effect/` e la presentazione
+interattiva, indipendenti dai risultati ordinari.
+
+## Uso della pagina
+
+La home collega direttamente all'analisi. Si può importare un file di scenario
+politico oppure copiare il draft corrente, senza modificarlo. L'editor e i
+risultati ordinari offrono collegamenti che trasferiscono rispettivamente una
+copia dello scenario corrente o di quello effettivamente eseguito. Nessun
+risultato ordinario o checkpoint precedente è richiesto.
+
+Il numero di simulazioni dell'analisi parte da 1.000, ammette anche valori
+inferiori ed è indipendente dal draft. Nei rinnovi congiunti l'intervento
+predefinito riguarda entrambe le camere. Il secondo collegio viene suggerito
+soltanto se la corrispondenza è certificata; altrimenti si sceglie fra i collegi
+con geografia comune. L'incremento è automatico con $K=10$ oppure manuale,
+sempre una potenza intera di dieci e comune a tutte le liste.
+
+L'ingresso, il caricamento dello scenario e il recupero dei risultati non
+avviano fitting o scrutini. Il pulsante di avvio è l'unico ingresso per una
+nuova analisi. Sono disponibili annullamento e ripresa del prefisso salvato,
+cancellazione e scelta esplicita della memoria temporanea dopo errori di storage.
+
+Le tabelle espongono le tre misure, $E[\delta]/h$, conteggi osservati e copertura.
+I limiti dovuti agli esiti ignoti non sono intervalli di confidenza Monte Carlo.
+Anche quattro eventi restano consultabili; zero eventi non dimostra probabilità
+nulla. I selettori e le valutazioni personali da −2 a +2 operano sugli aggregati
+senza ricalcolo. Il punteggio nazionale usa le unità disgiunte ed espone anche le
+componenti delle camere, mantenendo $h$ come denominatore nel caso congiunto.
+
+Il CSV contiene configurazione, misure di tutte le alternative e ambiti,
+valutazioni e punteggi nazionali, attraverso `core/result-export.ts`.
+Non è un archivio di replay. Non sono inclusi import/export strutturati
+dell'analisi. Le impostazioni e le valutazioni usano una chiave localStorage
+dedicata; gli aggregati rimangono in IndexedDB. Un proprietario locale stabile
+permette il recupero dell'indice anche se le impostazioni sono state cancellate.
+Il parametro URL `analysis` identifica soltanto una sessione nel medesimo
+browser: un ID assente produce un errore esplicito, senza sostituire risultati.
 
 ## Ingresso e client
 
@@ -12,20 +49,24 @@ La creazione del client non apre una campagna né avvia fitting.
 
 Il flusso è:
 
-1. `prepare(scenario, N, source?, progress?)`: valida lo scenario, usa $N$
+1. `inspect(scenario)`: valida scenario e metadata verificati e costruisce il
+   catalogo dei collegi, senza leggere i chunk dei voti, fare fitting o scrutini.
+2. `prepare(scenario, N, source?, progress?)`: valida lo scenario, usa $N$
    indipendente dal draft e prepara gli input. Il valore predefinito è 1.000;
    qualunque intero positivo entro il limite comune di metadata è ammesso.
    Restituisce snapshot, catalogo delle destinazioni, riuso e capacità stimata.
-2. `start({ id, owner, destinations, mode?, increment? }, progress?)`: crea una
+3. `start({ id, owner, destinations, mode?, increment? }, progress?)`: crea una
    sessione indipendente e svolge pianificazione e confronti. In un rinnovo
    congiunto `mode` predefinito è `joint`; l'incremento è automatico salvo
    richiesta manuale. L'interfaccia deve fornire le destinazioni delle camere
    selezionate usando il catalogo e gli helper geografici VE-01.
-3. `cancel()` attende la conclusione dell'operazione interrotta. `resume(id, owner)`
+4. `cancel()` attende la conclusione dell'operazione interrotta. `resume(id, owner)`
    riparte dal prefisso salvato; `load`, `list`, `evidence` e `delete` permettono
-   consultazione e gestione senza fitting. `evidence` legge pagine di massimo
+   consultazione e gestione senza fitting. `index` restituisce soltanto riepiloghi
+   per il selettore della pagina, evitando l'espansione delle statistiche di tutte
+   le sessioni. `evidence` legge pagine di massimo
    128 ID di una fase, con diagnostica e tempi, senza trasferire stati numerici.
-4. `await close()` chiude il coordinatore e i worker posseduti, con un limite
+5. `await close()` chiude il coordinatore e i worker posseduti, con un limite
    temporale alla procedura di disposal.
 
 `start` rilascia il contesto preparatorio dopo averne salvato il checkpoint.
@@ -123,14 +164,30 @@ npm run test:vote-effect
 npm run check
 npm run check:data
 npm run test:vote-effect:browser
+npm run test:vote-effect:ui
 $env:BASE_PATH = '/elezioni'
 npm run test:vote-effect:browser
+npm run build
+$env:VE04_PREBUILT = '1'
+npm run test:vote-effect:ui
+Remove-Item Env:VE04_PREBUILT
 Remove-Item Env:BASE_PATH
 ```
 
 La prova browser richiede il browser Playwright installato. È possibile
 scegliere un canale locale con `PLAYWRIGHT_CHANNEL=chrome`.
 I report browser sono in `data/derived/vote-effect-ve03/browser*.summary.json`.
+Quelli della pagina sono in `data/derived/vote-effect-ve04/browser*.summary.json`:
+quattro coppie legge/modello con worker reali e fixture ridotte, più prove con
+risposte controllate per annullamento, quota e URL assenti. La suite comprende
+handoff dall'editor/risultati, refresh, preferenze, CSV e navigazione da tastiera
+su viewport mobile. `VE04_PREBUILT=1` usa i file della build, con il prefisso
+configurato in `BASE_PATH`, senza avviare Vite. Il timeout delle asserzioni
+considera anche la compilazione a freddo delle dipendenze del server di sviluppo.
+I profili di accettazione eseguono il runtime con il suo server Vite prima
+delle build; la suite generale include invece i casi della pagina sui file
+statici. Il runtime, che importa sorgenti TypeScript per le sue sonde interne,
+è escluso da quella suite e conserva il proprio runner e report obbligatori.
 La [diagnosi del runner](history/2026/2026-12-31-playwright-windows-temp-acl.md)
 documenta la DACL nulla della cartella temporanea locale e le prove pulite
 ottenute usando `TEMP`/`TMP` con normali permessi ereditabili. Dopo il reset

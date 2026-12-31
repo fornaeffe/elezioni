@@ -24,6 +24,13 @@ The four constructed law/model lifecycle cases remain required in every profile,
 including real worker execution, checkpoint reuse, archive round trips, worker
 row equivalence, cancellation, quota/native failures and exact run membership.
 
+Every profile also runs the dedicated vote-effect runtime suite at `/elezioni`
+before the static builds. Its internal probes import TypeScript through Vite;
+they have their own serving configuration and report. The general static suite
+includes the eight vote-effect page cases: all four constructed law/model pairs,
+scenario handoff, configurable N, refresh, CSV, cancellation, quota and mobile
+keyboard use. See the [vote-effect guide](../politics-vote-effect-runtime.md).
+
 The representative production archive workflows are Firefox Rosatellum/M02
 (first) and Chromium reform/M02, with three draws each at `/elezioni` to exercise
 two compute workers. The extended profile additionally runs M01 and both laws

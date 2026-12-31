@@ -392,6 +392,12 @@ export function parseSimulationResultExport(text: string): SimulationResultExpor
   };
 }
 
+export function downloadResultFile(file: Blob, name: string) {
+  const url = URL.createObjectURL(file), link = document.createElement('a');
+  link.href = url; link.download = name; link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 export function resultTablesToCsv(tables: readonly ResultTable[]): string {
   const lines: string[] = [];
 

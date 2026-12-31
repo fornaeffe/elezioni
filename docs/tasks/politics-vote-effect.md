@@ -1,14 +1,16 @@
 # Analisi dell'effetto del voto: piano di implementazione
 
-Stato: VE-01 e VE-02 implementati il 29 dicembre 2026; VE-03 implementato e
-verificato il 31 dicembre 2026; VE-04 e VE-05 da implementare. Il blocco locale
+Stato: VE-01 e VE-02 implementati il 29 dicembre 2026; VE-03 e VE-04 implementati e
+verificati il 31 dicembre 2026; VE-05 da implementare. Il blocco locale
 del runner è stato ricondotto ai permessi della cartella temporanea di Windows.
 Verifiche e limiti nelle history di
 [VE-01](../history/2026/2026-12-29-vote-effect-ve01.md) e
-[VE-02](../history/2026/2026-12-29-vote-effect-ve02.md).
+[VE-02](../history/2026/2026-12-29-vote-effect-ve02.md),
+[VE-03](../history/2026/2026-12-31-politics-vote-effect-runtime.md) e
+[VE-04](../history/2026/2026-12-31-politics-vote-effect-page.md).
 Incorporate le decisioni di Luca sulla proposta iniziale e sull'avvio direttamente
-da uno scenario valido. La pagina e l'esecuzione dell'analisi non sono ancora
-disponibili; questo documento distingue i contratti implementati dalle fasi future.
+da uno scenario valido. Pagina e motore sono disponibili; questo documento
+distingue le funzionalità implementate dalla futura campagna nazionale VE-05.
 
 ## Obiettivo e perimetro
 
@@ -613,17 +615,24 @@ e nella [history VE-03](../history/2026/2026-12-31-politics-vote-effect-runtime.
 
 ### VE-04 — Pagina da scenario e accessi facoltativi dai risultati
 
-- [ ] Route statica dedicata utilizzabile senza risultati, import/handoff dello
+- [x] Route statica dedicata utilizzabile senza risultati, import/handoff dello
   scenario, collegamento facoltativo dai risultati e recupero dopo refresh.
-- [ ] Numero di simulazioni indipendente dal draft e senza minimo di 1.000,
+- [x] Numero di simulazioni indipendente dal draft e senza minimo di 1.000,
   selezione congiunta predefinita, controlli dell'incremento e avanzamento.
-- [ ] Tre misure, copertura, effetto medio per voto e punteggio nazionale.
-- [ ] Export se incluso nella prima consegna, attraverso le utility comuni.
-- [ ] Svelte MCP e verifica mirata dei componenti; fixture browser sintetiche
+- [x] Tre misure, copertura, effetto medio per voto e punteggio nazionale.
+- [x] Export CSV tabellare attraverso le utility comuni. Archivi portabili
+  strutturati dell'analisi non inclusi nella prima consegna.
+- [x] Svelte MCP e verifica mirata dei componenti; fixture browser sintetiche
   per avvio da solo scenario, $N$ configurabile, selettori, tastiera, mobile,
   messaggi, annullamento, refresh e base path.
-- [ ] Verifica che il solo ingresso in pagina non avvii fitting o scrutini e che
+- [x] Verifica che il solo ingresso in pagina non avvii fitting o scrutini e che
   cambiare preferenze/vista non avvii richieste di calcolo.
+
+La route `/politics/vote-effect/` importa un file di scenario o una copia del
+draft; i collegamenti dall'editor e dai risultati trasferiscono una copia
+indipendente dello scenario. Le analisi e le preferenze sono recuperabili nel
+medesimo browser. Il [contratto operativo](../politics-vote-effect-runtime.md)
+descrive ingressi, persistenza e comandi di verifica.
 
 ### VE-05 — Prestazioni e accettazione da lanciare con Luca
 

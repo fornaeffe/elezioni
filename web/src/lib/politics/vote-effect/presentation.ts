@@ -12,7 +12,7 @@ export function voteEffectPerVote(mean: VoteEffectBounds, increment: number): Vo
 
 /** Preserve catalogue order: overlapping score intervals are not a certified
  * ranking. No score, including one based on four events, is filtered out. */
-export function voteEffectScores(layout: VoteEffectResultLayout, statistics: VoteEffectStatistics, weights: Readonly<Record<string, number>>) {
+export function voteEffectScores(layout: VoteEffectResultLayout, statistics: VoteEffectStatistics, weights: Readonly<Record<string, number>>, scopeId = 'national:total') {
   if (statistics.layoutKey !== layout.key || statistics.requested !== layout.requested ||
     statistics.alternatives.some(a => a.measures.length !== layout.cells.length))
     voteEffectError('INVALID_SAMPLE', 'Score statistics belong to another layout or have missing cells');
@@ -21,7 +21,8 @@ export function voteEffectScores(layout: VoteEffectResultLayout, statistics: Vot
     if (!layout.units.some(u => u.id === id) || !Number.isInteger(weight) || weight < -2 || weight > 2)
       voteEffectError('INVALID_PREFERENCE', 'Use weights from -2 to 2 for declared disjoint seat units');
   }
-  const scope = layout.scopes.findIndex(s => s.id === 'national:total');
+  const scope = layout.scopes.findIndex(s => s.id === scopeId && s.kind === 'national');
+  if (scope < 0) voteEffectError('INVALID_SAMPLE', 'Scores require a declared national scope');
   return statistics.alternatives.map(alternative => {
     let lower = 0, upper = 0;
     for (const [unit, definition] of layout.units.entries()) {

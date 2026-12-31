@@ -74,6 +74,12 @@ export function voteEffectSessionView(s: VoteEffectSession) {
   const statistics = s.plan?.status === 'ready'
     ? new VoteEffectAccumulator(s.request, s.layout, s.plan.increment, s.aggregate).statistics() : undefined;
   return { id: s.id, owner: s.owner, revision: s.revision, updatedAt: s.updatedAt, request: s.request,
-    layout: s.layout, phase: s.phase, planning: s.planning, plan: s.plan, statistics };
+    layout: s.layout, binding: s.binding, phase: s.phase, planning: s.planning, plan: s.plan, statistics };
 }
 export type VoteEffectSessionView = ReturnType<typeof voteEffectSessionView>;
+export function voteEffectSessionSummary(s: VoteEffectSession) {
+  const scenario = s.request.snapshot.scenario;
+  return { id: s.id, updatedAt: s.updatedAt, name: scenario.name, law: scenario.selection.scrutiny.id,
+    phase: s.phase, requested: s.planning.requested, planningCompleted: s.planning.completed, processed: s.aggregate?.completed ?? 0 };
+}
+export type VoteEffectSessionSummary = ReturnType<typeof voteEffectSessionSummary>;

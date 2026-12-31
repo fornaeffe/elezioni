@@ -34,6 +34,7 @@
     "test:watch": "vitest",
     "test:vote-effect": "vitest run src/lib/politics/vote-effect src/lib/politics/execution/compute-packet.test.ts src/lib/politics/execution/lifecycle.test.ts src/lib/politics/execution/client.test.ts src/lib/core/structured-hash.test.ts src/lib/workers/reform-pool.test.ts",
     "test:vote-effect:browser": "playwright test --config playwright.vote-effect.config.ts",
+    "test:vote-effect:ui": "playwright test --config playwright.vote-effect-ui.config.ts",
     "test:e2e": "playwright test --config playwright.development.config.ts",
     "test:e2e:all": "playwright test --config playwright.config.ts",
     "test:base-smoke": "playwright test --config playwright.base-smoke.config.ts",

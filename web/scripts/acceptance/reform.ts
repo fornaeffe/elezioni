@@ -59,6 +59,9 @@ try {
       '--output', resolve(output, `${stem}-output`), ...args], { ...env, PLAYWRIGHT_JSON_OUTPUT_NAME: path });
     await accept(`${name} acceptance`, path, requireBrowserAcceptance);
   }
+  // Runtime probes import TypeScript through Vite; page checks below use the
+  // actual static build. Keep both in the gate with their own serving contract.
+  await browser('vote-effect worker runtime /elezioni', 'test:vote-effect:browser', 'vote-effect-runtime', { BASE_PATH: '/elezioni' });
   for (const base of bases) {
     const suffix = base ? 'project' : 'root';
     const env = { BASE_PATH: base, ACCEPTANCE_SERVER_PORT: '4175', ACCEPTANCE_PREBUILT: '1',

@@ -3,6 +3,8 @@
   import { onMount, tick } from 'svelte';
   import { useAppStatus, type StatusEntry, type StatusError } from '$lib/app-status.svelte';
   import { errorDiagnostic } from '$lib/core/operation-error';
+  import { downloadResultFile as download } from '$lib/core/result-export';
+  import { queueVoteEffectScenario } from './vote-effect/handoff';
   import { resolve } from '$app/paths';
   import CommonPoliticsEditor from './editor/CommonPoliticsEditor.svelte';
   import PoliticsSessionResults from './PoliticsSessionResults.svelte';
@@ -89,7 +91,6 @@
       return await task(progress => activity.progress(archiveProgressText(progress)));
     } finally { activity.finish(); }
   }
-  function download(file: Blob, name: string) { const url = URL.createObjectURL(file), a = document.createElement('a'); a.href = url; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); }
   async function exportCheckpoint() {
     fileError = null;
     try { await track('Preparazione checkpoint per il download', async () => { const checkpoint = await client.checkpoint(); if (!checkpoint) throw new Error('Checkpoint non applicabile a M01'); download(new Blob([JSON.stringify(checkpoint)]), 'politiche-checkpoint.json'); }); }
@@ -156,6 +157,9 @@
 </script>
 <svelte:head><title>Elezioni politiche</title></svelte:head>
 {#if ready}
+  <nav class="analysis-entry" aria-label="Analisi dello scenario">
+    <a href={resolve('/politics/vote-effect')} onclick={() => queueVoteEffectScenario(controller.scenario, 'Copia dello scenario corrente')}>Analizza l’effetto del voto su questo scenario</a>
+  </nav>
   {#key editorEpoch}<CommonPoliticsEditor scenario={editorScenario()} onchange={s => { controller.change(s); }} {execution} {stageExternalFile} />{/key}
 {/if}
 {#if view}
@@ -164,6 +168,7 @@
     {#if view.viewed?.politics}
       {@const record = view.viewed}
       <p>Scenario eseguito: {record.politics!.run.executedScenario.name} · {record.politics!.run.execution.generator.id}@{record.politics!.run.execution.generator.version} · {record.result.completedSimulations}/{record.result.benchmark.simulations} simulazioni salvate · worker effettivi {record.politics!.run.execution.actualWorkers}.</p>
+      <a href={resolve('/politics/vote-effect')} onclick={() => queueVoteEffectScenario(record.politics!.run.executedScenario, `Scenario eseguito: ${record.politics!.run.executedScenario.name}`)}>Analizza l’effetto del voto dallo scenario eseguito</a>
       {#if view.stale}<Notice as="p" severity="warning" role="status">Lo scenario è stato modificato: questi
         risultati si riferiscono ad uno scenario precedente, che è conservato 
         insieme ai risultati ed è possibile ripristinare. Per ottenere i risultati
@@ -194,6 +199,7 @@
   </section>
 {/if}
 <style>
+  .analysis-entry { margin-block-end: var(--space-4); }
   .sessions { margin-block-start: var(--space-4); padding-block-start: var(--space-4); border-top: 1px solid var(--color-border); }
   .result-transfer { margin-block: var(--space-3) var(--space-4); }
   .result-transfer > summary { font-weight: 600; }

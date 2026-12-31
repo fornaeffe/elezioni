@@ -23,6 +23,7 @@
       </a>
     {/each}
   </nav>
+  <p><a href={resolve('/politics/vote-effect')}>Analizza l’effetto del voto politico</a> · Parti da uno scenario e confronta gli effetti sui seggi.</p>
 </div>
 
 <style>
