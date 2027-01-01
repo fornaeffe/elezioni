@@ -1,9 +1,10 @@
 # Analisi dell'effetto del voto: piano di implementazione
 
 Stato: VE-01 e VE-02 implementati il 29 dicembre 2026; VE-03 e VE-04 implementati e
-verificati il 31 dicembre 2026. VE-05: runner della sola baseline riforma/M02
-predisposto; esecuzione nazionale e revisione delle misure ancora da effettuare
-con Luca. Seguono VE-06 ottimizzazioni, VE-07 UI e VE-08 matrice finale. Il blocco locale
+verificati il 31 dicembre 2026. VE-05: baseline riforma/M02 eseguita da Luca e
+revisionata il 1 gennaio 2027: 1.000 ID, quattro worker, h=1.000, circa 2h13m.
+Evidenze e limiti nella [revisione della baseline](../history/2027/2027-01-01-vote-effect-baseline-review.md).
+Seguono VE-06 ottimizzazioni, VE-07 UI e VE-08 matrice finale. Il blocco locale
 del runner è stato ricondotto ai permessi della cartella temporanea di Windows.
 Verifiche e limiti nelle history di
 [VE-01](../history/2026/2026-12-29-vote-effect-ve01.md) e
@@ -669,8 +670,8 @@ costi. Non ripetere la prova a 8 worker in questa fase.
   gli errori anche prima del calcolo; prove mirate con IndexedDB rallentato,
   errori di storage/import e asset mancanti. Preflight sullo scenario nazionale
   e sui P01 reali, senza fitting o simulazioni.
-- [ ] Luca lancia la baseline e comunica il percorso di `campaign.summary.json`.
-- [ ] Leggere prima la summary, poi fasi, distribuzioni, diagnostica e ID
+- [x] Luca lancia la baseline e comunica il percorso di `campaign.summary.json`.
+- [x] Leggere prima la summary, poi fasi, distribuzioni, diagnostica e ID
   selezionati; identificare costi dominanti e crescita della memoria. I tempi
   dello scrutinio base della stessa analisi forniscono il confronto iniziale
   con il percorso ordinario, senza un'altra campagna da 1.000 ID.
@@ -685,19 +686,35 @@ esistenti continuano a verificare annullamento e ripresa. Comandi e file nella
 
 ### VE-06 — Ricerca e implementazione delle ottimizzazioni
 
-- [ ] Partire dalle misure VE-05 e formulare ipotesi ordinate per impatto e costo;
-  usare profili CPU e memoria su campioni mirati, includendo allocazioni, GC,
+- [x] Partire dalle misure VE-05 e formulare ipotesi ordinate per impatto e costo.
+  Il lavoro cumulato dei worker è concentrato in scrutinio/validazione (51,5%),
+  generazione voti (30,4%), perturbazione/validazione (12,9%) e assemblaggio
+  (4,9%). La lettura del codice conferma validazioni e copie complete ripetute;
+  l'attribuzione del loro costo preciso richiede profiling.
+- [ ] Usare profili CPU e memoria su campioni mirati, includendo allocazioni, GC,
   trasferimenti, copie, hash e attese di IndexedDB.
+  Priorità iniziale: separare controlli, copie e stadi legali, poi profilare M02.
+  Riprodurre gli stessi ID, scenario e h della baseline: un N diagnostico ridotto
+  non deve cambiare silenziosamente h o lo snapshot usato per il confronto.
 - [ ] Cercare ottimizzazioni specifiche dell'analisi: lavoro duplicato fra
   pianificazione e analisi, input invarianti condivisibili, costo delle
   perturbazioni, riuso sicuro fra base e controfattuali, proiezioni, commit e
   osservabilità. Valutare il budget del pool sulla memoria effettivamente
   osservata, senza assumere che più worker riducano il tempo totale.
+  Studiare proprietà e riuso dell'input validato fra base/controfattuali del
+  medesimo ID, conservando il confine pubblico rigoroso e l'isolamento delle
+  mutazioni. Il costo dei commit misurato è secondario: non partire da una
+  riscrittura dello storage. I tre casi senza eventi osservati non autorizzano
+  a saltare liste o simulazioni.
 - [ ] Cercare ottimizzazioni nella generazione dei voti: fitting/profili,
   generazione e aggregazione municipale, strutture numeriche, assemblaggio e
   materializzazione degli input. Conservare distribuzione, dipendenze, seed e
   proprietà statistiche; eventuali cambiamenti di metodo richiedono una decisione
   esplicita, non una scorciatoia prestazionale.
+  La pianificazione ricostruisce anche l'input legale, benché legga soltanto
+  conteggi fisici: valutare un percorso dedicato con disponibilità, override,
+  conteggi speciali e limiti equivalenti. Un eventuale riuso fra i due passaggi
+  richiede un budget esplicito, non una cache in RAM di 1.000 input completi.
 - [ ] Cercare ottimizzazioni nello scrutinio: profili dei passaggi legali,
   scansioni ripetute, indici, allocazioni e strutture dati; mantenere output,
   sorteggi ordinari, diagnostica e comportamento legale sugli stessi input.
@@ -731,18 +748,22 @@ dei riferimenti e del diff; non richiede rigenerazione dati o campagne.
 
 ## Costi e limiti dichiarati
 
-Il calcolo delle coppie costa circa
-$NT_{\mathrm{generazione}}+N(L+1)T_{\mathrm{scrutinio}}$, oltre a preparazione e
-I/O. La pianificazione iniziale aggiunge un altro passaggio fino a
-$NT_{\mathrm{generazione}}$, senza scrutini. Il fitting M02 è necessario soltanto
+Il lavoro dominante del percorso attuale è circa
+$2N(T_{\mathrm{voti}}+T_{\mathrm{assemblaggio}})+NT_{\mathrm{base}}+N\sum_{\ell=1}^{L}(T_{\mathrm{perturbazione},\ell}+T_{\mathrm{controfattuale},\ell})$,
+oltre a preparazione, conteggi, proiezioni, aggregazione e I/O. La pianificazione
+esegue il primo passaggio di generazione e assemblaggio, senza scrutini; il
+secondo rigenera l'input per base e alternative. Questa somma descrive lavoro
+cumulato, non il tempo trascorso con un pool concorrente. Il fitting M02 è necessario soltanto
 se non è disponibile preparazione compatibile. Rendere espliciti questi costi;
 non richiedere prima una campagna ordinaria di $N$ simulazioni, che aggiungerebbe
 un'esecuzione ridondante al percorso dell'utente.
 
 Limitare gli indicatori riduce memoria, serializzazione e lavoro di presentazione,
-ma non elimina gli scrutini controfattuali, che sono il costo dominante atteso.
-$K=10$ riduce la scala dell'intervento, non il numero di scrutini. Nessun tempo
-massimo per l'analisi è dimostrato prima della campagna su questa macchina.
+ma non elimina gli scrutini controfattuali. La baseline riforma/M02 ha misurato
+18.000 chiamate di scrutinio e circa 2h13m con quattro worker: non è un limite
+generale né una misura delle altre tre coppie. I tempi dello scrutinio includono
+validazione e copie; il loro peso preciso resta da profilare. $K=10$ riduce la
+scala dell'intervento, non il numero di scrutini.
 
 Le probabilità sono condizionate al modello, allo scenario, al territorio e
 all'intervento dichiarati. Gli intervalli Monte Carlo non includono l'incertezza
