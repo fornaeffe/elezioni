@@ -135,3 +135,9 @@ una seconda campagna e non acquisisce profili CPU a livello di funzione per
 cinque ore. Questi approfondimenti appartengono alla ricerca VE-06, guidata da
 questa ricevuta. Seguiranno revisione UI con Luca (VE-07) e campagne finali sulle
 quattro combinazioni (VE-08), secondo il [piano](tasks/politics-vote-effect.md).
+
+VE-06 dispone ora di un [replay diagnostico limitato a 1–5 ID](politics-vote-effect-optimizations.md#misure-e-verifica),
+con h esplicito, N dello snapshot invariato, CPU/allocazioni e confronto delle
+impronte degli input/esiti. È distinto da questa campagna browser. Dopo le
+ottimizzazioni Luca può rilanciare il comando nazionale qui documentato per
+confrontare tempo e RAM; non dedurre quei valori dai replay Node.

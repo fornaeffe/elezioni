@@ -54,7 +54,7 @@ self.onmessage = (event: MessageEvent<VoteEffectTaskRequest>) => {
             return new Uint8Array(await response.arrayBuffer());
           }, sourceChunk: async () => voteEffectError('INVALID_INSPECTION', 'Scenario inspection must not request original-column chunks') }));
       }
-      else if (m.action === 'prepare') reply(await execution.prepare(m.scenario, m.simulations, m.source));
+      else if (m.action === 'prepare') reply(await execution.prepare(m.scenario, m.simulations, m.source, m.centralPreview));
       else if (m.action === 'start') reply(await execution.start(m.options, notify));
       else if (m.action === 'resume') reply(await execution.resume(m.id, m.owner, notify));
       else if (m.action === 'load') {

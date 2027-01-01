@@ -65,6 +65,13 @@ for (const [law, model] of [[REFORM, 'M01'], [REFORM, 'M02'], [ROSATELLUM, 'M01'
     await page.getByLabel('Numero di simulazioni dell’analisi', { exact: true }).fill('2');
     await page.getByLabel('Scelta dell’incremento', { exact: true }).selectOption('manual');
     await page.getByLabel('Incremento manuale h', { exact: true }).selectOption('1');
+    await page.getByRole('button', { name: 'Stima h senza simulazioni', exact: true }).click();
+    await expect(page.getByText(/^Stima centrale preliminare:/)).toBeVisible();
+    expect(await calculations(page)).toEqual(['prepare']);
+    expect(new URL(page.url()).searchParams.get('analysis')).toBeNull();
+    await page.getByLabel('Numero di simulazioni dell’analisi', { exact: true }).fill('3');
+    expect(await calculations(page)).toEqual(['prepare']);
+    await page.getByLabel('Numero di simulazioni dell’analisi', { exact: true }).fill('2');
     await page.getByRole('button', { name: 'Avvia analisi', exact: true }).click();
     const results = page.getByRole('region', { name: 'Risultati · ' + f.scenario.name, exact: true });
     await expect(results).toContainText('2/2 simulazioni confrontate', { timeout: 60000 });

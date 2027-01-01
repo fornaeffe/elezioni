@@ -46,6 +46,7 @@
     "benchmark:vote-effect": "tsx --tsconfig tsconfig.node.json scripts/acceptance/vote-effect-cli.ts",
     "benchmark:vote-effect:smoke": "tsx --tsconfig tsconfig.node.json scripts/acceptance/vote-effect-cli.ts --smoke",
     "benchmark:vote-effect:preflight": "tsx --tsconfig tsconfig.node.json scripts/acceptance/vote-effect-cli.ts --preflight",
+    "benchmark:vote-effect:profile": "tsx --tsconfig tsconfig.node.json scripts/acceptance/vote-effect-profile.ts",
     "benchmark:common-politics": "playwright test --config playwright.common-resources.config.ts",
     "benchmark:archives": "tsx --tsconfig tsconfig.node.json scripts/acceptance/archive-performance.ts",
     "benchmark:regional-er": "playwright test --config playwright.benchmark.config.ts regional-er-worker.spec.ts",

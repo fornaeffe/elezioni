@@ -8,6 +8,7 @@ import type { RosatellumSeats } from '../execution/rosatellum';
 import { REFORM, type PoliticsScenario } from '../scenario/schema';
 import { activeGenerator } from '../scenario/registry';
 import { canonicalJson } from '../scenario/dependencies';
+import { politicsCentralBallots } from '../execution/central-ballots';
 import { buildVoteEffectCatalogue } from './geography';
 import { createVoteEffectRequest, createVoteEffectSnapshot } from './snapshot';
 import { VoteEffectAccumulator, createVoteEffectResultLayout } from './aggregation';
@@ -57,13 +58,18 @@ export class VoteEffectExecution {
       ? { law: REFORM, seats: seats as SeatTableBundle } : { law: scenario.selection.scrutiny.id, seats: seats as RosatellumSeats });
     return { value, catalogue };
   }
-  prepare(value: unknown, simulations?: number, source?: VoteEffectCheckpoint) {
+  prepare(value: unknown, simulations?: number, source?: VoteEffectCheckpoint, centralPreview = false) {
     return this.exclusive(async () => {
+      const previous = this.prepared?.value;
       this.prepared = undefined;
-      const prepared = await this.prepareValue(voteEffectScenario(value, simulations), source);
+      // Re-enter through the original checkpoint's full scenario, then let the
+      // shared stage cache establish compatibility with the new target/N.
+      const reusable = source ?? (previous?.checkpoint ? { scenario: previous.packet.scenario, checkpoint: previous.checkpoint } : undefined);
+      const prepared = await this.prepareValue(voteEffectScenario(value, simulations), reusable);
       this.prepared = prepared;
       return { snapshot: await createVoteEffectSnapshot(prepared.value.packet.scenario, prepared.value.context.domain,
         prepared.value.packet.scenario.execution.simulations), catalogue: prepared.catalogue,
+        centralBallots: centralPreview ? politicsCentralBallots(prepared.value.packet.inputs) : undefined,
         preparation: prepared.value.preparation, note: prepared.value.note, persistence: this.store.persistence,
         capacity: this.capacity(prepared.value.packet) };
     });

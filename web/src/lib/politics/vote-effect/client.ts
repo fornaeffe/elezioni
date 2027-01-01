@@ -26,9 +26,9 @@ export class VoteEffectClient {
     return this.track(this.rpc.call<VoteEffectInspection>('inspect', { basePath: this.basePath, scenario }));
   }
   prepare(scenario: PoliticsScenario, simulations?: number, source?: VoteEffectCheckpoint,
-    progress?: (p: VoteEffectProgress) => void) {
+    progress?: (p: VoteEffectProgress) => void, centralPreview = false) {
     const revision = ++this.revision;
-    return this.track(this.rpc.call<VoteEffectPreparationView>('prepare', { basePath: this.basePath, scenario, simulations, source },
+    return this.track(this.rpc.call<VoteEffectPreparationView>('prepare', { basePath: this.basePath, scenario, simulations, source, centralPreview },
       p => { if (revision === this.revision) progress?.(p); }));
   }
   start(options: VoteEffectStart, progress?: (p: VoteEffectProgress) => void) {

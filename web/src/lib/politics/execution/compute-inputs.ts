@@ -2,7 +2,7 @@
 import type { PoliticsScenario } from '../scenario/schema';
 import { REFORM, ROSATELLUM } from '../scenario/schema';
 import { requirePair, activeGenerator } from '../scenario/registry';
-import type { M01Settings, M01Data, GeneratedVotes } from '../generation/types';
+import type { M01Settings, M01Data, GeneratedVotes, CentralBallotCounts } from '../generation/types';
 import type { ProjectedMunicipality } from '../generation/m01';
 import { generatePairedMunicipalVotes } from '../generation/m01';
 import { aggregateM01Votes } from '../generation/m01-counts';
@@ -25,6 +25,7 @@ export type PoliticsGeneratorInputs = {
   units: ProjectedMunicipality[]; trace: GeneratedVotes['trace'];
 } | {
   id: 'M02'; settings: M02Settings; assets: FastVoteAssets; context: M02Context;
+  centralBallots: CentralBallotCounts[];
   parents: { fit: FitState['parents']; profiles: ProfileState['parents'] };
 };
 export type PoliticsLegalInputs = {

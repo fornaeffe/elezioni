@@ -11,8 +11,47 @@ export type ReformInputValidation =
   | { readonly valid: true; readonly input: ValidatedReformScrutinyInput; readonly issues: readonly [] }
   | { readonly valid: false; readonly issues: readonly ValidationIssue[] };
 
+// Certificates are local identities, never a serializable flag or a type cast.
+// Only our recursively frozen copies qualify. Object.isFrozen alone would let
+// a shallow-frozen caller retain mutable nested votes/candidatures.
+const certified = new WeakSet<object>();
+const owned = new WeakSet<object>();
+const invariants = new WeakMap<ReformScrutinyInput['candidates'], ValidatedReformScrutinyInput>();
+const chamberVotes = new Set(['ordinaryVotes', 'specialVotes', 'ordinarySlates']);
+const preferences = new Set(['preferences']);
+const renewalField = new Set(['renewal']);
+function sameFields<T extends object>(a: T, b: T, excluded: ReadonlySet<string>) {
+  const keys = Object.keys(a) as (keyof T)[];
+  return keys.length === Object.keys(b).length && keys.every(k => excluded.has(String(k)) || a[k] === b[k]);
+}
+function sameInvariants(a: ReformScrutinyInput, b: ReformScrutinyInput): boolean {
+  if (!sameFields(a, b, renewalField) || a.renewal.kind !== b.renewal.kind) return false;
+  const chambers = (input: ReformScrutinyInput) => input.renewal.kind === 'joint'
+    ? [input.renewal.camera, input.renewal.senato] : [input.renewal.chamber];
+  const previous = chambers(b);
+  return chambers(a).every((c, i) => sameFields(c, previous[i], chamberVotes) &&
+    c.ordinarySlates.length === previous[i].ordinarySlates.length && c.ordinarySlates.every((s, j) =>
+      sameFields(s, previous[i].ordinarySlates[j], preferences)));
+}
+function immutableCopy<T>(value: T, copies = new WeakMap<object, object>()): T {
+  if (value === null || typeof value !== 'object' || owned.has(value)) return value;
+  const prior = copies.get(value);
+  if (prior) return prior as T;
+  const copy = Array.isArray(value) ? [] : Object.create(Object.getPrototypeOf(value));
+  copies.set(value, copy);
+  for (const [key, child] of Object.entries(value)) {
+    const item = immutableCopy(child, copies);
+    if (key === '__proto__') Object.defineProperty(copy, key, { value: item, enumerable: true, writable: true, configurable: true });
+    else copy[key] = item;
+  }
+  Object.freeze(copy); owned.add(copy);
+  return copy as T;
+}
+
 /** Strict, non-coercing boundary. Never migrates legacy snapshots or attributes votes. */
 export function validateReformScrutinyInput(value: unknown): ReformInputValidation {
+  if (value !== null && typeof value === 'object' && certified.has(value))
+    return { valid: true, input: value as ValidatedReformScrutinyInput, issues: [] };
   const issues: ValidationIssue[] = [];
   if (!inputShape.check(value, '$', issues)) return { valid: false, issues };
   const input = value as ReformScrutinyInput;
@@ -22,6 +61,24 @@ export function validateReformScrutinyInput(value: unknown): ReformInputValidati
     v.add('INCOMPATIBLE_RENEWAL', '$.renewal', 'Joint renewal requires the correctly identified Camera and Senato inputs.');
   }
   const chambers = (renewal.kind === 'joint' ? [renewal.camera, renewal.senato] : [renewal.chamber]).map(d => new ChamberContext(v, d));
+  const prior = invariants.get(input.candidates);
+  if (!prior || !sameInvariants(input, prior)) validateFullInput(v, chambers);
+  // Counts, composition, electorate capacity and preference certificates are
+  // checked for EVERY counterfactual, even when immutable candidatures match.
+  else for (const chamber of chambers) validateVotes(chamber);
+  if (v.issues.length) return { valid: false, issues: v.issues };
+  // Keep the public boundary strict and detached. Path-copied counterfactuals
+  // may share only our immutable subtrees; all new data is still fully checked.
+  // Worker/JSON clones lose the certificate and must pass validation again.
+  const frozen = immutableCopy(input) as ValidatedReformScrutinyInput;
+  certified.add(frozen); invariants.set(frozen.candidates, frozen);
+  return { valid: true, input: frozen, issues: [] };
+}
+
+/** Only immutable identity matches can reuse this proof. Compare every field
+ * except votes/preferences; new schema fields conservatively invalidate reuse. */
+function validateFullInput(v: ValidationContext, chambers: readonly ChamberContext[]): void {
+  const input = v.input;
   const uses = new Map<string, CandidateUse[]>();
   for (const chamber of chambers) {
     validatePoliticalLinks(chamber);
@@ -44,9 +101,6 @@ export function validateReformScrutinyInput(value: unknown): ReformInputValidati
   }
   validateBonusLinks(v, chambers);
   validateModelMetadata(v, chambers);
-  if (v.issues.length) return { valid: false, issues: v.issues };
-  // Ownership of a validated payload is separate from the caller's mutable data.
-  return { valid: true, input: structuredClone(input) as ValidatedReformScrutinyInput, issues: [] };
 }
 
 function validateBonusLinks(v: ValidationContext, chambers: readonly ChamberContext[]): void {

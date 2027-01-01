@@ -11,6 +11,7 @@ import { compileM01 } from '../generation/m01-compiler';
 import { preparePairedVoteReferences, generatePairedMunicipalVotes } from '../generation/m01';
 import { aggregateM01Votes } from '../generation/m01-counts';
 import { prepareM02Votes } from '../generation/m02';
+import { m02CentralBallots } from './central-ballots';
 import type { GeneratedVotes } from '../generation/types';
 import { physicalCells } from '../reform-2026/vote-share/physical-cells';
 import { compileSource } from '../reform-2026/vote-share/source-compiler';
@@ -149,14 +150,17 @@ export async function preparePoliticsExecution(value: unknown, readers: Executio
         { maximumWorkspaceBytes: options.maximumWorkspaceBytes }), checkpoint);
       fitState = { parents: { ...fitParents, solver: fit.audit.iterations.some(i => i.solver === 'matrix-free') ? 'matrix-free' : 'dense' }, fit, provenanceId: compiled.provenanceId,
         warnings: compiled.warnings, sampler: { chains: 4, burn: 1000, thin: 2, retention: 'all-accepted-joint-context-draws' } };
-      if (options.cache) options.cache.fit = { key: fitKey, state: fitState };
     }
+    // A verified portable restore must populate the same stage cache as a new
+    // fit. Otherwise preparing its original scenario followed by another N in
+    // a fresh worker silently fits again despite compatible stage parents.
+    if (options.cache) options.cache.fit = { key: fitKey, state: fitState };
     if (!profileState) {
       const cameraProfile = await cooperativeSteps(fitProfilesSteps(compiled.profiles, options.maximumWorkspaceBytes), checkpoint);
       profileState = { parents: profileParents, cameraProfile,
         senateAdapter: prepareSenateAdapter(cameraProfile, s.referenceDate, paired.history), pairedAudit: paired.audit };
-      if (options.cache) options.cache.profiles = { key: profileKey, state: profileState };
     }
+    if (options.cache) options.cache.profiles = { key: profileKey, state: profileState };
     numericStates = { fit: fitState, profiles: profileState };
     const { fit } = fitState, { cameraProfile, senateAdapter } = profileState;
     const assets: FastVoteAssets = { fit, cameraProfile, senateAdapter, modelId: FAST_SHARE_MODEL, numericalVersion: FAST_SHARE_NUMERICS,
@@ -169,7 +173,7 @@ export async function preparePoliticsExecution(value: unknown, readers: Executio
     generationKey = await m02GenerationKey(preparationKey, inputs.fast);
     bonusPlan = law === REFORM ? prepareReferenceBonusPlan(legal!, context!, [], { referenceDate: s.referenceDate, support: prepared.support }) : undefined;
     source = m02AssemblySource(inputs.fast, assets);
-    generatorInputs = { id: 'M02', settings: inputs.fast, assets, context: { geography: law === REFORM ? context!.seats.geography : data.geography, models: data.parameters.models }, parents: { fit: fitState.parents, profiles: profileState.parents } };
+    generatorInputs = { id: 'M02', settings: inputs.fast, assets, centralBallots: m02CentralBallots(prepared), context: { geography: law === REFORM ? context!.seats.geography : data.geography, models: data.parameters.models }, parents: { fit: fitState.parents, profiles: profileState.parents } };
     generateVotes = simulation => {
       const result = prepared.run(simulation);
       if (bonusPlan) result.trace.bonusSelection = { policy: bonusPlan.policy, referenceDate: bonusPlan.referenceDate,

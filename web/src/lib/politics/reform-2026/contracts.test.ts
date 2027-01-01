@@ -33,6 +33,39 @@ describe('R26-05 versioned input boundary', () => {
     f.candidates[0].name = 'Changed';
     expect(result.candidates[0].name).not.toBe('Changed');
   });
+  it('reuses only immutable identity certificates and revalidates transport clones', () => {
+    const input = valid(jointFixture());
+    expect(valid(input)).toBe(input);
+    expect(Object.isFrozen(input.candidates[0])).toBe(true);
+    expect(() => Object.assign(input.candidates[0], { birthDate: '2026-01-01' })).toThrow();
+    const transported = structuredClone(input);
+    expect(valid(transported)).not.toBe(transported);
+    expect(issues({ ...transported, simulationId: 0 }).length).toBeGreaterThan(0);
+    // A caller's freeze is no proof of shape or legal validity.
+    expect(issues(Object.freeze({ ...transported, simulationId: 0 })).length).toBeGreaterThan(0);
+  });
+  it('shares certified immutable branches while checking every changed counterfactual', () => {
+    const input = valid(jointFixture());
+    const changed = valid({ ...input, simulationId: input.simulationId + 1 });
+    expect(changed.candidates).toBe(input.candidates);
+    expect(changed.renewal).toBe(input.renewal);
+    expect(issues({ ...input, candidates: [{ ...input.candidates[0], birthDate: '2026-01-01' }, ...input.candidates.slice(1)] })
+      .some(i => i.code === 'INVALID_CANDIDATURE')).toBe(true);
+  });
+  it('retains the full diagnostics for invalid vote changes and invalid borrowed candidatures/endowments', () => {
+    const base = valid(jointFixture());
+    if (base.renewal.kind !== 'joint') throw new Error('Expected joint input');
+    const c = base.renewal.camera;
+    const changes = [
+      { ...c, ordinaryVotes: c.ordinaryVotes.map((r, i) => i ? r : { ...r, electorate: { ...r.electorate, electors: 0 } }) },
+      { ...c, ordinarySlates: c.ordinarySlates.map((s, i) => i ? s : { ...s, candidateIds: s.candidateIds.slice(1) }) },
+      { ...c, colleges: c.colleges.map((s, i) => i ? s : { ...s, seatsWithoutBonus: s.seatsWithoutBonus + 1 }) },
+    ];
+    for (const camera of changes) {
+      const input = { ...base, renewal: { ...base.renewal, camera } };
+      expect(issues(input)).toEqual(issues(structuredClone(input)));
+    }
+  });
   it.each([0, 2, '1'])('rejects envelope version %s rather than silently migrating it', schemaVersion => {
     expect(issues({ ...jointFixture(), schemaVersion })[0].code).toBe('INVALID_SHAPE');
   });

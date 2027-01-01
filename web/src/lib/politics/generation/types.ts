@@ -11,6 +11,9 @@ export type M01Data = Pick<ReformGenerationSnapshot,
   models: Pick<ReformGenerationSnapshot['models'], 'version' | 'chambers'>;
 };
 export interface CollegeCounts { electors: number; votes: Map<string, number> }
+/** Deterministic reference surface, NOT E[V] under the full nonlinear model.
+ * Fractional valid totals are estimates, never legal scrutiny input. */
+export interface CentralBallotCounts { chamber: import('../scenario/schema').Chamber; collegeId: string; electors: number; validVotes: number }
 export interface GeneratedVotes { counts: Map<string, CollegeCounts>; trace: GenerationTrace }
 export function m01Data(snapshot: ReformGenerationSnapshot): M01Data {
   return { ...snapshot, geography: snapshot.seats.geography };

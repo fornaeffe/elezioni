@@ -9,11 +9,14 @@ import type { VoteEffectHandoff } from './handoff';
 import type { VoteEffectCatalogue } from './types';
 import type { VoteEffectSessionView, VoteEffectSessionSummary } from './session';
 import type { VoteEffectEvidencePage } from './store';
+import type { CentralBallotCounts } from '../generation/types';
+import { centralVoteEffectIncrement } from './central-preview';
+import { MAX_POLITICS_SIMULATIONS } from '../execution/simulation-limits';
 import { chooseVoteEffectDestination, defaultVoteEffectForm, voteEffectFormErrors, voteEffectFormSelection,
   voteEffectPageKey, voteEffectPageOwner, voteEffectPhaseLabel, voteEffectViewSummary, type VoteEffectForm, type VoteEffectFields } from './page-model';
 
 type Runtime = Pick<VoteEffectClient, 'inspect' | 'prepare' | 'start' | 'resume' | 'load' | 'index' | 'delete' | 'evidence' | 'storage' | 'cancel' | 'close'>;
-export type VoteEffectPageOperation = 'restore' | 'source' | 'run' | 'resume' | 'load' | 'delete' | 'storage' | 'evidence' | 'save' | 'export';
+export type VoteEffectPageOperation = 'restore' | 'source' | 'estimate' | 'run' | 'resume' | 'load' | 'delete' | 'storage' | 'evidence' | 'save' | 'export';
 export interface VoteEffectPageFailure { operation: VoteEffectPageOperation; diagnostic: ErrorDiagnostic }
 interface Ports {
   runtime: Runtime; storage: Pick<Storage, 'getItem' | 'setItem'>;
@@ -34,6 +37,13 @@ export class VoteEffectPageController {
   evidenceLoading = false;
   private epoch = 0; private readEpoch = 0;
   private inputEpoch = 0;
+  private central?: { scenario: PoliticsScenario; ballots: CentralBallotCounts[] };
+  private preparedFor?: { scenario: PoliticsScenario; simulations: number };
+  get incrementPreview() {
+    const selection = this.scenario && this.catalogue && voteEffectFormSelection(this.scenario, this.catalogue, this.form);
+    if (!selection || this.central?.scenario !== this.scenario || !Number.isSafeInteger(this.form.simulations) || this.form.simulations < 1 || this.form.simulations > MAX_POLITICS_SIMULATIONS) return null;
+    return centralVoteEffectIncrement(selection, this.central.ballots, this.form.simulations);
+  }
   constructor(private readonly ports: Ports) { this.status = 'Scegli uno scenario'; }
   private changed() { if (!this.disposed) this.ports.changed(); }
   private fail(operation: VoteEffectPageOperation, e: unknown) {
@@ -97,6 +107,7 @@ export class VoteEffectPageController {
     if (this.busy || this.disposed) return;
     const token = ++this.epoch;
     this.busy = true; this.cancelling = false; this.error = null; this.fields = {}; this.catalogue = null;
+    this.central = undefined; this.preparedFor = undefined;
     this.status = 'Verifica dello scenario'; this.progress = null; this.changed();
     try {
       const scenario = parsePoliticsScenario(value), info = await this.ports.runtime.inspect(scenario);
@@ -177,15 +188,47 @@ export class VoteEffectPageController {
       }
     }
   }
+  async estimateIncrement() {
+    if (this.busy || this.disposed) return;
+    this.fields = voteEffectFormErrors(this.scenario, this.catalogue, this.form); this.changed();
+    if (Object.keys(this.fields).length || !this.scenario) return;
+    if (this.central?.scenario === this.scenario) {
+      this.status = 'Stima centrale di h aggiornata · analisi non avviata'; this.changed(); return;
+    }
+    const token = ++this.epoch, scenario = this.scenario, simulations = this.form.simulations;
+    this.busy = true; this.cancelling = false; this.error = null; this.progress = null;
+    this.preparedFor = undefined; this.status = 'Preparazione della stima centrale di h'; this.changed();
+    try {
+      const prepared = await this.ports.runtime.prepare(scenario, simulations, undefined, p => {
+        if (!this.disposed && token === this.epoch && !this.cancelling) { this.progress = p; this.changed(); }
+      }, true);
+      if (this.disposed || this.cancelling || token !== this.epoch) return;
+      if (!prepared.centralBallots) throw new Error('VOTE_EFFECT_MISSING_CENTRAL_PREVIEW');
+      this.central = { scenario, ballots: prepared.centralBallots };
+      this.preparedFor = { scenario, simulations };
+      this.note = prepared.note ?? prepared.preparation.note ?? ''; this.persistence = prepared.persistence;
+      this.status = 'Stima centrale di h disponibile · analisi non avviata';
+    } catch (e) {
+      if (!this.disposed && token === this.epoch && !this.cancelling) { this.fail('estimate', e); this.status = 'Stima centrale non disponibile'; }
+    } finally {
+      if (!this.disposed && token === this.epoch) {
+        if (this.cancelling) this.status = 'Stima centrale annullata';
+        this.busy = false; this.cancelling = false; this.progress = null; this.changed();
+      }
+    }
+  }
   async run() {
+    if (this.busy || this.disposed) return;
     this.fields = voteEffectFormErrors(this.scenario, this.catalogue, this.form); this.changed();
     if (Object.keys(this.fields).length || !this.scenario || !this.catalogue) return;
     const scenario = structuredClone(this.scenario), f = { ...this.form }, selection = voteEffectFormSelection(scenario, this.catalogue, f)!;
     const id = this.ports.uuid();
     await this.execute('run', id, async token => {
-      const prepared = await this.ports.runtime.prepare(scenario, f.simulations, undefined, p => this.receive(token, p, id));
+      const reused = this.preparedFor?.scenario === this.scenario && this.preparedFor.simulations === f.simulations;
+      this.preparedFor = undefined;
+      const prepared = reused ? null : await this.ports.runtime.prepare(scenario, f.simulations, undefined, p => this.receive(token, p, id));
       if (this.disposed || this.cancelling || token !== this.epoch) return null;
-      this.note = prepared.note ?? prepared.preparation.note ?? ''; this.persistence = prepared.persistence;
+      if (prepared) { this.note = prepared.note ?? prepared.preparation.note ?? ''; this.persistence = prepared.persistence; }
       return this.ports.runtime.start({ id, owner: voteEffectPageOwner, mode: f.mode, destinations: selection.destinations.map(d => d.location),
         increment: f.increment === 'automatic' ? { kind: 'automatic' } : { kind: 'manual', votes: f.votes } }, p => this.receive(token, p, id));
     });
@@ -193,6 +236,7 @@ export class VoteEffectPageController {
   async resume() {
     if (!this.viewed) return;
     const id = this.viewed.id;
+    this.preparedFor = undefined;
     await this.execute('resume', id, token => this.ports.runtime.resume(id, voteEffectPageOwner, p => this.receive(token, p, id)));
   }
   async cancel() {
@@ -226,6 +270,7 @@ export class VoteEffectPageController {
   async switchStorage(temporary: boolean) {
     if (this.busy) return;
     this.busy = true; this.error = null; this.progress = null; this.changed();
+    this.preparedFor = undefined;
     try {
       await this.ports.runtime.storage(temporary ? 'temporary' : 'persistent', temporary && this.viewed ? { id: this.viewed.id, owner: voteEffectPageOwner } : undefined);
       if (this.disposed) return;

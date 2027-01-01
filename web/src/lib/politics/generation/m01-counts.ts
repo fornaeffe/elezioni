@@ -4,7 +4,9 @@ import { apportion, generationRng, sum } from '../reform-2026/generation-math';
 /** Controlled integer reconstruction of historical municipal support to the
  * reform geography. Census weights are an estimate of geographic voting shares,
  * not observed submunicipal turnout. Preserve municipal votes and elector totals. */
-export function aggregateM01Votes(s: M01Settings, snapshot: M01Data, generated: readonly GeneratedMunicipalVotes[], simulationId: number): Map<string, CollegeCounts> {
+export function aggregateM01Votes(s: M01Settings, snapshot: M01Data, generated: readonly GeneratedMunicipalVotes[], simulationId: number | null): Map<string, CollegeCounts> {
+  // null is the deterministic central preview, never a simulation identity.
+  const random = (...scope: (string | number)[]) => simulationId === null ? undefined : generationRng(s.seed, simulationId, ...scope);
   const result = new Map<string, CollegeCounts>();
   const colleges = new Map(snapshot.geography.colleges.map(c => [c.id, c]));
   const filing = new Map(s.coverage.map(c => [c.collegeId, new Set(c.listIds)]));
@@ -18,7 +20,7 @@ export function aggregateM01Votes(s: M01Settings, snapshot: M01Data, generated: 
     for (const m of memberships.get(`${row.chamber}:${row.municipalityCode}`) ?? []) units.set(m.collegeId, (units.get(m.collegeId) ?? 0) + m.population);
     const ids = [...units.keys()].sort(), weights = ids.map(id => units.get(id)!);
     if (!ids.length) throw new RangeError(`Missing ${row.chamber} municipality membership ${row.municipalityCode}`);
-    const remaining = apportion(row.electors, weights, generationRng(s.seed, simulationId, 'geography-electors', row.chamber, row.municipalityCode));
+    const remaining = apportion(row.electors, weights, random('geography-electors', row.chamber, row.municipalityCode));
     ids.forEach((id, i) => { const r = result.get(id) ?? { electors: 0, votes: new Map() }; r.electors += remaining[i]; result.set(id, r); });
     for (const vote of row.votes) {
       const eligible = ids.map(id => !!filing.get(id)?.has(vote.listId));
@@ -27,7 +29,7 @@ export function aggregateM01Votes(s: M01Settings, snapshot: M01Data, generated: 
       while (pending > 0) {
         const support = weights.map((w, i) => eligible[i] && remaining[i] ? w : 0);
         if (!sum(support)) throw new RangeError(`Municipal votes conflict with college filing/capacity ${row.municipalityCode}/${vote.listId}`);
-        const proposal = apportion(pending, support, generationRng(s.seed, simulationId, 'geography-votes', row.chamber, row.municipalityCode, vote.listId, pending));
+        const proposal = apportion(pending, support, random('geography-votes', row.chamber, row.municipalityCode, vote.listId, pending));
         const accepted = proposal.map((n, i) => Math.min(n, remaining[i]));
         accepted.forEach((n, i) => { remaining[i] -= n; allocated[i] += n; }); pending -= sum(accepted);
       }

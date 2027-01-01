@@ -234,6 +234,17 @@ export function preparePairedVoteReferences(scenario: M01Settings, snapshot: M01
 }
 
 export interface GeneratedMunicipalVotes { chamber: Chamber; municipalityCode: string; electors: number; abstention: number; votes: { listId: string; votes: number }[] }
+/** No shocks, measurement draws or rounding streams. Keep the same municipal
+ * basis and normalization as generation, with stable input-order ties. */
+export function centralMunicipalVotes(s: M01Settings, prepared: readonly ProjectedMunicipality[]): GeneratedMunicipalVotes[] {
+  return prepared.flatMap(u => renewedChamberIds(s).map(ch => {
+    const p = u[ch], ids = [...p.shares.keys()];
+    const probabilities = [...ids.map(id => (p.shares.get(id) ?? 0) * (1 - p.abstention)), p.abstention];
+    const counts = apportion(u.municipality[ch].electors, probabilities.map(p => Math.round(p * 1e12)));
+    return { chamber: ch, municipalityCode: u.municipality.code, electors: u.municipality[ch].electors,
+      abstention: counts.at(-1)!, votes: ids.map((listId, i) => ({ listId, votes: counts[i] })) };
+  }));
+}
 export function generatePairedMunicipalVotes(s: M01Settings, snapshot: M01Data, prepared: readonly ProjectedMunicipality[], simulationId: number): GeneratedMunicipalVotes[] {
   const profile = snapshot.models.chambers.profiles.find(p => p.id === s.chamberProfileId)!;
   const sigma = snapshot.models.chambers.sigmaPerSqrtDay;

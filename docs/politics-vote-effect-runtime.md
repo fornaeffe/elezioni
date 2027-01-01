@@ -25,6 +25,15 @@ avviano fitting o scrutini. Il pulsante di avvio è l'unico ingresso per una
 nuova analisi. Sono disponibili annullamento e ripresa del prefisso salvato,
 cancellazione e scelta esplicita della memoria temporanea dopo errori di storage.
 
+VE-06 aggiunge **Stima h senza simulazioni**: prepara il modello e mostra una
+proiezione centrale preliminare, senza generazione casuale di voti o scrutini.
+M02 può richiedere il fitting. Il valore non è l'attesa matematica e non
+certifica i limiti comuni: la pianificazione conferma h su tutti gli ID.
+La preparazione già posseduta è riutilizzata all'avvio con scenario e N uguali;
+per un nuovo N gli stati numerici passano dai controlli ordinari di riuso.
+Destinazioni e N aggiornano il suggerimento in memoria senza nuovi calcoli.
+[Decisioni e limiti della stima](politics-vote-effect-optimizations.md).
+
 Le tabelle espongono le tre misure, $E[\delta]/h$, conteggi osservati e copertura.
 I limiti dovuti agli esiti ignoti non sono intervalli di confidenza Monte Carlo.
 Anche quattro eventi restano consultabili; zero eventi non dimostra probabilità
@@ -51,10 +60,12 @@ Il flusso è:
 
 1. `inspect(scenario)`: valida scenario e metadata verificati e costruisce il
    catalogo dei collegi, senza leggere i chunk dei voti, fare fitting o scrutini.
-2. `prepare(scenario, N, source?, progress?)`: valida lo scenario, usa $N$
+2. `prepare(scenario, N, source?, progress?, centralPreview?)`: valida lo scenario, usa $N$
    indipendente dal draft e prepara gli input. Il valore predefinito è 1.000;
    qualunque intero positivo entro il limite comune di metadata è ammesso.
    Restituisce snapshot, catalogo delle destinazioni, riuso e capacità stimata.
+   Con `centralPreview=true` include i conteggi centrali fisici; il valore
+   predefinito non li trasferisce alla pagina.
 3. `start({ id, owner, destinations, mode?, increment? }, progress?)`: crea una
    sessione indipendente e svolge pianificazione e confronti. In un rinnovo
    congiunto `mode` predefinito è `joint`; l'incremento è automatico salvo
@@ -101,6 +112,12 @@ normale contesto di casualità appena inizializzato. Gli input modificati
 mantengono elettorato, voti alle altre liste e preferenze originali. I risultati
 completi e le matrici dei delta non vengono conservati: il worker restituisce
 delta compatti e diagnostica, il coordinatore aggiorna le sette colonne VE-02.
+
+Il confine riforma restituisce input validati immutabili: scrutinio ordinario
+e controfattuali riusano i certificati locali e i sottoalberi immutabili.
+Voti, capacità e preferenze modificati restano verificati; copie di trasporto
+o dati esterni attraversano la validazione completa. Gli indici del recupero
+e le graduatorie di preferenze sono locali alla singola chiamata di scrutinio.
 
 Un ID non generabile nella pianificazione conserva il proprio errore e viene
 contabilizzato come ignoto nei confronti, senza ritentare la generazione.

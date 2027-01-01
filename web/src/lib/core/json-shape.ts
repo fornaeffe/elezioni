@@ -55,6 +55,9 @@ function object<S extends Record<string, Schema<unknown>>>(fields: S): Schema<
   { readonly [K in Exclude<keyof S, OptionalKeys<S>>]: Value<S[K]> } &
   { readonly [K in OptionalKeys<S>]?: Value<S[K]> }
 > {
+  // Compile the schema once, rather than allocate the same field-entry arrays
+  // for every candidate, preference certificate and repeated validation.
+  const entries = Object.entries(fields);
   return { check(v, p, e) {
     if (typeof v !== 'object' || v === null || Array.isArray(v) ||
         ![Object.prototype, null].includes(Object.getPrototypeOf(v))) {
@@ -64,7 +67,7 @@ function object<S extends Record<string, Schema<unknown>>>(fields: S): Schema<
     for (const key of Object.keys(row)) if (!Object.hasOwn(fields, key)) {
       e.push(issue(`${p}.${key}`, 'Unexpected field; representations cannot be mixed.')); valid = false;
     }
-    for (const [key, schema] of Object.entries(fields)) {
+    for (const [key, schema] of entries) {
       if (!Object.hasOwn(row, key)) { if (!schema.optional) { e.push(issue(`${p}.${key}`, 'Required field is missing.')); valid = false; } }
       else if (!schema.check(row[key], `${p}.${key}`, e)) valid = false;
     }

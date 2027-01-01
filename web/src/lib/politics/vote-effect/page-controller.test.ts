@@ -58,6 +58,30 @@ describe('vote-effect page lifecycle', () => {
     await t.controller.useScenario(t.f.scenario, 'file'); t.configure(); t.controller.changeForm({ simulations: 0 }); await t.controller.run();
     expect(t.controller.fields.simulations).toBeTruthy(); expect(t.runtime.prepare).not.toHaveBeenCalled();
   });
+  it('prepares an advisory central h before start and reuses the prepared model without creating a session', async () => {
+    const t = await setup(); await t.controller.initialize(null); await t.controller.useCurrentDraft(); t.configure();
+    const centralBallots = t.f.view.request.selection.destinations.flatMap(d => d.physical.map(p =>
+      ({ chamber: d.location.chamber, collegeId: p.collegeId, electors: 2000, validVotes: 1500 })));
+    t.runtime.prepare.mockResolvedValue({ centralBallots, preparation: { note: '' }, persistence: 'persistent' } as Awaited<ReturnType<VoteEffectClient['prepare']>>);
+    await t.controller.estimateIncrement();
+    expect(t.runtime.prepare).toHaveBeenCalledWith(t.f.scenario, 5, undefined, expect.any(Function), true);
+    expect(t.runtime.start).not.toHaveBeenCalled(); expect(t.controller.viewed).toBeNull();
+    expect(t.controller.incrementPreview?.increment).toBe(10);
+    await t.controller.estimateIncrement(); expect(t.runtime.prepare).toHaveBeenCalledOnce();
+    // View-only recalculation never starts preparation or scrutiny.
+    t.controller.changeForm({ simulations: 100000 }); expect(t.controller.incrementPreview?.increment).toBe(1);
+    t.controller.changeForm({ simulations: 5 }); await t.controller.run();
+    expect(t.runtime.prepare).toHaveBeenCalledOnce(); expect(t.runtime.start).toHaveBeenCalledOnce();
+    await t.controller.useScenario(t.f.scenario, 'another source'); expect(t.controller.incrementPreview).toBeNull();
+  });
+  it('ignores a cancelled estimate without publishing a preview or starting a session', async () => {
+    const t = await setup(); await t.controller.initialize(null); await t.controller.useCurrentDraft(); t.configure();
+    const pending = deferred<Awaited<ReturnType<VoteEffectClient['prepare']>>>(); t.runtime.prepare.mockImplementation(() => pending.promise);
+    const estimation = t.controller.estimateIncrement(); await t.controller.cancel();
+    pending.resolve({ centralBallots: [], preparation: { note: '' }, persistence: 'persistent' } as unknown as Awaited<ReturnType<VoteEffectClient['prepare']>>);
+    await estimation; expect(t.controller.incrementPreview).toBeNull(); expect(t.runtime.start).not.toHaveBeenCalled();
+    expect(t.controller.busy).toBe(false); expect(t.controller.error).toBeNull();
+  });
   it('clears prior operation progress when consulting a saved result or configuring another analysis', async () => {
     const t = await setup(); await t.controller.initialize(null); await t.controller.useCurrentDraft(); t.configure();
     await t.controller.run(); expect(t.controller.progress?.phase).toBe('planning');

@@ -99,7 +99,7 @@ interface Route { readonly id: string; readonly law: string; readonly node: Node
  * availability, rather than an invented extra quota, bounds repeated recovery.
  */
 export function recoverInitialSeats(input: RecoveryInput, execution: ScrutinyExecutionContext): InitialRecoveryResult {
-  preflight(input);
+  const { colleges, figures, rankings: preferenceRankings } = preflight(input);
   const { chamber: c, initial } = input;
   const simulationId = initial.simulationId;
   let seats = structuredClone([...initial.seats]);
@@ -114,6 +114,10 @@ export function recoverInitialSeats(input: RecoveryInput, execution: ScrutinyExe
   // including a sole destination or bonus replacement. Apply before ranking.
   // Use original final allocation targets, never counts changed by recovery.
   const eligible = new Set(input.eligibleLists.filter(r => r.ordinarySeats > 0).map(r => key(r.territoryId, r.listId)));
+  // These communications do not change between vacancies or recovery rounds.
+  // Eligibility of people/reservations is deliberately still checked per seat.
+  const slates = order(c.ordinarySlates.filter(s => eligible.has(key(colleges.get(s.collegeId)!.territoryId, s.listId))), s => key(s.collegeId, s.listId));
+  const at = (s: OrdinarySlate) => colleges.get(s.collegeId)!.territoryId;
   const excludedLists = order(input.eligibleLists.filter(r => r.ordinarySeats === 0), r => key(r.territoryId, r.listId))
     .map(({ territoryId, listId }) => ({ territoryId, listId, reason: 'zero-territorial-entitlement' as const }));
   const released = new Set([...initial.released.map(r => r.seatId), ...initial.seats.flatMap(s =>
@@ -148,12 +152,11 @@ export function recoverInitialSeats(input: RecoveryInput, execution: ScrutinyExe
       // ties, so irrelevant downstream routes never perturb the random stream.
       const leaves = new Map<string, Leaf | null>();
       function candidate(slate: OrdinarySlate): Leaf | null {
-        const territoryId = c.colleges.find(t => t.id === slate.collegeId)!.territoryId;
+        const territoryId = colleges.get(slate.collegeId)!.territoryId;
         if (!eligible.has(key(territoryId, slate.listId))) return null;
         const id = key(slate.collegeId, slate.listId);
         if (leaves.has(id)) return leaves.get(id)!;
-        const f = [...input.figures.colleges, ...input.figures.taaProportional].find(f => f.collegeId === slate.collegeId)!;
-        const ranking = rankPreferenceCandidates(slate, f.figures);
+        const ranking = preferenceRankings.get(slate)!;
         const ids = [ranking.capolistaId, ...(ranking.status === 'complete' ? ranking.candidates.map(p => p.candidateId) : [])];
         const inspect = (candidateId: string) => {
           const state = people.get(candidateId)!.availability.kind !== 'available' ? 'unavailable' : uncertain.has(candidateId) ? 'unresolved-election' :
@@ -177,8 +180,6 @@ export function recoverInitialSeats(input: RecoveryInput, execution: ScrutinyExe
           { kind: 'candidate', slate, candidateId: null, reason: 'missing-preferences' } : null;
         leaves.set(id, leaf); return leaf;
       }
-      const slates = order(c.ordinarySlates.filter(s => eligible.has(key(c.colleges.find(t => t.id === s.collegeId)!.territoryId, s.listId))), s => key(s.collegeId, s.listId));
-      const at = (s: OrdinarySlate) => c.colleges.find(t => t.id === s.collegeId)!.territoryId;
       function rank(id: string, criterion: Branch['criterion'], options: { id: string; node: Node | null; value: ExactFraction | null; remainder: RecoveryRemainder | null }[]): Branch | null {
         const active = options.flatMap(o => o.node ? [{ ...o, node: o.node }] : []);
         const ordered = order(active, o => o.id).sort((a, b) => {
@@ -229,7 +230,7 @@ export function recoverInitialSeats(input: RecoveryInput, execution: ScrutinyExe
         // coalition-list decimals precede that college percentage comparison.
         const members = memberIds(subject).map(listId => {
           const options = slates.filter(s => at(s) === territoryId && s.listId === listId).map(s => {
-            const f = [...input.figures.colleges, ...input.figures.taaProportional].find(f => f.collegeId === s.collegeId)!;
+            const f = figures.get(s.collegeId)!;
             const percentage = f.figures.lists.find(l => l.listId === listId)!.percentage;
             return { id: s.collegeId, node: candidate(s), value: percentage.status === 'defined' ? percentage.value : null, remainder: null };
           });
@@ -310,8 +311,7 @@ export function recoverInitialSeats(input: RecoveryInput, execution: ScrutinyExe
         const t = at(leaf.slate);
         const electedAt: SeatLocation = { chamber: c.chamber, territoryId: t, collegeId: leaf.slate.collegeId,
           subject: seat.entitlement.subject, listId: leaf.slate.listId };
-        const f = [...input.figures.colleges, ...input.figures.taaProportional].find(f => f.collegeId === leaf.slate.collegeId)!;
-        const ranking = rankPreferenceCandidates(leaf.slate, f.figures);
+        const ranking = preferenceRankings.get(leaf.slate)!;
         election = { source: 'ordinary-recovery', seat: { seatId: seat.seatId, category: seat.category, entitlement: seat.entitlement, status: 'filled', electedAt, candidateId: leaf.candidateId },
           role: seat.category === 'bonus' ? 'bonus' : leaf.candidateId === ranking.capolistaId ? 'capolista' : 'preference', affiliationListId: leaf.slate.listId,
           listPercentage: ranking.listPercentage, individualPercentage: ranking.status === 'complete' ? ranking.candidates.find(p => p.candidateId === leaf.candidateId)?.percentage ?? null : null };
@@ -366,7 +366,24 @@ export function recoverInitialSeats(input: RecoveryInput, execution: ScrutinyExe
   return finish();
 }
 
-function preflight({ chamber: c, candidates, figures, initial, eligibleLists, remainders }: RecoveryInput): void {
+function preflight({ chamber: c, candidates, figures, initial, eligibleLists, remainders }: RecoveryInput) {
+  // Retain first-match behavior of the former find calls. Figure multiplicity
+  // is checked separately, including at the public stage boundary.
+  const firstBy = <T>(rows: readonly T[], id: (r: T) => string) => {
+    const map = new Map<string, T>();
+    for (const row of rows) if (!map.has(id(row))) map.set(id(row), row);
+    return map;
+  };
+  const colleges = firstBy(c.colleges, r => r.id), territories = firstBy(c.territories, r => r.id);
+  const lists = firstBy(c.lists, r => r.id), coalitions = firstBy(c.coalitions, r => r.id);
+  const figureRows = [...figures.colleges, ...figures.taaProportional];
+  const figureIndex = firstBy(figureRows, r => r.collegeId);
+  const multiplicity = new Map<string, number>();
+  for (const row of figureRows) multiplicity.set(row.collegeId, (multiplicity.get(row.collegeId) ?? 0) + 1);
+  const rankings = new Map<OrdinarySlate, ReturnType<typeof rankPreferenceCandidates>>();
+  const retained = firstBy(initial.retained, r => r.seat.seatId);
+  const entitlement = new Set(eligibleLists.filter(r => r.ordinarySeats > 0).map(r => key(r.territoryId, r.listId)));
+  const slateKeys = new Set(c.ordinarySlates.map(s => key(s.collegeId, s.listId)));
   const unique = (ids: readonly string[]) => ids.every(Boolean) && new Set(ids).size === ids.length;
   if (initial.chamber !== c.chamber || !Number.isSafeInteger(initial.simulationId) || initial.simulationId < 0 ||
       !unique(candidates.map(p => p.id)) || !unique(initial.seats.map(s => s.seatId)) ||
@@ -374,35 +391,37 @@ function preflight({ chamber: c, candidates, figures, initial, eligibleLists, re
       !unique(remainders.map(r => r.id)) || !unique(remainders.map(r => key(r.territoryId, r.collegeId, subjectKey(r.subject)))) ||
       !unique(eligibleLists.map(r => key(r.territoryId, r.listId)))) throw new RangeError('Supply matching unique recovery communications');
   const people = new Map(candidates.map(p => [p.id, p]));
-  const validSubject = (s: Subject) => s.kind === 'list' ? c.lists.some(l => l.id === s.id) : c.coalitions.some(g => g.id === s.id);
+  const validSubject = (s: Subject) => s.kind === 'list' ? lists.has(s.id) : coalitions.has(s.id);
   for (const r of remainders) {
-    if (!c.territories.some(t => t.id === r.territoryId) || (r.collegeId !== null && !c.colleges.some(t => t.id === r.collegeId && t.territoryId === r.territoryId && t.kind !== 'special-uninominal')) ||
+    const college = r.collegeId === null ? undefined : colleges.get(r.collegeId);
+    if (!territories.has(r.territoryId) || (r.collegeId !== null && (!college || college.territoryId !== r.territoryId || college.kind === 'special-uninominal')) ||
         !validSubject(r.subject) || !['unused', 'used', 'consumed'].includes(r.state) ||
         (r.value && compareExact(exactFraction(r.value.numerator, r.value.denominator), exactFraction(1)) >= 0)) throw new RangeError('Invalid recovery remainder');
   }
-  for (const r of eligibleLists) if (!c.territories.some(t => t.id === r.territoryId) || !c.lists.some(l => l.id === r.listId) ||
+  for (const r of eligibleLists) if (!territories.has(r.territoryId) || !lists.has(r.listId) ||
       !Number.isSafeInteger(r.ordinarySeats) || r.ordinarySeats < 0) throw new RangeError('Supply known recovery admission and nonnegative territorial entitlement');
   if (!unique(c.ordinarySlates.map(s => key(s.collegeId, s.listId)))) throw new RangeError('Duplicate recovery slate');
   for (const s of c.ordinarySlates) {
-    const college = c.colleges.find(t => t.id === s.collegeId);
-    const fs = [...figures.colleges, ...figures.taaProportional].filter(f => f.collegeId === s.collegeId);
-    if (!college || college.kind === 'special-uninominal' || !c.lists.some(l => l.id === s.listId) || !s.candidateIds.length || !unique(s.candidateIds) ||
-        s.candidateIds.some(id => !people.has(id)) || fs.length !== 1) throw new RangeError('Supply filed recovery slates and matching figures');
-    rankPreferenceCandidates(s, fs[0].figures);
+    const college = colleges.get(s.collegeId);
+    const f = figureIndex.get(s.collegeId);
+    if (!college || college.kind === 'special-uninominal' || !lists.has(s.listId) || !s.candidateIds.length || !unique(s.candidateIds) ||
+        s.candidateIds.some(id => !people.has(id)) || multiplicity.get(s.collegeId) !== 1) throw new RangeError('Supply filed recovery slates and matching figures');
+    rankings.set(s, rankPreferenceCandidates(s, f!.figures));
   }
   for (const s of initial.seats) {
     const location = s.entitlement;
-    const election = initial.retained.find(e => e.seat.seatId === s.seatId);
+    const election = retained.get(s.seatId);
     const subjectMatchesList = location.subject.kind === 'list' ? location.listId === location.subject.id :
-      c.coalitions.find(g => g.id === location.subject.id)?.listIds.includes(location.listId ?? '');
-    if (location.chamber !== c.chamber || !c.territories.some(t => t.id === location.territoryId) || !validSubject(location.subject) ||
-        (s.category !== 'bonus' && !c.colleges.some(t => t.id === location.collegeId && t.territoryId === location.territoryId)) ||
+      coalitions.get(location.subject.id)?.listIds.includes(location.listId ?? '');
+    if (location.chamber !== c.chamber || !territories.has(location.territoryId) || !validSubject(location.subject) ||
+        (s.category !== 'bonus' && (location.collegeId === null || colleges.get(location.collegeId)?.territoryId !== location.territoryId)) ||
         (['ordinary', 'taa-proportional'].includes(s.category) && (!subjectMatchesList ||
-          !eligibleLists.some(r => r.territoryId === location.territoryId && r.listId === location.listId && r.ordinarySeats > 0) ||
-          !c.ordinarySlates.some(t => t.collegeId === location.collegeId && t.listId === location.listId))) ||
+          !entitlement.has(key(location.territoryId, location.listId)) ||
+          !slateKeys.has(key(location.collegeId, location.listId)))) ||
         (s.category === 'bonus' && (location.collegeId !== null || location.listId !== (location.subject.kind === 'list' ? location.subject.id : null))) ||
         (s.status === 'filled' && (!election || JSON.stringify(election.seat) !== JSON.stringify(s) || people.get(s.candidateId)?.availability.kind !== 'available')) ||
         (s.status !== 'filled' && election)) throw new RangeError('Invalid recovery seat or retained election');
   }
   if (initial.retained.some(e => !initial.seats.some(s => s.seatId === e.seat.seatId))) throw new RangeError('Unknown retained seat');
+  return { colleges, figures: figureIndex, rankings };
 }

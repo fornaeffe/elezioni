@@ -121,7 +121,9 @@ describe('standalone vote-effect execution and durable prefixes', () => {
     const ordinary = await prepareVoteEffectSource(f.runtime, target, bad);
     expect(ordinary.note).toContain('facoltativo');
     await expect(prepareVoteEffectSource(f.runtime, target, bad, true)).rejects.toThrow();
+    f.cache.clear(); // The preview's owned checkpoint, rather than a live fit cache, must enable reuse.
     const view = await f.e.prepare(target, 2); expect(view.snapshot.scenarioSha256).not.toEqual(f.view.snapshot.scenarioSha256);
+    expect(view.preparation.reuse).toEqual({ fit: true, profiles: true });
   }, 60_000);
 
   it('retains failed base/alternative diagnostics and does not retry unavailable generation', async () => {

@@ -17,14 +17,15 @@ export const logistic = (x: number): number => 1 / (1 + Math.exp(-x));
 
 /** Integer reconstruction for statistical preparation, never legal scrutiny.
  * Exact integer weights use BigInt, with canonical seeded ties. */
-export function apportion(total: number, weights: readonly number[], rng: Rng): number[] {
+export function apportion(total: number, weights: readonly number[], rng?: Rng): number[] {
   if (!Number.isSafeInteger(total) || total < 0 || weights.some(w => !Number.isSafeInteger(w) || w < 0)) throw new RangeError('Invalid integer reconstruction');
   const denominator = weights.reduce((s, w) => s + BigInt(w), 0n);
   if (denominator === 0n) {
     if (total) throw new RangeError('Positive total has no reconstruction support');
     return weights.map(() => 0);
   }
-  const rows = weights.map((w, i) => ({ i, n: BigInt(total) * BigInt(w), tie: rng() }));
+  // Without a stream, break ties in input order (central deterministic previews).
+  const rows = weights.map((w, i) => ({ i, n: BigInt(total) * BigInt(w), tie: rng ? rng() : i }));
   const result = rows.map(r => Number(r.n / denominator));
   const rank = rows.sort((a, b) => {
     const ra = a.n % denominator, rb = b.n % denominator;

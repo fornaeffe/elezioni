@@ -3,7 +3,7 @@ import type { VoteEffectPageFailure } from './page-controller';
 
 /** Localize once at the UI boundary; keep the original diagnostic expandable. */
 export function voteEffectPageError(f: VoteEffectPageFailure): StatusError {
-  const label = { restore: 'Analisi salvate non caricate', source: 'Scenario non caricato', run: 'Analisi non completata',
+  const label = { restore: 'Analisi salvate non caricate', source: 'Scenario non caricato', estimate: 'Stima centrale di h non disponibile', run: 'Analisi non completata',
     resume: 'Ripresa non riuscita', load: 'Analisi richiesta non disponibile in questo browser', delete: 'Analisi non eliminata',
     storage: 'Modalità di salvataggio non cambiata', evidence: 'Dettagli delle simulazioni non caricati', save: 'Impostazioni della pagina non salvate',
     export: 'Analisi CSV non scaricata' }[f.operation];

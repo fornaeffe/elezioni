@@ -37,20 +37,20 @@ export function forecastRandom(
   )
     throw new RangeError('Invalid forecast stream');
   const key = JSON.stringify([FORECAST_STREAM_VERSION, seed, simulationId]);
-  const streams = new Map<string, ReturnType<typeof fitRandom>>();
-  const stream = (name: string) => {
-    let value = streams.get(name);
-    if (!value) {
-      value = fitRandom(key, entity + ':' + name);
-      streams.set(name, value);
-    }
-    return value;
-  };
+  // Four fixed stream addresses, lazily initialized. Do not construct Map keys
+  // per scalar draw or allocate unused Senate residual streams for Camera.
+  let normalCommon: ReturnType<typeof fitRandom> | undefined, normalResidual: ReturnType<typeof fitRandom> | undefined;
+  let uniformCommon: ReturnType<typeof fitRandom> | undefined, uniformResidual: ReturnType<typeof fitRandom> | undefined;
+  const residualScale = Math.sqrt(1 - correlation ** 2);
   const draw = (kind: 'normal' | 'uniform') => {
-    const common = stream(kind + ':common').normal();
+    const common = (kind === 'normal'
+      ? normalCommon ??= fitRandom(key, entity + ':normal:common')
+      : uniformCommon ??= fitRandom(key, entity + ':uniform:common')).normal();
     return chamber === 'camera'
       ? common
-      : correlation * common + Math.sqrt(1 - correlation ** 2) * stream(kind + ':residual').normal();
+      : correlation * common + residualScale * (kind === 'normal'
+        ? normalResidual ??= fitRandom(key, entity + ':normal:residual')
+        : uniformResidual ??= fitRandom(key, entity + ':uniform:residual')).normal();
   };
   const uniform = () => Math.max(2 ** -53, Math.min(1 - 2 ** -53, normalCdf(draw('uniform'))));
   return {

@@ -27,6 +27,7 @@
     busy: controller.busy, cancelling: controller.cancelling, status: controller.status, progress: controller.progress, note: controller.note,
     error: controller.error, storageError: controller.storageError, persistence: controller.persistence,
     preferences: controller.preferences, evidence: controller.evidence, evidencePhase: controller.evidencePhase, evidenceLoading: controller.evidenceLoading,
+    incrementPreview: controller.incrementPreview,
   } : null; });
   const selection = $derived(vm?.scenario && vm.catalogue ? voteEffectFormSelection(vm.scenario, vm.catalogue, vm.form) : null);
   const availability = $derived(selection && vm?.scenario ? voteEffectAvailability(selection, vm.scenario) : []);
@@ -93,7 +94,7 @@
           <div><dt>Seed della generazione</dt><dd><code>{vm.scenario.execution.simulationSeed}</code></dd></div>
           <div><dt>Seed del fitting</dt><dd><code>{vm.scenario.execution.fittingSeed}</code></dd></div>
         </dl>
-      {:else}<p>Importa un file oppure usa lo scenario salvato nell’editor. Il caricamento verifica i dati; fitting e scrutini partiranno soltanto con «Avvia analisi».</p>{/if}
+      {:else}<p>Importa un file oppure usa lo scenario salvato nell’editor. Il caricamento verifica i dati; puoi poi preparare una stima centrale di h oppure avviare l’analisi.</p>{/if}
     </section>
 
     <section class="panel" aria-labelledby="vote-effect-config">
@@ -138,6 +139,15 @@
           {#if availability.length}<details><summary>Liste confrontabili nei collegi selezionati</summary><ul>
             {#each availability as a (a.id)}<li><strong>{a.name}</strong> · {a.reason || 'Disponibile'}</li>{/each}
           </ul></details>{/if}
+          <p>La stima preliminare prepara il modello, con fitting per M02 se necessario, senza simulazioni o scrutini. La preparazione viene riutilizzata all’avvio con lo stesso scenario e N.</p>
+          <button type="button" disabled={!vm.catalogue} onclick={() => controller.estimateIncrement()}>Stima h senza simulazioni</button>
+          {#if vm.incrementPreview}
+            <p role="status" aria-live="polite">Stima centrale preliminare:
+              {#if vm.incrementPreview.increment > 0}<strong>h ≈ {vm.incrementPreview.increment.toLocaleString('it-IT')}</strong> per ramo.
+              {:else}<strong>Nessun incremento ammissibile nella proiezione centrale.</strong>{/if}
+              Scala automatica prima dei limiti stimati: {vm.incrementPreview.automaticIncrement.toLocaleString('it-IT')}.
+              È una proiezione centrale di riferimento, non l’attesa matematica dei voti. La pianificazione su tutti gli ID confermerà h e i limiti comuni; il valore può cambiare.</p>
+          {/if}
           <button type="submit" class="primary" disabled={!vm.catalogue}>Avvia analisi</button>
         </fieldset>
       </form>

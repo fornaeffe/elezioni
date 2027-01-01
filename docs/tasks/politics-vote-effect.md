@@ -4,7 +4,10 @@ Stato: VE-01 e VE-02 implementati il 29 dicembre 2026; VE-03 e VE-04 implementat
 verificati il 31 dicembre 2026. VE-05: baseline riforma/M02 eseguita da Luca e
 revisionata il 1 gennaio 2027: 1.000 ID, quattro worker, h=1.000, circa 2h13m.
 Evidenze e limiti nella [revisione della baseline](../history/2027/2027-01-01-vote-effect-baseline-review.md).
-Seguono VE-06 ottimizzazioni, VE-07 UI e VE-08 matrice finale. Il blocco locale
+VE-06 implementato con profiling e replay mirati, stima centrale preliminare
+di h e valutazione WebAssembly; il confronto nazionale successivo alle modifiche
+resta da eseguire da Luca. Dettagli nelle [decisioni VE-06](../politics-vote-effect-optimizations.md).
+Seguono VE-07 UI e VE-08 matrice finale. Il blocco locale
 del runner è stato ricondotto ai permessi della cartella temporanea di Windows.
 Verifiche e limiti nelle history di
 [VE-01](../history/2026/2026-12-29-vote-effect-ve01.md) e
@@ -686,17 +689,22 @@ esistenti continuano a verificare annullamento e ripresa. Comandi e file nella
 
 ### VE-06 — Ricerca e implementazione delle ottimizzazioni
 
+Implementazione e verifiche mirate completate; [decisioni, limiti e comandi](../politics-vote-effect-optimizations.md).
+Su scelta di Luca, la UI offre una stima centrale prima dell'avvio; la
+pianificazione esatta resta necessaria per h definitivo e capacità comuni.
+Il confronto nazionale di tempo/RAM resta affidato a Luca, senza aumentare i worker.
+
 - [x] Partire dalle misure VE-05 e formulare ipotesi ordinate per impatto e costo.
   Il lavoro cumulato dei worker è concentrato in scrutinio/validazione (51,5%),
   generazione voti (30,4%), perturbazione/validazione (12,9%) e assemblaggio
   (4,9%). La lettura del codice conferma validazioni e copie complete ripetute;
-  l'attribuzione del loro costo preciso richiede profiling.
-- [ ] Usare profili CPU e memoria su campioni mirati, includendo allocazioni, GC,
+  il profiling mirato e i limiti di attribuzione sono registrati nella history VE-06.
+- [x] Usare profili CPU e memoria su campioni mirati, includendo allocazioni, GC,
   trasferimenti, copie, hash e attese di IndexedDB.
   Priorità iniziale: separare controlli, copie e stadi legali, poi profilare M02.
   Riprodurre gli stessi ID, scenario e h della baseline: un N diagnostico ridotto
   non deve cambiare silenziosamente h o lo snapshot usato per il confronto.
-- [ ] Cercare ottimizzazioni specifiche dell'analisi: lavoro duplicato fra
+- [x] Cercare ottimizzazioni specifiche dell'analisi: lavoro duplicato fra
   pianificazione e analisi, input invarianti condivisibili, costo delle
   perturbazioni, riuso sicuro fra base e controfattuali, proiezioni, commit e
   osservabilità. Valutare il budget del pool sulla memoria effettivamente
@@ -706,7 +714,7 @@ esistenti continuano a verificare annullamento e ripresa. Comandi e file nella
   mutazioni. Il costo dei commit misurato è secondario: non partire da una
   riscrittura dello storage. I tre casi senza eventi osservati non autorizzano
   a saltare liste o simulazioni.
-- [ ] Cercare ottimizzazioni nella generazione dei voti: fitting/profili,
+- [x] Cercare ottimizzazioni nella generazione dei voti: fitting/profili,
   generazione e aggregazione municipale, strutture numeriche, assemblaggio e
   materializzazione degli input. Conservare distribuzione, dipendenze, seed e
   proprietà statistiche; eventuali cambiamenti di metodo richiedono una decisione
@@ -715,10 +723,10 @@ esistenti continuano a verificare annullamento e ripresa. Comandi e file nella
   conteggi fisici: valutare un percorso dedicato con disponibilità, override,
   conteggi speciali e limiti equivalenti. Un eventuale riuso fra i due passaggi
   richiede un budget esplicito, non una cache in RAM di 1.000 input completi.
-- [ ] Cercare ottimizzazioni nello scrutinio: profili dei passaggi legali,
+- [x] Cercare ottimizzazioni nello scrutinio: profili dei passaggi legali,
   scansioni ripetute, indici, allocazioni e strutture dati; mantenere output,
   sorteggi ordinari, diagnostica e comportamento legale sugli stessi input.
-- [ ] Implementare interventi motivati dalle evidenze e verificarli su fixture
+- [x] Implementare interventi motivati dalle evidenze e verificarli su fixture
   e replay selezionati; Luca lancia gli eventuali confronti lunghi concordati.
   Documentare guadagno, costo della strumentazione e compromessi. Non estrarre
   nuovi ID per sostituire fallimenti, né rilanciare fallimenti legali approvati.

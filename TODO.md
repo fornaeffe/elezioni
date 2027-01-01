@@ -12,11 +12,13 @@ tasks when the evidence changes; detailed execution plans belong near their work
   preparation/workers/cache and VE-04 dedicated page/national utility score UI
   implemented and verified. VE-05 reform/M02 baseline completed and reviewed
   (1,000 IDs, four workers, joint Emilia-Romagna P01, automatic h=1,000).
-  Continue with VE-06 performance research across vote effect,
-  vote generation and scrutiny, VE-07 UI changes from Luca's manual review, and
-  VE-08 final campaigns for all four pairs. Prioritize profiles of repeated
-  validation/copying and M02 generation using the
-  [baseline review](docs/history/2027/2027-01-01-vote-effect-baseline-review.md).
+  VE-06 implemented and verified on focused replays: shared immutable validated
+  inputs, invariant checks, indexed recovery, M02 stream allocation and an
+  advisory central h before start. See the
+  [optimization decisions](docs/politics-vote-effect-optimizations.md).
+  Luca must run the post-change national time/memory comparison; continue with
+  VE-07 UI changes from Luca's manual review and VE-08 final campaigns for all
+  four pairs. Exact all-ID planning remains required for common limits.
   Luca reported an out-of-memory stop with eight workers; do not repeat that
   attempt or run long campaigns autonomously.
   Start from a valid scenario with

@@ -7,9 +7,13 @@ export function scrutinyMetadata(input: ReformScrutinyInput, renewed: readonly C
   executions: readonly ReformChamberExecution[], warnings: ReformWarning[]) {
   const conditions: ReformScrutinyResult['conditions'][number][] = [];
   const provenance = new Map<string, Provenance>();
+  const seen = new Set<Provenance>();
   const policies = new Map<ReformScrutinyResult['interpretations'][number]['id'], string>();
   const decisions: ReformScrutinyResult['subjectDecisions'][number][] = [];
-  const add = (p: Provenance) => provenance.set(JSON.stringify(p), p);
+  const add = (p: Provenance) => {
+    if (seen.has(p)) return;
+    seen.add(p); provenance.set(JSON.stringify(p), p);
+  };
   for (const c of renewed) {
     for (const row of [...c.ordinaryVotes, ...c.specialVotes]) {
       add(row.votes.provenance);
