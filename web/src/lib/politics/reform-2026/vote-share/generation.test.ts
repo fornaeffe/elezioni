@@ -1,4 +1,6 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
+import * as random from './forecast-random';
+import { COUNT_SAMPLER_VERSION } from '../generation-math';
 import { fastGenerationFixture } from '../../../../../tests/fixtures/fast-generation-input';
 import { prepareFastGeneration } from './generation';
 import { prepareSenateAdapter } from './senate-adapter';
@@ -6,6 +8,26 @@ import { validateReformScrutinyInput } from '../validation';
 import { runPoliticsReformScrutiny } from '../scrutiny';
 import { OTHER_LIST_ID, OTHER_LIST_NAME } from '../../../core/other-list';
 describe('FV-04 paired physical-cell reform adapter', () => {
+  it('uses direct independent uniforms only for physical counts and records sampler identities', () => {
+    const f = fastGenerationFixture(), direct = random.independentForecastRandom, copula = random.forecastRandom;
+    const cells: string[] = [];
+    const directSpy = vi.spyOn(random, 'independentForecastRandom').mockImplementation((...args) => {
+      cells.push(`${args[3]}:${args[2]}`);
+      const rng = direct(...args);
+      return { ...rng, normal: () => { throw new Error('Count kernel requested a normal'); } };
+    });
+    const copulaSpy = vi.spyOn(random, 'forecastRandom').mockImplementation((...args) => {
+      if (args[2].startsWith('multinomial:')) throw new Error('Count kernel requested a copula');
+      return copula(...args);
+    });
+    try {
+      const prepared = prepareFastGeneration(f.scenario, f.assets, f.context), result = prepared.run(7);
+      expect(cells).toHaveLength(prepared.cells.camera.length + prepared.cells.senato.length);
+      expect(new Set(cells).size).toBe(cells.length);
+      expect(result.trace.streamVersion).toBe(`${random.FORECAST_STREAM_VERSION}/${random.INDEPENDENT_FORECAST_STREAM_VERSION}/${COUNT_SAMPLER_VERSION}`);
+      expect(result.audit.countryForecast.camera).toBeDefined();
+    } finally { directSpy.mockRestore(); copulaSpy.mockRestore(); }
+  });
   it('rejects broken portable fit states before generation', () => {
     const f = fastGenerationFixture(),
       broken = structuredClone(f.assets);
@@ -70,13 +92,14 @@ describe('FV-04 paired physical-cell reform adapter', () => {
       expect(rows.reduce((s, r) => s + r.electorate.electors!, 0)).toBe(100000);
       for (const row of rows) expect(row.votes.kind).toBe('attributed');
     }
-    // Tiny constructed electorate can hit the law's truncated-quota failure.
-    // Keep that failure, including its original simulation ID; never reroll it.
+    // The versioned count sampler now completes this exact ID (older draws hit
+    // initial-overallocation). Keep the ID; fixed supplied-count legal tests
+    // in camera-national.test.ts still own that failure contract.
     const checked = runPoliticsReformScrutiny(result.input);
     expect(checked.stages.find((s) => s.norm === 'N13')).toMatchObject({
-      status: 'non-computable',
-      reason: 'initial-overallocation'
+      status: 'complete'
     });
+    expect(checked.stages.filter(s => s.status === 'non-computable')).toEqual([]);
     assets.electorates.forEach((e) => {
       e.camera *= 1000;
       e.senato *= 1000;

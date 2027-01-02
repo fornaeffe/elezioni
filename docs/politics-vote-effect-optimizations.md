@@ -169,7 +169,7 @@ modello teorico, la legge e le interpretazioni restino invariati e ogni nuova
 esecuzione sia riproducibile con seed/versioni espliciti. Questo permette di
 migliorare i campionatori e gli indirizzi RNG; non permette approssimazioni che
 cambino la distribuzione, riduzione dei passi del campo o semplificazioni legali.
-Le proposte seguenti non sono ancora interventi runtime implementati.
+La priorità 1 è ora implementata; le successive restano proposte runtime.
 
 La campagna passa da 7.979 a 5.753 secondi, circa **−27,9%**, sullo stesso
 scenario, N=1.000, h=1.000 e quattro worker. Gli aggregati esportati coincidono.
@@ -180,26 +180,76 @@ pianificazione rimane a 22m34s; fitting e commit sono marginali rispetto al tota
 
 ### Priorità 1 — Uniformi dirette e campionamento dei conteggi
 
-`m02.ts` richiede conteggi multinomiali indipendenti per scheda fisica, ma usa
-`forecastRandom(..., chamber, 0).uniform`: l'uniforme passa attraverso una
-normale e la CDF normale. Al Senato, anche con correlazione nulla, il factory
-valuta una componente comune moltiplicata per zero. Separare esplicitamente
-stream indipendenti e stream con copula consente di usare uniformi dirette
-nei soli contesti che non richiedono l'accoppiamento gaussiano.
+Implementata e verificata il 2 gennaio: [decisioni, misure e limiti](history/2027/2027-01-02-independent-count-sampling.md).
 
-Un prototipo locale **solo numerico**, su 600 multinomiali sintetiche, 18
-categorie e tre taglie di elettorato, ha misurato mediane di 47,88 contro
-12,96 ms (**3,70× nel solo kernel**), mantenendo l'attuale algoritmo binomiale.
-Non è uno speedup del generatore completo o del browser, né una verifica della
-distribuzione. Il costo relativo del kernel nel 41,65% resta da profilare.
+`m02.ts` usa `independentForecastRandom` soltanto per i conteggi multinomiali
+delle schede fisiche. Lo stream include esplicitamente ramo, seed, ID globale
+e identità della cella, senza dipendere da worker, chunk o ordine di esecuzione.
+Le uniformi aperte di `fitRandom` arrivano direttamente al campionatore, senza
+normale/CDF né una componente comune del Senato moltiplicata per zero.
+`forecastRandom` conserva la copula e le estrazioni esistenti negli altri contesti.
 
-Successivamente confrontare l'attuale binomiale ricorsiva via Gamma/Beta con
-un campionatore binomiale esatto per inversione/rejection nei rispettivi regimi.
-Un esempio di implementazione da studiare è il
-[campionatore BTPE di NumPy](https://github.com/numpy/numpy/blob/main/numpy/random/src/distributions/distributions.c).
-Le normali e le Poisson approssimate non sostituiscono automaticamente la
-binomiale. Non applicare uniformi dirette indiscriminatamente ai contesti che
-devono conservare la copula fra Camere.
+È adottato anche il campionatore binomiale esatto condiviso da multinomiali e
+preferenze. Dopo riflessione su $p\leq 1/2$, per $np\leq30$ inverte i tempi
+geometrici fra successi; oltre tale soglia usa rejection BTPE con accettazione
+basata sul rapporto delle masse binomiali. L'inversione dei tempi evita
+l'esaurimento numerico della CDF sottrattiva nelle code, senza tagliare il
+supporto o ricampionare code oltre una soglia prefissata. Il
+[BTPE di NumPy 2.4.0](https://github.com/numpy/numpy/blob/v2.4.0/numpy/random/src/distributions/distributions.c)
+è stato studiato come riferimento: la nostra implementazione non conserva la
+cache dell'ultima coppia $(n,p)$, che cambia a ogni categoria, e usa un rapporto
+logaritmico con `log1p` e resti di Stirling per le distanze maggiori dal modo.
+Non introduce normali o Poisson approssimate.
+
+Restano $X\sim\mathrm{Binomiale}(n,p)$ e la decomposizione multinomiale tramite
+binomiali condizionate: stessi parametri, zeri strutturali, totali interi e
+indipendenza condizionata fra celle/Camere, entro l'aritmetica floating point.
+Sommare componenti nelle liste e applicare lo scrutinio non cambia questa legge.
+La distribuzione dei risultati finali resta quindi quella del modello, senza
+pretendere le vecchie realizzazioni a seed uguale. Le preferenze usano lo stesso
+campionatore e dichiarano la sua versione nella provenienza. Le identità degli
+stream dei conteggi, del campionatore e della generazione fisica sono esplicite;
+i digest transitivi esistenti impediscono di riprendere campagne di un altro build.
+
+Il benchmark numerico riproducibile confronta copula + ricorsione Gamma/Beta,
+uniformi dirette + vecchia ricorsione, e uniformi dirette + nuovo campionatore.
+Su 600 multinomiali sintetiche a 18 categorie, nove ripetizioni dopo warmup:
+
+| Elettori | Copula + ricorsione | Dirette + ricorsione | Dirette + inversione/BTPE |
+| ---: | ---: | ---: | ---: |
+| 100 | 14,74 ms | 4,50 ms | 4,09 ms |
+| 10.000 | 45,79 ms | 13,16 ms | 3,29 ms |
+| 1.000.000 | 102,21 ms | 30,85 ms | 3,21 ms |
+
+Il vantaggio complessivo nel kernel è circa **3,6–31,9×**; la binomiale nuova
+aggiunge circa **1,1–9,6×** alle sole uniformi dirette. I regimi sparsi già
+campionati con tempi geometrici hanno guadagni minori o nessuno. Queste sono
+misure sintetiche Node, includono la creazione degli stream e non misurano il
+generatore completo, il browser o la RAM. Il precedente prototipo di sole
+uniformi (3,70×) era anch'esso soltanto numerico.
+
+Da `web/`, il confronto breve salva `profile.summary.json` in una directory nuova:
+
+```powershell
+node --import tsx scripts/acceptance/count-sampling-profile.ts
+```
+
+Luca ha eseguito la campagna nazionale dopo questi cambiamenti:
+[revisione ed evidenze](history/2027/2027-01-02-independent-count-sampling.md#campagna-nazionale-eseguita-da-luca).
+Stesso scenario, N=1.000, h automatico ancora 1.000 e quattro worker: il tempo
+del riepilogo scende da **5.753,0 a 4.601,5 s (−20,0%)**, circa 19m12s in meno.
+Pianificazione da 22m34s a 12m15s (−45,7%); analisi da 1h12m19s a 1h03m24s
+(−12,3%). Tutti gli ID e le coppie sono esatti, senza errori registrati.
+Il picco privato campionato di Chrome passa da 4,72 a 4,45 GiB; le mediane
+nei quarti dell'analisi restano vicine a 3,8 GiB.
+
+La generazione cumulata dei due passaggi scende da 9.310,0 a 4.412,3 s (−52,6%).
+Le quote residue del lavoro dei worker sono ora **24,85% generazione**,
+**52,00% scrutinio**, **13,67% perturbazione/validazione**, **9,04% assemblaggio**.
+Sono durate locali sovrapposte, non quote dirette del tempo trascorso. Il
+confronto riguarda campagne successive, con nuovi conteggi e senza isolamento
+causale di ogni modifica. Gli aggregati cambiano, come consentito: non si
+confrontano più impronte o aggregati pretendendo uguaglianza con le vecchie estrazioni.
 
 ### Priorità 2 — Non generare due volte gli stessi voti
 
@@ -218,8 +268,9 @@ Gli ID falliti restano falliti. Cache incompleta/quota richiede una politica
 esplicita di rigenerazione deterministica per gli ID già generabili, senza
 inventare disponibilità o saltare errori precedenti.
 
-Nella campagna il secondo passaggio di generazione pesa 4.750 secondi cumulati,
-**21,25% del lavoro dei worker**. Questo è il massimo lavoro lordo eliminabile
+Nella campagna successiva alla proposta 1 il secondo passaggio di generazione
+pesa 2.307 secondi cumulati, **13,00% del lavoro dei worker** (prima: 4.750 s,
+21,25%). Questo è il massimo lavoro lordo eliminabile
 da questa sola cache, prima di codifica/I/O/ricostruzione e senza convertirlo
 automaticamente in minuti trascorsi. Non elimina il primo passaggio né
 l'assemblaggio. Anche il formato numerico e il producer devono essere condivisi
@@ -237,7 +288,7 @@ le viste TAA interessate. I sottoalberi immutabili invariati mantengono la prova
 Il confine pubblico rimane rigoroso; non è un'opzione `skipValidation` concessa
 al chiamante. Il confronto con il validatore completo deve coprire tutte le
 rappresentazioni e gli override. Il budget attuale delle perturbazioni è il
-10,50%; il guadagno effettivo è una frazione da misurare.
+13,67% dopo la proposta 1; il guadagno effettivo è una frazione da misurare.
 
 ### Priorità 4 — Eseguire tutte le norme, materializzare solo quanto serve
 
@@ -251,7 +302,7 @@ Si eseguono gli stessi stadi legali, fallback e sorteggi. Si conservano errori,
 avvisi, esiti parziali e conteggi ignoti. Il percorso interno posseduto può
 evitare il clone terminale; comunicazioni e stringhe puramente documentali
 possono essere materializzate soltanto dal consumer completo. Non si presume
-che il 40,25% dello scrutinio sia tutto costo di reporting: serve separarne i
+che il 52,00% dello scrutinio sia tutto costo di reporting: serve separarne i
 tempi nel worker browser.
 
 ### Priorità 5 — Piano numerico compilato e kernel M02
@@ -290,7 +341,7 @@ successivo ai primi quattro, con verifiche di equivalenza al motore completo.
 
 Prima strumentare nel browser generazione (campo/RNG/conteggi) e scrutinio
 (controlli/calcolo/materializzazione), su pochi ID dello snapshot. Poi
-implementare separatamente 1, 2, 3 e 4, misurando anche allocazioni e RAM;
+proseguire separatamente con 2, 3 e 4 dopo la priorità 1 verificata, misurando anche allocazioni e RAM;
 usare quelle misure per decidere 5 e 6. Nessuna nuova campagna lunga viene
 avviata dall'agente.
 

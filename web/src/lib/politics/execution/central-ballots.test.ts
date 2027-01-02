@@ -13,10 +13,12 @@ describe('shared deterministic central vote surface', () => {
       const before = prepared.generate(1);
       let draws = 0;
       const original = random.forecastRandom;
-      const spy = vi.spyOn(random, 'forecastRandom').mockImplementation((...args) => {
-        const rng = original(...args);
-        return { uniform: () => { draws++; return rng.uniform(); }, normal: () => { draws++; return rng.normal(); }, integer: n => { draws++; return rng.integer(n); } };
+      const independent = random.independentForecastRandom;
+      const countDraws = (rng: random.ForecastRandom): random.ForecastRandom => ({
+        uniform: () => { draws++; return rng.uniform(); }, normal: () => { draws++; return rng.normal(); }, integer: n => { draws++; return rng.integer(n); }
       });
+      const spy = vi.spyOn(random, 'forecastRandom').mockImplementation((...args) => countDraws(original(...args)));
+      const independentSpy = vi.spyOn(random, 'independentForecastRandom').mockImplementation((...args) => countDraws(independent(...args)));
       try {
         const central = politicsCentralBallots(prepared.computeInputs);
         expect(central.length).toBeGreaterThan(0);
@@ -27,7 +29,7 @@ describe('shared deterministic central vote surface', () => {
           expect(prepared.analysisContext.geography.colleges.find(c => c.id === row.collegeId)?.kind).not.toBe('taa-proportional');
         }
         expect(prepared.generate(1)).toEqual(before);
-      } finally { spy.mockRestore(); }
+      } finally { spy.mockRestore(); independentSpy.mockRestore(); }
     }, 60_000);
 
   it('uses supplied physical ballot composition without double-counting candidate totals or TAA', async () => {

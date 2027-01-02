@@ -1,9 +1,30 @@
 import { fitRandom } from './random';
 export const FORECAST_STREAM_VERSION = 'fast-share-forecast-streams-v1';
+export const INDEPENDENT_FORECAST_STREAM_VERSION = 'fast-share-independent-streams-v1';
 export interface ForecastRandom {
   uniform(): number;
   normal(): number;
   integer(n: number): number;
+}
+/** Explicitly independent innovations. Chamber is part of the address; this
+ * factory cannot request a copula. Uniforms bypass normal generation and CDF.
+ * Separate normal/uniform lanes keep consumption of either kind isolated. */
+export function independentForecastRandom(
+  seed: string, simulationId: number, entity: string, chamber: 'camera' | 'senato'
+): ForecastRandom {
+  if (!Number.isSafeInteger(simulationId) || simulationId < 0)
+    throw new RangeError('Invalid forecast stream');
+  const key = JSON.stringify([INDEPENDENT_FORECAST_STREAM_VERSION, seed, simulationId, chamber]);
+  const direct = fitRandom(key, entity + ':uniform');
+  let normals: ReturnType<typeof fitRandom> | undefined;
+  return {
+    uniform: direct.uniform,
+    normal: () => (normals ??= fitRandom(key, entity + ':normal')).normal(),
+    integer: n => {
+      if (!Number.isSafeInteger(n) || n < 1) throw new RangeError('Invalid random integer bound');
+      return Math.floor(direct.uniform() * n);
+    }
+  };
 }
 /** Positive-term normal integral; avoids subtractive Taylor cancellation and trig. */
 export function normalCdf(z: number): number {

@@ -54,8 +54,9 @@ describe('CP-03 common execution', () => {
         : owner.startsWith('coalition:') ? f.scenario.subjects.coalitions.find(c => c.id === owner.slice(10)) : undefined;
       if (subject) expect(row.Color).toBe(subject.color);
     }
-    expect(batch.batch.warnings.filter(w => w.severity === 'error').map(w => w.reason))
-      .toEqual(model === 'M02' ? expect.arrayContaining(['initial-overallocation']) : []);
+    // The new versioned counts complete ID 7 for both models. Assert its exact
+    // current outcome rather than retaining a failure caused by the old draw.
+    expect(batch.batch.warnings.filter(w => w.severity === 'error').map(w => w.reason)).toEqual([]);
   }, 60000);
   it('runs Rosatellum/M01 with conditional electorates, VdA, both chambers and deterministic candidature', async () => {
     const f = await commonPoliticsFixture(ROSATELLUM);

@@ -5,7 +5,7 @@ import type {
 } from "../reform-2026/generation-types";
 import type { CollegeCounts, VoteGeography } from './types';
 import { bonusKey } from "../reform-2026/bonus-reference-support";
-import { multinomial } from "../reform-2026/generation-math";
+import { COUNT_SAMPLER_VERSION, multinomial } from "../reform-2026/generation-math";
 import {
   FAST_SHARE_MODEL,
   FAST_SHARE_NUMERICS,
@@ -20,7 +20,7 @@ import {
   type FastVoteAssets,
   type PhysicalCell,
 } from "../reform-2026/vote-share/forecast-types";
-import { FORECAST_STREAM_VERSION, forecastRandom } from "../reform-2026/vote-share/forecast-random";
+import { FORECAST_STREAM_VERSION, INDEPENDENT_FORECAST_STREAM_VERSION, forecastRandom, independentForecastRandom } from "../reform-2026/vote-share/forecast-random";
 import { physicalCells } from "../reform-2026/vote-share/physical-cells";
 import {
   referencePlans,
@@ -772,7 +772,7 @@ export function prepareM02Votes(
     warnings: [],
     references: [],
     normalization: [],
-    streamVersion: FORECAST_STREAM_VERSION,
+    streamVersion: `${FORECAST_STREAM_VERSION}/${INDEPENDENT_FORECAST_STREAM_VERSION}/${COUNT_SAMPLER_VERSION}`,
     snapshotVersion: assets.sourceBundleId,
     modelVersion: definition.id + "@" + definition.version,
   };
@@ -1102,7 +1102,7 @@ export function prepareM02Votes(
         probabilities.forEach((p, j) => country[j] += c.electors * p / total);
         ref.forEach((p, j) => countryRef[j] += c.electors * p / total);
         // Counts are conditionally independent across physical ballots/chambers.
-        const rng = forecastRandom(s.seed, simulationId, "multinomial:" + c.id, ch, 0);
+        const rng = independentForecastRandom(s.seed, simulationId, "multinomial:" + c.id, ch);
         const componentCounts = c.electors ? multinomial(c.electors, [...probabilities], rng.uniform) : Array(n).fill(0);
         const row = counts.get(c.collegeId) ?? { electors: 0, votes: new Map<string, number>() };
         row.electors += c.electors;

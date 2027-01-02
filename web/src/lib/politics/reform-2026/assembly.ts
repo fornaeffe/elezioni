@@ -12,7 +12,7 @@ import type {
   ReformLegalSettings,
 } from "./generation-types";
 import { REFORM_MODEL_IDS } from "./generation-types";
-import { GENERATION_STREAM_VERSION, sum } from "./generation-math";
+import { COUNT_SAMPLER_VERSION, GENERATION_STREAM_VERSION, sum } from "./generation-math";
 import { generateReformCandidatures } from "./reform-candidate-generation";
 import {
   generateSyntheticPreferences,
@@ -89,7 +89,7 @@ export function assembleReformSimulation(
   );
   const preferenceProvenance = provenance(
     REFORM_MODEL_IDS.preferences,
-    snapshot.models.preferences.parameterVersion,
+    `${snapshot.models.preferences.parameterVersion}/${COUNT_SAMPLER_VERSION}`,
     s.preferenceProfileId,
   );
   const chambers = renewedChamberIds(s).map((ch): ChamberInput => {

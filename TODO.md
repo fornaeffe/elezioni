@@ -19,7 +19,15 @@ tasks when the evidence changes; detailed execution plans belong near their work
   Post-change national campaign reviewed: about 96 minutes vs 133, same
   scenario/N/h, exact coverage and equal exported aggregates. Continue performance
   work from the [ranked proposals](docs/politics-vote-effect-optimizations.md#proposte-successive):
-  independent count sampling, bounded disk cache of generated counts, certified
+  proposal 1 implemented (direct independent count uniforms and exact geometric
+  inversion/BTPE binomial sampling, including preferences); focused numerical and
+  integration verification recorded in
+  [history](docs/history/2027/2027-01-02-independent-count-sampling.md).
+  Luca's post-sampling national campaign completed and reviewed: same scenario,
+  N=1,000, h=1,000 and four workers; about 76.7 vs 95.9 minutes (−20.0%),
+  exact all-ID coverage and no recorded errors. Generation worker durations
+  decreased 52.6%; peak sampled private Chrome memory was 4.45 GiB.
+  Next: bounded disk cache of generated counts, certified
   delta validation and compact legal-result consumers; then numeric kernels and
   incremental scrutiny. New streams may change old draws while preserving the
   theoretical model, law/interpretations and seed/version reproducibility.
