@@ -143,8 +143,9 @@ La history riporta i confronti eseguiti e distingue i campioni concorrenti.
 
 Il budget dei worker resta invariato. Quattro è il riferimento nazionale
 misurato; il blocco con otto non viene ripetuto. Occorre la nuova campagna di
-Luca per misurare tempi e RAM del browser dopo gli interventi, senza dedurli
-proporzionalmente dai due ID diagnostici.
+Luca dopo ogni gruppo di interventi per misurare tempi e RAM del browser, senza
+dedurli proporzionalmente dai due ID diagnostici. La prima campagna post-VE-06
+è stata eseguita e [revisionata il 2 gennaio](history/2027/2027-01-02-vote-effect-performance-review.md).
 
 Da `web/`, il replay mirato si esegue con:
 
@@ -158,3 +159,150 @@ altri test/build durante le misure. La campagna lunga, da far lanciare a Luca,
 rimane `npm run benchmark:vote-effect`: stesso default riforma/M02, 1.000 ID,
 quattro worker, h automatico. Se h cambia, registrarlo e non confondere quel
 risultato con un replay a h fisso. VE-08 resta il gate finale sulle quattro coppie.
+
+## Proposte successive
+
+Revisione del 2 gennaio 2027, dopo la prima campagna post-VE-06.
+
+Luca consente ora risultati diversi dalle vecchie implementazioni, purché il
+modello teorico, la legge e le interpretazioni restino invariati e ogni nuova
+esecuzione sia riproducibile con seed/versioni espliciti. Questo permette di
+migliorare i campionatori e gli indirizzi RNG; non permette approssimazioni che
+cambino la distribuzione, riduzione dei passi del campo o semplificazioni legali.
+Le proposte seguenti non sono ancora interventi runtime implementati.
+
+La campagna passa da 7.979 a 5.753 secondi, circa **−27,9%**, sullo stesso
+scenario, N=1.000, h=1.000 e quattro worker. Gli aggregati esportati coincidono.
+Il lavoro cumulato residuo è generazione **41,65%**, scrutinio **40,25%**,
+perturbazione/validazione **10,50%**, assemblaggio **7,26%**. Sono durate locali
+che includono GC/descheduling, non quote dirette del tempo trascorso. La
+pianificazione rimane a 22m34s; fitting e commit sono marginali rispetto al totale.
+
+### Priorità 1 — Uniformi dirette e campionamento dei conteggi
+
+`m02.ts` richiede conteggi multinomiali indipendenti per scheda fisica, ma usa
+`forecastRandom(..., chamber, 0).uniform`: l'uniforme passa attraverso una
+normale e la CDF normale. Al Senato, anche con correlazione nulla, il factory
+valuta una componente comune moltiplicata per zero. Separare esplicitamente
+stream indipendenti e stream con copula consente di usare uniformi dirette
+nei soli contesti che non richiedono l'accoppiamento gaussiano.
+
+Un prototipo locale **solo numerico**, su 600 multinomiali sintetiche, 18
+categorie e tre taglie di elettorato, ha misurato mediane di 47,88 contro
+12,96 ms (**3,70× nel solo kernel**), mantenendo l'attuale algoritmo binomiale.
+Non è uno speedup del generatore completo o del browser, né una verifica della
+distribuzione. Il costo relativo del kernel nel 41,65% resta da profilare.
+
+Successivamente confrontare l'attuale binomiale ricorsiva via Gamma/Beta con
+un campionatore binomiale esatto per inversione/rejection nei rispettivi regimi.
+Un esempio di implementazione da studiare è il
+[campionatore BTPE di NumPy](https://github.com/numpy/numpy/blob/main/numpy/random/src/distributions/distributions.c).
+Le normali e le Poisson approssimate non sostituiscono automaticamente la
+binomiale. Non applicare uniformi dirette indiscriminatamente ai contesti che
+devono conservare la copula fra Camere.
+
+### Priorità 2 — Non generare due volte gli stessi voti
+
+La pianificazione già calcola i conteggi esatti, poi li scarta. Conservare su
+disco **soltanto i conteggi aggregati e il trace necessario all'assemblaggio**,
+con schema columnar, permette all'analisi di saltare la seconda generazione.
+Nello scenario corrente ci sono 86 collegi fisici e 24 liste: una matrice densa
+di conteggi a otto byte per 1.000 ID vale circa **15,75 MiB**, prima di elettorati,
+viste derivate, trace e overhead. È un dimensionamento, non una misura del file.
+
+Questa proposta non conserva mille input legali completi in RAM. La cache è
+limitata per byte, suddivisa in chunk e legata a scenario/stage key, seed,
+versione e ID. Candidati e preferenze vengono riassemblati dai medesimi conteggi
+e seed; devono coincidere con il primo passaggio nella stessa implementazione.
+Gli ID falliti restano falliti. Cache incompleta/quota richiede una politica
+esplicita di rigenerazione deterministica per gli ID già generabili, senza
+inventare disponibilità o saltare errori precedenti.
+
+Nella campagna il secondo passaggio di generazione pesa 4.750 secondi cumulati,
+**21,25% del lavoro dei worker**. Questo è il massimo lavoro lordo eliminabile
+da questa sola cache, prima di codifica/I/O/ricostruzione e senza convertirlo
+automaticamente in minuti trascorsi. Non elimina il primo passaggio né
+l'assemblaggio. Anche il formato numerico e il producer devono essere condivisi
+con il percorso ordinario; l'orchestrazione delle due fasi resta dell'analisi.
+
+### Priorità 3 — Validare la trasformazione locale
+
+Il riuso VE-06 evita i controlli statici, ma ogni controfattuale attraversa
+ancora `inputShape` sull'intero payload e `validateVotes` su tutte le schede e
+preferenze. Introdurre un costruttore interno di delta certificato: dato un
+input già validato e un intervento tipizzato, controllare le sole schede
+modificate, i totali collegati, i budget, le combinazioni senza preferenze e
+le viste TAA interessate. I sottoalberi immutabili invariati mantengono la prova.
+
+Il confine pubblico rimane rigoroso; non è un'opzione `skipValidation` concessa
+al chiamante. Il confronto con il validatore completo deve coprire tutte le
+rappresentazioni e gli override. Il budget attuale delle perturbazioni è il
+10,50%; il guadagno effettivo è una frazione da misurare.
+
+### Priorità 4 — Eseguire tutte le norme, materializzare solo quanto serve
+
+`runPoliticsReformScrutiny` costruisce e clona il risultato composto completo,
+incluse tutte le comunicazioni intermedie; nell'analisi viene subito proiettato
+su seggi/affiliazioni, stato e diagnostica. Separare il motore legale da chi
+raccoglie il risultato: percorso completo per scrutinio diretto/ispezione;
+proiezione compatta per Monte Carlo, condivisa con l'ordinario dove sufficiente.
+
+Si eseguono gli stessi stadi legali, fallback e sorteggi. Si conservano errori,
+avvisi, esiti parziali e conteggi ignoti. Il percorso interno posseduto può
+evitare il clone terminale; comunicazioni e stringhe puramente documentali
+possono essere materializzate soltanto dal consumer completo. Non si presume
+che il 40,25% dello scrutinio sia tutto costo di reporting: serve separarne i
+tempi nel worker browser.
+
+### Priorità 5 — Piano numerico compilato e kernel M02
+
+Il campo contiene cicli su passi, comuni e componenti, factory RNG e array
+temporanei. Compilare una volta gli indici numerici di geografia/componenti,
+le maschere di supporto e gli indirizzi stabili; riusare workspace contigui per
+singolo worker e generare blocchi di normali. Gli indirizzi devono dipendere
+da seed, ID globale e identità del dominio, mai da worker o ordine di completamento.
+Non cambiare numero/ampiezza dei passi, coefficienti, dipendenze o supporti nulli.
+
+Dopo tale preparazione, confrontare TypeScript e un kernel Wasm mirato per
+campo e conteggi, includendo il costo dei buffer. La
+[memoria lineare Wasm](https://webassembly.org/getting-started/js-api/) consente
+un'interfaccia numerica; non richiede un port dello scrutinio o della UI.
+Un singolo batch per chiamata è una proposta da misurare, non una garanzia di
+vantaggio. Verificare determinismo anche del kernel/numerical build, comprese
+operazioni trascendenti e ordine delle somme sulle piattaforme supportate.
+
+### Priorità 6 — Riutilizzo incrementale degli stadi legali
+
+Valutare un piano di dipendenze esplicito, con stato base per singolo ID e delta
+per alternativa. Candidature, metadati e parte delle graduatorie sono comuni;
+variano figure, percentuali e comunicazioni dipendenti. Il denominatore delle
+percentuali di preferenza è il totale valido del collegio: un voto aggiunto
+può cambiarlo anche per candidati delle altre liste locali.
+
+Soglie, premio congiunto, riparti, cap, plurielezioni e recuperi possono avere
+effetti nazionali e fra Camere. Un cache hit su uno stadio casuale richiede
+anche gestione esplicita dello stato RNG in ingresso/uscita, o una politica
+versionata di sorteggi equivalente e documentata. Non basta osservare che il
+vincitore locale non cambia. È un intervento architetturale ad alto costo,
+successivo ai primi quattro, con verifiche di equivalenza al motore completo.
+
+### Verifica e ordine di lavoro proposto
+
+Prima strumentare nel browser generazione (campo/RNG/conteggi) e scrutinio
+(controlli/calcolo/materializzazione), su pochi ID dello snapshot. Poi
+implementare separatamente 1, 2, 3 e 4, misurando anche allocazioni e RAM;
+usare quelle misure per decidere 5 e 6. Nessuna nuova campagna lunga viene
+avviata dall'agente.
+
+Per un nuovo campionatore non si confrontano i vecchi numeri estratti:
+verificare distribuzioni, momenti, code, zeri strutturali, correlazioni,
+conservazione e ripetibilità a parità di nuova versione. Per la legge resta il
+confronto sul medesimo input concreto, con tutte le interpretazioni approvate.
+Versionare stream e implementazione numerica; la compatibilità fra versioni
+è una decisione distinta dalla correttezza, come discusso anche nella
+[politica RNG di NumPy](https://numpy.org/neps/nep-0019-rng-policy.html).
+Il rilassamento non permette di mescolare vecchi e nuovi aggregati in una ripresa.
+
+Fitting (~50 s), commit (~4 s), proiezioni e più worker non sono la priorità.
+La RAM libera minima era circa 2,29 GiB e il precedente OOM con otto worker
+resta un vincolo concreto. Ridurre prima memoria e lavoro per ID.

@@ -16,9 +16,15 @@ tasks when the evidence changes; detailed execution plans belong near their work
   inputs, invariant checks, indexed recovery, M02 stream allocation and an
   advisory central h before start. See the
   [optimization decisions](docs/politics-vote-effect-optimizations.md).
-  Luca must run the post-change national time/memory comparison; continue with
-  VE-07 UI changes from Luca's manual review and VE-08 final campaigns for all
-  four pairs. Exact all-ID planning remains required for common limits.
+  Post-change national campaign reviewed: about 96 minutes vs 133, same
+  scenario/N/h, exact coverage and equal exported aggregates. Continue performance
+  work from the [ranked proposals](docs/politics-vote-effect-optimizations.md#proposte-successive):
+  independent count sampling, bounded disk cache of generated counts, certified
+  delta validation and compact legal-result consumers; then numeric kernels and
+  incremental scrutiny. New streams may change old draws while preserving the
+  theoretical model, law/interpretations and seed/version reproducibility.
+  VE-07 UI changes and VE-08 final campaigns for all four pairs remain pending.
+  Exact all-ID planning remains required for common limits.
   Luca reported an out-of-memory stop with eight workers; do not repeat that
   attempt or run long campaigns autonomously.
   Start from a valid scenario with

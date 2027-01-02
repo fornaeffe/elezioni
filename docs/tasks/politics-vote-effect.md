@@ -5,8 +5,10 @@ verificati il 31 dicembre 2026. VE-05: baseline riforma/M02 eseguita da Luca e
 revisionata il 1 gennaio 2027: 1.000 ID, quattro worker, h=1.000, circa 2h13m.
 Evidenze e limiti nella [revisione della baseline](../history/2027/2027-01-01-vote-effect-baseline-review.md).
 VE-06 implementato con profiling e replay mirati, stima centrale preliminare
-di h e valutazione WebAssembly; il confronto nazionale successivo alle modifiche
-resta da eseguire da Luca. Dettagli nelle [decisioni VE-06](../politics-vote-effect-optimizations.md).
+di h e valutazione WebAssembly; confronto nazionale post-modifiche eseguito da
+Luca e [revisionato il 2 gennaio](../history/2027/2027-01-02-vote-effect-performance-review.md):
+circa 96 minuti contro 133, con gli stessi aggregati. Proposte ulteriori nelle
+[decisioni VE-06](../politics-vote-effect-optimizations.md#proposte-successive).
 Seguono VE-07 UI e VE-08 matrice finale. Il blocco locale
 del runner è stato ricondotto ai permessi della cartella temporanea di Windows.
 Verifiche e limiti nelle history di
@@ -692,7 +694,8 @@ esistenti continuano a verificare annullamento e ripresa. Comandi e file nella
 Implementazione e verifiche mirate completate; [decisioni, limiti e comandi](../politics-vote-effect-optimizations.md).
 Su scelta di Luca, la UI offre una stima centrale prima dell'avvio; la
 pianificazione esatta resta necessaria per h definitivo e capacità comuni.
-Il confronto nazionale di tempo/RAM resta affidato a Luca, senza aumentare i worker.
+Il primo confronto nazionale di tempo/RAM è completato; le ulteriori campagne
+restano affidate a Luca, senza aumentare i worker.
 
 - [x] Partire dalle misure VE-05 e formulare ipotesi ordinate per impatto e costo.
   Il lavoro cumulato dei worker è concentrato in scrutinio/validazione (51,5%),
@@ -730,6 +733,19 @@ Il confronto nazionale di tempo/RAM resta affidato a Luca, senza aumentare i wor
   e replay selezionati; Luca lancia gli eventuali confronti lunghi concordati.
   Documentare guadagno, costo della strumentazione e compromessi. Non estrarre
   nuovi ID per sostituire fallimenti, né rilanciare fallimenti legali approvati.
+
+### VE-06B — Seconda ondata di performance proposta il 2 gennaio
+
+- [ ] Seguire le [priorità motivate dalla nuova campagna](../politics-vote-effect-optimizations.md#proposte-successive):
+  profilazione browser per sottostadio, uniformi/campionatori indipendenti,
+  cache su disco dei soli conteggi, validazione dei delta, consumer legali
+  compatti; valutare poi kernel numerici/Wasm e scrutinio incrementale.
+- [ ] Versionare le nuove implementazioni numeriche/stream e verificarne la
+  distribuzione e la riproducibilità, senza richiedere identità con i vecchi
+  draw. Conservare modello teorico, legge, interpretazioni e accoppiamento
+  dichiarato delle coppie, oltre a tutti i controlli di copertura/diagnostica.
+- [ ] Concordare i confronti lunghi da far eseguire a Luca dopo le misure mirate.
+  Non convertire il 3,70× del prototipo sintetico in uno speedup del workflow.
 
 ### VE-07 — Miglioramento UI dopo la valutazione manuale di Luca
 
